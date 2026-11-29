@@ -1219,3 +1219,4 @@
 {"id":1795164467717878262,"timestamp":"2026-11-29 20:45:54.382524","event_type":"task_updated","task_id":"QA-MUSTER-067","actor":"foreman","detail":"{\"title\":\"[WITHDRAWN — DUPLICATE of PROTO-022] clean battery re-reproduction: TestSubscribe_DurationTruncatesCleanly i/o timeout under 3G resource cap\"}"}
 {"id":1795164467717878263,"timestamp":"2026-11-29 23:18:47.826752","event_type":"task_updated","task_id":"RELEASE-029","actor":"foreman","detail":"{\"status\":\"in_progress\"}"}
 {"id":1795164467717878264,"timestamp":"2026-11-29 23:25:46.734902","event_type":"task_updated","task_id":"RELEASE-014","actor":"owner-rulings-apply","detail":"rulings-apply:RELEASE-014 OWNER-AUTHORIZED TO CUT 2026-11-29 annotation appended; owner cut authorization recorded (Bane 2026-11-29)"}
+{"id":1795164467717878265,"timestamp":"2026-11-29 23:55:26.447468","event_type":"task_updated","task_id":"RELEASE-029","actor":"foreman","detail":"{\"status\":\"pending\"}"}
