@@ -19,3 +19,7 @@ func lockExclusive(f *os.File) error {
 func unlockExclusive(f *os.File) error {
 	return syscall.Flock(int(f.Fd()), syscall.LOCK_UN)
 }
+
+// lockSupported reports whether lockExclusive actually serializes: true on
+// unix targets, where flock is real.
+func lockSupported() bool { return true }

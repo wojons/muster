@@ -263,9 +263,11 @@ collector directory, or by a `POST` to the pushgateway, at process exit. Label
 `command` from the closed set of CLI subcommands; never the argv tail.
 
 Concurrent invocations are serialized across processes with an advisory lock on
-the textfile's `MUSTER_CLI_METRICS_PATH.lock` sidecar, so the record counts are
-exact under concurrent use — N parallel invocations record exactly N — and a
-lock failure only warns once on stderr without changing the exit code.
+the textfile's `MUSTER_CLI_METRICS_PATH.lock` sidecar, so on platforms with
+advisory locking (unix) the record counts are exact under concurrent use — N
+parallel invocations record exactly N — and a lock failure only warns once on
+stderr without changing the exit code. On targets without flock (windows) the
+lock is a no-op and the record keeps its previous last-writer-wins behavior.
 
 ---
 

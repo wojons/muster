@@ -24,6 +24,12 @@ import (
 // is a no-op that always succeeds; those builds keep the previous
 // last-writer-wins behavior rather than failing the command.
 //
+// TextfileLockSupported reports whether the textfile advisory lock actually
+// serializes on this build: true on unix targets, false where flock is a
+// no-op (windows and other non-UNIX targets). Callers that require exact
+// cross-process counting — tests, in particular — must gate on it.
+func TextfileLockSupported() bool { return lockSupported() }
+
 // Callers treat lock failure as non-fatal: the CLI completion path warns at
 // most once on stderr and proceeds without cross-process serialization, and
 // the command's exit code is never affected by the completion record.

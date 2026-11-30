@@ -27,6 +27,9 @@ func readLockCounter(t *testing.T, target string) int {
 // cycles through the lock record exactly N increments. Unlocked, the cycle
 // loses updates — the CLI symptom was 40 parallel invocations recorded 7.
 func TestAcquireTextfileLock_SerializesConcurrentWriters(t *testing.T) {
+	if !lockSupported() {
+		t.Skip("advisory flock is a no-op on this platform (filelock_other.go): cross-process serialization is not claimed on windows")
+	}
 	const writers = 24 // above the -P8 parallelism of the live repro
 
 	dir := t.TempDir()

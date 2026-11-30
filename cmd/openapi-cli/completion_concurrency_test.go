@@ -13,6 +13,7 @@ import (
 	"github.com/prometheus/common/model"
 	"github.com/stretchr/testify/require"
 	"github.com/wojons/muster/internal/builtin"
+	"github.com/wojons/muster/internal/monitoring"
 	"github.com/wojons/muster/pkg/config"
 )
 
@@ -41,6 +42,9 @@ func cliInvocationsFromRecord(t *testing.T, path string) float64 {
 // live measurement: 40 parallel `version` runs recorded 12, and 7 before
 // that on the discovery host).
 func TestCLICompletionRecord_ConcurrentInvocationsAreExact(t *testing.T) {
+	if !monitoring.TextfileLockSupported() {
+		t.Skip("advisory flock is a no-op on this platform (filelock_other.go): cross-process exactness is not claimed on windows")
+	}
 	dir := t.TempDir()
 	path := filepath.Join(dir, "muster_cli.prom")
 	t.Setenv("MUSTER_CLI_METRICS_PATH", path)
