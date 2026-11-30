@@ -4,10 +4,12 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -186,6 +188,14 @@ const (
 var cliDurationBuckets = []float64{
 	0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 120, 600,
 }
+
+// cliCompletionWarnWriter is the sink for completion-record warnings; a
+// variable so tests can capture them.
+var cliCompletionWarnWriter io.Writer = os.Stderr
+
+// cliCompletionLockWarned guards the at-most-once stderr warning when the
+// cross-process completion lock cannot be taken (DF-064 failure policy).
+var cliCompletionLockWarned atomic.Bool
 
 var (
 	cliInvocationsDesc = prometheus.NewDesc(
@@ -426,6 +436,15 @@ func cliCommandLabel(root *cobra.Command, args []string) string {
 // publishes it atomically to the configured node_exporter textfile. A failed
 // write is a warning, never an error: losing observability output must not
 // change the command's exit code.
+//
+// The read-merge-rename cycle is serialized across processes with an advisory
+// lock on the textfile's .lock sidecar (DF-064): without it, concurrent
+// invocations each read the same stale record and the later rename wins,
+// silently dropping every earlier invocation. The lock is best effort — a
+// failure warns at most once on stderr and proceeds without serialization;
+// the exit code is never affected. recordCLICompletion is called exactly once
+// per process (the single exit of run()), so that at-most-once warning holds
+// for the command's lifetime.
 func recordCLICompletion(root *cobra.Command, args []string, cmdErr error, duration time.Duration) {
 	status := "success"
 	if cmdErr != nil {
@@ -434,6 +453,19 @@ func recordCLICompletion(root *cobra.Command, args []string, cmdErr error, durat
 	command := cliCommandLabel(root, args)
 
 	path := monitoring.CLITextfilePath()
+
+	release, err := monitoring.AcquireTextfileLock(path)
+	if err != nil {
+		if cliCompletionLockWarned.CompareAndSwap(false, true) {
+			fmt.Fprintf(cliCompletionWarnWriter,
+				"warning: cli completion lock: %v (proceeding without cross-process serialization)\n", err)
+		}
+	} else {
+		// Released when this function returns — before run() exits, so the
+		// lock never outlives the command.
+		defer func() { _ = release() }()
+	}
+
 	metrics := loadCLITextfile(path)
 	metrics.record(command, status, duration)
 

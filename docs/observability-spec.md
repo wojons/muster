@@ -262,6 +262,11 @@ Emitted by writing a Prometheus textfile (`*.prom`) atomically to a textfile
 collector directory, or by a `POST` to the pushgateway, at process exit. Label
 `command` from the closed set of CLI subcommands; never the argv tail.
 
+Concurrent invocations are serialized across processes with an advisory lock on
+the textfile's `MUSTER_CLI_METRICS_PATH.lock` sidecar, so the record counts are
+exact under concurrent use — N parallel invocations record exactly N — and a
+lock failure only warns once on stderr without changing the exit code.
+
 ---
 
 ## 4. Exposure mechanism
