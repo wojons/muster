@@ -431,20 +431,31 @@ func TestNegotiatedProtocol_HTTP3IsObservedFromTheResponse(t *testing.T) {
 // real one (PROTOCOLS.md §4.6's h3 pattern); the TCP leg advertises h2 and
 // http/1.1 in ALPN so a fallback can genuinely be served.
 //
-// The port is taken by the UDP listener first and the TCP listener then binds
-// the same number, which the two namespaces allow: this is what lets a cell tell
+// Both legs are derived from ONE binding: the TCP listener is opened first, so
+// the OS hands over a number it has just proven free for this family, and the
+// UDP socket is then bound on the same address. This is what lets a cell tell
 // "QUIC is unreachable here" (fallback served) from "the client never attempted
 // QUIC" (also served, but with nothing reported).
+//
+// The older order — UDP listener first, TCP listener second on the same number
+// — gave the OS a free say over any ephemeral number and then required that
+// number to also be free for TCP, a condition nothing reserved. An unrelated
+// process on a loaded runner could hold it, killing the fixture with
+// EADDRINUSE (QA-MUSTER-063). Deriving both legs from the TCP binding removes
+// that dependency entirely. The residual window — another process taking the
+// number for UDP between the two binds — is microseconds wide; if it ever
+// fires, the require below reports it loudly rather than retrying against
+// platform-specific errno spellings.
 func newDualStackFixture(t *testing.T, handler http.Handler) *h3Fixture {
 	t.Helper()
 	cert, pool := loopbackCertificate(t)
 
-	pc, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 0})
-	require.NoError(t, err, "the HTTP/3 leg needs a UDP loopback socket")
-	port := pc.LocalAddr().(*net.UDPAddr).Port
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err, "the HTTP/2 leg needs a TCP listener")
+	tcpAddr := ln.Addr().(*net.TCPAddr)
 
-	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", port))
-	require.NoError(t, err, "the HTTP/2 leg needs a TCP listener on the same port number")
+	pc, err := net.ListenUDP("udp", &net.UDPAddr{IP: tcpAddr.IP, Port: tcpAddr.Port})
+	require.NoError(t, err, "the HTTP/3 leg needs a UDP socket on the TCP-chosen port")
 
 	h3Server := &http3.Server{
 		Handler: handler,
