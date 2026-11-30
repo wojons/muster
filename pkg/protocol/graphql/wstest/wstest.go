@@ -63,6 +63,17 @@ type Server struct {
 type subscriptionRun struct {
 	stop chan struct{}
 	done chan struct{}
+	// closeStop makes stopping idempotent: the complete-frame path (a
+	// client unsubscribe), Server.Stop() and the run goroutine's own exit
+	// checks all race to close stop, and a run is only removed from
+	// earlyStop after its goroutine winds down — a second close would
+	// panic the whole test binary (PROTO-022 mode 2).
+	closeStop sync.Once
+}
+
+// stopRun closes the run's stop channel exactly once.
+func (r *subscriptionRun) stopRun() {
+	r.closeStop.Do(func() { close(r.stop) })
 }
 
 var upgrader = websocket.Upgrader{
@@ -112,7 +123,7 @@ func (s *Server) Stop() {
 	}
 	s.mu.Unlock()
 	for _, run := range runs {
-		close(run.stop)
+		run.stopRun()
 	}
 	_ = s.httpSrv.Close()
 }
@@ -181,11 +192,7 @@ func (s *Server) serveConn(conn *websocket.Conn) {
 			s.mu.Lock()
 			s.unsubscribes++
 			for run := range s.earlyStop {
-				select {
-				case <-run.stop:
-				default:
-					close(run.stop)
-				}
+				run.stopRun()
 			}
 			s.mu.Unlock()
 		}

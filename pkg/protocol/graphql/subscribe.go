@@ -3,7 +3,9 @@ package graphql
 import (
 	"context"
 	"encoding/json"
+	stderrors "errors"
 	"fmt"
+	"net"
 	"net/http"
 	"strings"
 	"time"
@@ -304,6 +306,14 @@ func (c *Client) Subscribe(ctx context.Context, opID string, args map[string]int
 	}
 	frame, err := call.read()
 	if err != nil {
+		if isWallClockTimeout(err) && !callerEndedTheCall(ctx) {
+			// The wall clock fired before the handshake answered: the same
+			// clean stop the collect loop reports (§4.5(4)) — never the raw
+			// i/o timeout error.
+			_ = call.unsubscribe("")
+			close(socketClosed)
+			return transcript, transcript.finish(limits, LimitReasonDuration, nil, false, false, started)
+		}
 		return c.subscriptionFailed(transcript, call, limits, err, started)
 	}
 	switch frame.Type {
@@ -389,8 +399,13 @@ done:
 
 	// Our own wall clock fired (the watcher closed the socket): that is the
 	// max-duration bound — a clean stop — unless the CALLER's context ended
-	// first, which is a cancellation.
-	if bounded == "" && failure != nil && callCtx.Err() != nil && !callerEndedTheCall(ctx) {
+	// first, which is a cancellation. The bound is classified from the read
+	// error itself as well as from the context: the read deadline is set
+	// independently of callCtx and can be noticed a hair before the context
+	// timer fires, so a deadline-exceeded read must never fall through to
+	// the raw i/o timeout error (§4.5(4): the wall clock is a clean stop).
+	if bounded == "" && failure != nil && !callerEndedTheCall(ctx) &&
+		(isWallClockTimeout(failure) || callCtx.Err() != nil) {
 		bounded = LimitReasonDuration
 		failure = nil
 	}
@@ -410,6 +425,18 @@ done:
 func (c *Client) subscriptionFailed(t *SubscriptionTranscript, call *subscriptionCall, limits SubscriptionLimits, failure error, started time.Time) (interface{}, error) {
 	_ = call.unsubscribe("")
 	return t, t.finish(limits, "", failure, callerEndedTheCall(call.caller), false, started)
+}
+
+// isWallClockTimeout reports whether a read failure is the invocation's own
+// read deadline firing — the max-duration bound — rather than a real
+// transport failure. The wall clock is enforced by SetReadDeadline, whose
+// expiry is indistinguishable from any other timeout to the socket, so the
+// classification reads the error's type (stdlib errors.As, the same typed
+// rule pkg/protocol/asyncapi applies to net.Error), never a message
+// substring.
+func isWallClockTimeout(err error) bool {
+	var ne net.Error
+	return stderrors.As(err, &ne) && ne.Timeout()
 }
 
 // read reads one frame under the invocation's wall clock.
