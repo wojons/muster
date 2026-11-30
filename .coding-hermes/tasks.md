@@ -89,3 +89,12 @@ ssh-dead (bundle→clone→README bootstrap→`make build-cli` = 120s cold; disc
 
 No PERF rows: typed command 10.9 ms ± 0.7 ms warm / 35.5 ms cold first-run (hyperfine) —
 4th consecutive dogfood run finding nothing user-noticeable.
+
+## [ ] Fix CI: macOS jobs red on main — run 46407847370 (head 837bbd55, 2026-11-30T11:16:53Z)
+
+Platform-scoped: "ARM64 Compatibility (macOS Apple Silicon)" exit 1 and "Test macos-latest"
+exit 2 fail; ALL Linux + Windows jobs green in the same run. Job logs not retrievable via
+annotations (generic "Process completed with exit code 1/2") — reproduce by running the
+macOS test targets locally. Acceptance: macOS jobs green on a fresh main push; if it is an
+environment fault (gtar/cache restore noise present in job 2 logs), pin or fix the workflow
+step instead of the code.
