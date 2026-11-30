@@ -182,7 +182,14 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/')
     steps:
       - uses: actions/checkout@v4
-      
+        with:
+          # The release gate (scripts/release.sh -> make test -> test/upgrade)
+          # verifies an upgrade from the previous release tag to the tag under
+          # test, so the job must see every tag and the full history. With the
+          # default fetch-depth 1 only the triggering tag is present and the
+          # upgrade test fails with "1 release tag(s) in repo".
+          fetch-depth: 0
+
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
