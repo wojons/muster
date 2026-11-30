@@ -412,6 +412,10 @@ func (m *cliCompletionMetrics) Collect(ch chan<- prometheus.Metric) {
 	}
 }
 
+// cliLabelMu serializes cobra's Find, which mutates finder state on the
+// commands it traverses.
+var cliLabelMu sync.Mutex
+
 // cliCommandLabel resolves the metric's command label from the command tree
 // cobra itself resolved, i.e. the subcommand path --help prints — never an
 // argv tail. Words that do not resolve to a real subcommand (unknown
@@ -421,7 +425,13 @@ func (m *cliCompletionMetrics) Collect(ch chan<- prometheus.Metric) {
 // advertises.
 func cliCommandLabel(root *cobra.Command, args []string) string {
 	name := root.Name()
+	// cobra's Find mutates finder state on every command it traverses, so
+	// two concurrent invocations on one tree data-race. Production calls this
+	// once per process, but the concurrency test (and any in-process caller)
+	// shares a tree; one lock keeps the label computation race-free.
+	cliLabelMu.Lock()
 	cmd, _, err := root.Find(args)
+	cliLabelMu.Unlock()
 	if err != nil || cmd == nil {
 		return name
 	}

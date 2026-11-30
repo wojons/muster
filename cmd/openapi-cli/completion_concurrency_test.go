@@ -61,6 +61,11 @@ func TestCLICompletionRecord_ConcurrentInvocationsAreExact(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			// The tree is shared: cobra's Find mutates finder state on the
+			// commands it traverses, so cliCommandLabel serializes that call
+			// (cliLabelMu). Concurrent Find on one tree otherwise data-races
+			// under -race; in production recordCLICompletion runs once per
+			// process on a single-owner tree, and the mutex costs one lock.
 			recordCLICompletion(root, []string{"version"}, nil, 2*time.Millisecond)
 		}()
 	}
