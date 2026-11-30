@@ -1,0 +1,41 @@
+{
+  "tick_id": "muster-foreman-2026-11-30-19-29-51",
+  "wave_id": "muster-foreman-2026-11-30-19-29-51-w1",
+  "status": "recovered",
+  "recovered_at": "2026-11-30T20:05Z",
+  "base_sha": "21e9f8d2",
+  "merged_tip": "434bea1eb0e950c93c981e2da7aa40fad2fee551",
+  "worker_model": "glm-5.3-flash",
+  "worker_provider": "opencode-go",
+  "workers": [
+    {
+      "task": "QA-MUSTER-061",
+      "worktree": "/home/kara/worktrees/muster-QA-MUSTER-061",
+      "branch": "wt/QA-MUSTER-061",
+      "worker_commit": "a7416a853 (rebased to 05509978)",
+      "merge": "ff-merged onto main, merged at 05509978",
+      "verification": "foreman probe: test-only diff (proxy.go untouched, outCtx := r.Context() present), -count=5 pass, vet/gofmt clean; red-prove reproduced by judge",
+      "gitreins": "tier2 PASS e4bcc170; task complete; disclosure: re-grade inside task complete returned INCOMPLETE on evaluator JSON-parse failure (ceb6bd07), artifact not a work verdict"
+    },
+    {
+      "task": "QA-MUSTER-063",
+      "worktree": "/home/kara/worktrees/muster-QA-MUSTER-063",
+      "branch": "wt/QA-MUSTER-063",
+      "worker_commit": "a5bb833b (rebased to 434bea1e)",
+      "merge": "ff-merged onto main, merged at 434bea1e",
+      "verification": "foreman probe: -count=30 pass 30/30 (HTTP/3 branch exercised, no skips), vet/gofmt clean; judge independently reproduced forced-collision red-proof (old 6/6 fail vs new 6/6 pass under 7882 held listeners)",
+      "gitreins": "tier2 PASS f22dd204; task complete; disclosure: re-grade 9cbe5d71 FAIL solely on the criterion literal 'no push' — the push detected is the foreman's mandatory wave closeout, not a worker push"
+    },
+    {
+      "task": "RELEASE-023",
+      "worktree": "/home/kara/worktrees/muster-RELEASE-023",
+      "branch": "wt/RELEASE-023",
+      "worker_commit": "b491df10",
+      "merge": "ff-merged onto main directly (worker rebased onto 21e9f8d2 before dispatch)",
+      "verification": "foreman probe: grep 'in development' exit 1, CHANGELOG.md-only diff; judge reproduced all census buckets exactly (1041 @ pinned tip 21e9f8d2)",
+      "gitreins": "tier2 PASS c154b156 (d09e5f68 on re-grade, pass_class degraded = blank second-pass reviewer, substantive PASS); task complete"
+    }
+  ],
+  "foreman_side_closeout": "RELEASE-029 CLOSED (P1): GO-2026-6278 fix fd2ae2b96 already merged on main; deps gate exit 0 (0 affecting); gitreins tier2 PASS cb617a2b/re-grade 50dc98e7 (pass_class degraded = blank reviewer) graded tip 434bea1e; hosted Build 46488167518 + Cross-Platform 46488167434 success at 21e9f8d2",
+  "push": "main pushed to origin 21e9f8d2..434bea1e, rev-list origin/main..HEAD = 0"
+}
