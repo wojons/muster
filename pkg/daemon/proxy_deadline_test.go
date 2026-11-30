@@ -136,9 +136,27 @@ func TestProxyHandler_NoCallerDeadlineAppliesDefault(t *testing.T) {
 
 // TestProxyHandler_CallerCancellationPropagates proves cancellation (not
 // only deadlines) rides the forwarded context.
+//
+// The test synchronizes on OBSERVED events instead of wall-clock sleeps:
+// the backend signals when its handler is parked on ctx.Done() (so cancel()
+// cannot fire before the request reached the backend — a fixed 20ms lead
+// was a scheduling race that lost under parallel-suite load and made the
+// proxy look like it dropped the context, QA-MUSTER-061), and the pass
+// condition is the backend's own observation of the propagated
+// cancellation. A proxy that drops the caller's context leaves the backend
+// parked forever, so the assertion still fails.
 func TestProxyHandler_CallerCancellationPropagates(t *testing.T) {
+	// Generous test-scaled bounds: far above the jitter a loaded agent
+	// can introduce, far below the package test timeout.
+	const observeBound = 30 * time.Second
+
+	backendParked := make(chan struct{}, 1)
 	sawCancel := make(chan struct{}, 1)
 	backend := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Signal BEFORE parking: once this send lands, the handler is
+		// about to block on Done, so a cancel() issued after the test
+		// receives this can only reach the backend through the wire.
+		backendParked <- struct{}{}
 		<-r.Context().Done()
 		sawCancel <- struct{}{}
 	}))
@@ -147,6 +165,7 @@ func TestProxyHandler_CallerCancellationPropagates(t *testing.T) {
 	handler := NewProxyHandler(backend.URL)
 
 	inboundCtx, cancel := context.WithCancel(context.Background())
+	defer cancel()
 	req := httptest.NewRequest(http.MethodGet, "/hang", nil).WithContext(inboundCtx)
 	rec := httptest.NewRecorder()
 
@@ -156,14 +175,29 @@ func TestProxyHandler_CallerCancellationPropagates(t *testing.T) {
 		close(done)
 	}()
 
-	time.Sleep(20 * time.Millisecond)
+	// Wait until the backend actually holds the request before
+	// cancelling — a cancellation can only propagate to a request the
+	// backend has already received.
+	select {
+	case <-backendParked:
+	case <-time.After(observeBound):
+		t.Fatal("backend never received the proxied request: the proxy never reached the backend")
+	}
 	cancel()
 
 	select {
 	case <-sawCancel:
 		// The backend observed the propagated cancellation.
-	case <-time.After(2 * time.Second):
+	case <-time.After(observeBound):
 		t.Fatal("backend never observed the caller's cancellation: the proxy dropped the caller's context")
 	}
-	<-done
+
+	// The proxy must also unblock: once the outbound context is
+	// cancelled, ServeHTTP returns. A proxy that ignores the caller's
+	// cancellation would hang here.
+	select {
+	case <-done:
+	case <-time.After(observeBound):
+		t.Fatal("proxy handler never returned after the caller's cancellation")
+	}
 }
