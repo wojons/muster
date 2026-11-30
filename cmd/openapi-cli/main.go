@@ -457,7 +457,9 @@ func recordCLICompletion(root *cobra.Command, args []string, cmdErr error, durat
 	release, err := monitoring.AcquireTextfileLock(path)
 	if err != nil {
 		if cliCompletionLockWarned.CompareAndSwap(false, true) {
-			fmt.Fprintf(cliCompletionWarnWriter,
+			// Best-effort warning only: the completion record must never
+			// affect the command's exit path (DF-064 failure policy).
+			_, _ = fmt.Fprintf(cliCompletionWarnWriter,
 				"warning: cli completion lock: %v (proceeding without cross-process serialization)\n", err)
 		}
 	} else {
