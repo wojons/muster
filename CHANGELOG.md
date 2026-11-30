@@ -22,10 +22,10 @@
   build context — `.dockerignore`'s `**/*credential*` rule had silently
   stripped them, breaking Docker builds at HEAD.
 
-## [v0.2.0] - in development
+## [v0.2.0] - 2026-11-30
 
-### Proposed
-- **Release**: minor v0.2.0 proposed (feat=20, fix=93 since v0.1.1); not yet tagged — awaiting green Build/Cross-Platform/Docker CI on the release candidate plus an explicit owner go-ahead before the first publication on the Releases channel (see RELEASE-014 readiness row).
+Census since v0.1.1: 1041 non-merge commits (feat=26, fix=145, docs=92, chore=21, test=18, ci=3, perf=2, style=2, refactor=1, other=731).
+
 - **Consumability**: v0.1.1 published to proxy.golang.org; `go get github.com/wojons/muster@v0.1.1` verified exit 0 on a fresh module.
 
 ## [v0.1.1] - 2026-08-31
