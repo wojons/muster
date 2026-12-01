@@ -242,14 +242,16 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
 <p><strong>Check file path</strong>:
    <code>bash
    ls -la openapi.yaml
-   # Use absolute path
-   openapi-cli --spec /full/path/to/openapi.yaml</code></p>
+   # Use the absolute path
+   openapi-cli generate /full/path/to/openapi.yaml</code></p>
 </li>
 <li>
-<p><strong>Point the command at the spec</strong> (there is no persisted spec-path
-   config key — pass <code>--spec</code> per invocation):
+<p><strong>Point the command that loads the spec at the file</strong> (the spec path
+   is a positional argument of <code>generate</code> / <code>discover</code>; there is no
+   spec-path flag, config key, or environment variable):
    <code>bash
-   openapi-cli --spec ./api/openapi.yaml</code></p>
+   openapi-cli generate ./api/openapi.yaml    # parse the spec, register its commands
+   openapi-cli discover ./api/openapi.yaml    # inspect the spec without generating</code></p>
 </li>
 <li>
 <p><strong>Verify encoding</strong>:
@@ -306,15 +308,19 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
 <h3 id="environment-variables-not-working">Environment Variables Not Working</h3>
 <p><strong>Solution</strong>:</p>
 <ol>
-<li><strong>Use correct format</strong> (section and key separated by <code>_</code>):
-   ```bash
+<li><strong>Use the variables the CLI actually reads</strong> (flat <code>MUSTER_*</code> names
+   from the table in docs/guides/configuration.md):
+   <code>bash
    # Correct
-   export MUSTER_SPEC_PATH=openapi.yaml
-   export MUSTER_HTTP_TIMEOUT=30</li>
-</ol>
-<p># Incorrect (will be ignored)
+   export MUSTER_MAX_RETRIES=5      # HTTP attempt ceiling (retries)
+   export MUSTER_HTTP_TIMEOUT=30    # request timeout: 30 seconds
+   export MUSTER_PROFILE=staging    # active profile for the session
+
+   # Incorrect (silently ignored — only the documented MUSTER_* names are read)
    export SPEC_PATH=openapi.yaml
-   ```</p>
+   export MUSTER_SPEC_PATH=openapi.yaml</code></li>
+</ol>
+<p>The spec file has no environment override and no config key — pass its path positionally: <code>openapi-cli generate openapi.yaml</code>.</p>
 <ol>
 <li>
 <p><strong>Variable expansion in config</strong>:
@@ -326,27 +332,27 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
 <li>
 <p><strong>Verify values</strong>:
    <code>bash
-   openapi-cli config show --resolved</code></p>
+   openapi-cli config show</code></p>
 </li>
 </ol>
 <h3 id="profile-not-found">Profile Not Found</h3>
-<p><strong>Error</strong>:</p>
-<pre><code>Error: Profile 'production' not found
+<p><strong>Output</strong> (an unknown profile is not fatal — the command prints the name and exits 0):</p>
+<pre><code>Profile 'production' not found
 </code></pre>
 <p><strong>Solution</strong>:</p>
 <ol>
 <li>
-<p><strong>Check available profiles</strong>:
+<p><strong>Check available profiles</strong> (<code>'*'</code> marks the active one):
    <code>bash
-   openapi-cli config show profiles</code></p>
+   openapi-cli config profile list</code></p>
 </li>
 <li>
 <p><strong>Define profile in config</strong>:
    <code>yaml
    profiles:
      production:
-       spec:
-         base_url: https://api.prod.example.com</code></p>
+       base_url: https://api.prod.example.com
+       auth_type: apikey</code></p>
 </li>
 <li>
 <p><strong>Set profile from environment</strong>:
@@ -425,9 +431,9 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
    openapi-cli auth add --name myapi --type api-key --value $API_KEY</code></p>
 </li>
 <li>
-<p><strong>Test authentication</strong>:
+<p><strong>Attach the stored credential to the request with <code>--auth</code></strong>:
    <code>bash
-   openapi-cli config show auth</code></p>
+   openapi-cli request GET https://api.example.com/tasks --auth myapi</code></p>
 </li>
 </ol>
 <h3 id="429-too-many-requests">429 Too Many Requests</h3>
@@ -439,7 +445,7 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
    <code>yaml
    rate_limit:
      enabled: true
-     requests_per_second: 10
+     rate_per_sec: 10
      burst: 100</code></p>
 </li>
 <li>
@@ -542,13 +548,8 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
 <pre><code>Error: WASM module out of memory
 </code></pre>
 <p><strong>Solution</strong>:</p>
-<p>Increase memory limit:</p>
+<p>Run the module with the <code>modules</code> command (there is no <code>wasm:</code> configuration key — memory limits are a property of the module invocation, not the config file):</p>
 <pre><code class="language-bash">openapi-cli modules run module.wasm
-</code></pre>
-<p>Or set in config:</p>
-<pre><code class="language-yaml">wasm:
-  enabled: true
-  max_memory: 512MB
 </code></pre>
 <h3 id="wasm-timeout">WASM Timeout</h3>
 <p><strong>Solution</strong>:</p>
@@ -653,8 +654,8 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
 </code></pre>
 <h3 id="logs-not-written-to-file">Logs Not Written to File</h3>
 <p><strong>Solution</strong>:</p>
-<p>Configure log file:</p>
-<pre><code class="language-yaml">log:
+<p>Configure the log file with the <code>logging:</code> configuration block (<code>$HOME/.config/muster/config.yaml</code>):</p>
+<pre><code class="language-yaml">logging:
   level: debug
   output: /var/log/openapi-cli.log
 </code></pre>

@@ -158,14 +158,16 @@ Error: Specification not found: openapi.yaml
 1. **Check file path**:
    ```bash
    ls -la openapi.yaml
-   # Use absolute path
-   openapi-cli --spec /full/path/to/openapi.yaml
+   # Use the absolute path
+   openapi-cli generate /full/path/to/openapi.yaml
    ```
 
-2. **Point the command at the spec** (there is no persisted spec-path config
-   key — pass `--spec` per invocation):
+2. **Point the command that loads the spec at the file** (the spec path is a
+   positional argument of `generate` / `discover`; there is no spec-path
+   flag, config key, or environment variable):
    ```bash
-   openapi-cli --spec ./api/openapi.yaml
+   openapi-cli generate ./api/openapi.yaml    # parse the spec, register its commands
+   openapi-cli discover ./api/openapi.yaml    # inspect the spec without generating
    ```
 
 3. **Verify encoding**:
@@ -226,15 +228,21 @@ Error: Configuration file not found
 
 **Solution**:
 
-1. **Use correct format** (section and key separated by `_`):
+1. **Use the variables the CLI actually reads** (flat `MUSTER_*` names from
+   the table in docs/guides/configuration.md):
    ```bash
    # Correct
-   export MUSTER_SPEC_PATH=openapi.yaml
-   export MUSTER_HTTP_TIMEOUT=30
-   
-   # Incorrect (will be ignored)
+   export MUSTER_MAX_RETRIES=5      # HTTP attempt ceiling (retries)
+   export MUSTER_HTTP_TIMEOUT=30    # request timeout: 30 seconds
+   export MUSTER_PROFILE=staging    # active profile for the session
+
+   # Incorrect (silently ignored — only the documented MUSTER_* names are read)
    export SPEC_PATH=openapi.yaml
+   export MUSTER_SPEC_PATH=openapi.yaml
    ```
+
+   The spec file has no environment override and no config key — pass its
+   path positionally: `openapi-cli generate openapi.yaml`.
 
 2. **Variable expansion in config**:
    ```yaml
@@ -245,29 +253,30 @@ Error: Configuration file not found
 
 3. **Verify values**:
    ```bash
-   openapi-cli config show --resolved
+   openapi-cli config show
    ```
 
 ### Profile Not Found
 
-**Error**:
+**Output** (an unknown profile is not fatal — the command prints the name and
+exits 0):
 ```
-Error: Profile 'production' not found
+Profile 'production' not found
 ```
 
 **Solution**:
 
-1. **Check available profiles**:
+1. **Check available profiles** (`'*'` marks the active one):
    ```bash
-   openapi-cli config show profiles
+   openapi-cli config profile list
    ```
 
 2. **Define profile in config**:
    ```yaml
    profiles:
      production:
-       spec:
-         base_url: https://api.prod.example.com
+       base_url: https://api.prod.example.com
+       auth_type: apikey
    ```
 
 3. **Set profile from environment**:
@@ -397,7 +406,7 @@ Error: x509: certificate signed by unknown authority
    ```yaml
    rate_limit:
      enabled: true
-     requests_per_second: 10
+     rate_per_sec: 10
      burst: 100
    ```
 
@@ -515,18 +524,12 @@ Error: WASM module out of memory
 
 **Solution**:
 
-Increase memory limit:
+Run the module with the `modules` command (there is no `wasm:` configuration
+key — memory limits are a property of the module invocation, not the config
+file):
 
 ```bash
 openapi-cli modules run module.wasm
-```
-
-Or set in config:
-
-```yaml
-wasm:
-  enabled: true
-  max_memory: 512MB
 ```
 
 ### WASM Timeout
@@ -654,10 +657,11 @@ export MUSTER_LOG_LEVEL=debug
 
 **Solution**:
 
-Configure log file:
+Configure the log file with the `logging:` configuration block
+(`$HOME/.config/muster/config.yaml`):
 
 ```yaml
-log:
+logging:
   level: debug
   output: /var/log/openapi-cli.log
 ```

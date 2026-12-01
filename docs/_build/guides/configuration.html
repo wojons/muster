@@ -105,108 +105,90 @@
         <h1 id="configuration-guide">Configuration Guide</h1>
 <p>Complete guide to customizing OpenAPI CLI behavior.</p>
 <h2 id="configuration-overview">Configuration Overview</h2>
-<p>OpenAPI CLI uses a hierarchical configuration system:</p>
+<p>OpenAPI CLI merges configuration in priority order (later wins):</p>
 <ol>
-<li><strong>Global Config</strong> (<code>~/.config/openapi-cli/config.yaml</code>) - System-wide settings</li>
-<li><strong>Project Config</strong> (<code>./openapi-cli.yaml</code>) - Project-specific settings</li>
-<li><strong>Environment Variables</strong> - Override any config value</li>
+<li><strong>System Config</strong> (<code>/etc/muster/config.yaml</code>) - system-wide settings, lowest priority</li>
+<li><strong>User Config</strong> (<code>~/.config/muster/config.yaml</code>) - per-user settings; the <code>config profile</code> commands persist here</li>
+<li><strong>Project Config</strong> (<code>./.muster.yaml</code>) - project-specific settings</li>
+<li><strong>Extra File</strong> (the path in <code>$MUSTER_CONFIG</code>) - an additional override layer</li>
+<li><strong>Legacy User Config</strong> (<code>~/.muster/config.yaml</code>) - old home-directory location, highest file priority when it exists</li>
+<li><strong>Environment Variables</strong> - <code>MUSTER_*</code> overrides (table below)</li>
 <li><strong>Command-line Flags</strong> - Highest precedence</li>
 </ol>
 <h2 id="configuration-file-format">Configuration File Format</h2>
-<p>By default, OpenAPI CLI looks for <code>openapi-cli.yaml</code> in your project (or current directory):</p>
-<pre><code class="language-yaml">openapi-cli:
-  # API Specification
-  spec:
-    path: ./openapi.json
+<p>Configuration files are plain YAML. The example below uses only keys the configuration loader (<code>pkg/config</code>) actually reads:</p>
+<pre><code class="language-yaml"># $HOME/.config/muster/config.yaml
+
+# Active profile when neither --profile nor MUSTER_PROFILE is set
+default_profile: development
+
+# Per-environment settings; manage them with `openapi-cli config profile ...`
+# (create/switch/delete). Profile keys the loader reads: base_url, auth_type,
+# timeout, auth_config.&lt;key&gt;, default_flags.&lt;key&gt;, headers.&lt;key&gt;
+profiles:
+  development:
+    base_url: https://api.dev.example.com/v1
+    auth_type: apikey
+  production:
     base_url: https://api.example.com/v1
+    auth_type: apikey
+    timeout: 45s
+    headers:
+      X-Tenant: prod
 
-  # Command Generation
-  cli:
-    commands:
-      # Customize command naming
-      naming:
-        verb_first: false
-        include_path: true
-        separator: '-'
+# Outbound HTTP behaviour (`request` verb and generated commands)
+max_retries: 3            # attempts INCLUDING the first; 0 disables retries;
+                          # MUSTER_MAX_RETRIES overrides
+request:
+  http_version: auto      # auto | 1.1 | 2 | 3; --http-version overrides
 
-  # Request/Response Settings
-  http:
-    timeout: 30s
-    max_retries: 3
-    retry_delay: 1s
-    verify_ssl: true
+# Client-side rate limiting (applies to `request` and generated commands)
+rate_limit:
+  enabled: false
+  rate_per_sec: 10
+  burst: 20
 
-  # Output Formatting
-  output:
-    format: table
-    colors: true
-    timezone: UTC
+# Response cache (applies to `request` and generated commands)
+cache:
+  enabled: false
+  max_size: 104857600     # bytes
+  ttl: 3600s
 
-  # Authentication
-  auth:
-    type: apikey
-    apikey:
-      header: X-API-Key
-      # Load from environment for security
-      value: ${API_KEY}
-
-  # MCP Server
-  mcp:
-    enabled: true
-    port: 8080
-
-  # Daemon Mode
-  daemon:
-    enabled: false
-    socket: /tmp/openapi-cli.sock
-
-  # WASM Runtime
-  wasm:
-    enabled: true
-    max_memory: 128MB
-    max_cpu: 1
-
-  # Caching
-  cache:
-    enabled: true
-    ttl: 3600s
-    location: ~/.cache/openapi-cli
-
-  # Logging
-  log:
-    level: info
-    format: json
-    output: stderr
+# Command aliases: when argv[1] names a key here, the CLI rewrites it with
+# the mapped command before dispatch (see "Command Aliases" below)
+aliases:
+  pets: request GET https://petstore.example.com/v1/pets
 </code></pre>
+<p>There is no <code>spec.path</code>, <code>http.*</code> or <code>output.*</code> key: the spec file is passed positionally to <code>generate</code> / <code>discover</code>, the request timeout is the <code>MUSTER_HTTP_TIMEOUT</code> environment variable, and output formatting is controlled per invocation with command flags.</p>
 <h2 id="configuration-locations">Configuration Locations</h2>
 <h3 id="global-configuration">Global Configuration</h3>
-<pre><code class="language-bash"># Global config location
-mkdir -p ~/.config/openapi-cli
-cat &gt; ~/.config/openapi-cli/config.yaml &lt;&lt; EOF
-openapi-cli:
-  http:
-    timeout: 60s
-  output:
-    format: json
+<pre><code class="language-bash"># User config file (also created for you by `config profile create`/`switch`)
+mkdir -p ~/.config/muster
+cat &gt; ~/.config/muster/config.yaml &lt;&lt; EOF
+default_profile: development
+max_retries: 5
+request:
+  http_version: auto
 EOF
 </code></pre>
 <h3 id="project-configuration">Project Configuration</h3>
-<pre><code class="language-bash"># Project config location (in your project directory)
-cat &gt; openapi-cli.yaml &lt;&lt; EOF
-openapi-cli:
-  spec:
-    path: ./api/openapi.yaml
-    base_url: https://api.example.com/v1
+<pre><code class="language-bash"># Project config file (in your project directory; overrides the user file)
+cat &gt; .muster.yaml &lt;&lt; EOF
+default_profile: staging
+rate_limit:
+  enabled: true
+  rate_per_sec: 5
+  burst: 10
 EOF
 </code></pre>
 <h3 id="environment-variables">Environment Variables</h3>
-<p>Override any configuration value with environment variables:</p>
-<pre><code class="language-bash"># Format: MUSTER_&lt;SECTION&gt;_&lt;KEY&gt;
-export MUSTER_SPEC_PATH=/path/to/openapi.json
+<p>These environment variables are read at startup — after the configuration files and before command-line flags, which win where the two disagree:</p>
+<pre><code class="language-bash">export MUSTER_BASE_URL=https://api.example.com/v1
 export MUSTER_HTTP_TIMEOUT=60
-export MUSTER_OUTPUT_FORMAT=table
 export MUSTER_LOG_LEVEL=debug
+export MUSTER_AUDIT_ENABLED=1
 </code></pre>
+<p>This is the complete set the CLI reads; a <code>MUSTER_</code>-prefixed name that is not in this table has no effect.</p>
 <p>Common environment variables:</p>
 <table>
 <thead>
@@ -218,58 +200,35 @@ export MUSTER_LOG_LEVEL=debug
 </thead>
 <tbody>
 <tr>
-<td><code>MUSTER_SPEC_PATH</code></td>
-<td>Path to OpenAPI spec file</td>
-<td><code>openapi.json</code></td>
-</tr>
-<tr>
 <td><code>MUSTER_BASE_URL</code></td>
 <td>API base URL</td>
 <td>From spec</td>
 </tr>
 <tr>
 <td><code>MUSTER_HTTP_TIMEOUT</code></td>
-<td>Request timeout</td>
+<td>Timeout for generated API calls, in seconds (a Go duration like <code>2s</code> is also accepted)</td>
 <td><code>30</code></td>
-</tr>
-<tr>
-<td><code>MUSTER_OUTPUT_FORMAT</code></td>
-<td>Output format (json/table/yaml)</td>
-<td><code>table</code></td>
 </tr>
 <tr>
 <td><code>MUSTER_LOG_LEVEL</code></td>
 <td>Logging level</td>
 <td><code>info</code></td>
 </tr>
-<tr>
-<td><code>MUSTER_AUTH_APIKEY_VALUE</code></td>
-<td>API key value</td>
-<td>-</td>
-</tr>
-<tr>
-<td><code>MUSTER_DAEMON_SOCKET</code></td>
-<td>Unix socket path</td>
-<td><code>/tmp/openapi-cli.sock</code></td>
-</tr>
 </tbody>
 </table>
 <h2 id="configuration-commands">Configuration Commands</h2>
 <h3 id="view-current-configuration">View Current Configuration</h3>
-<pre><code class="language-bash"># Show all configuration
+<pre><code class="language-bash"># Show the configuration summary: resolved directories, version, and the
+# default/active profile (config show takes no arguments or flags)
 openapi-cli config show
 
-# Show specific section
-openapi-cli config show http
-
-# Show resolved configuration (merged from all sources)
-openapi-cli config show --resolved
+# List the configured profiles; '*' marks the active one
+openapi-cli config profile list
 </code></pre>
 <h3 id="set-a-configuration-value">Set a Configuration Value</h3>
 <p>There is no <code>set</code> verb under <code>config</code> — <code>config</code> only reads (<code>config show</code>) and manages named profiles (<code>config profile ...</code>). To set a value, write the key into the YAML file the configuration loader reads (the standard user file is <code>$HOME/.config/muster/config.yaml</code>, with a project <code>.muster.yaml</code>, the path in <code>$MUSTER_CONFIG</code>, and the legacy <code>$HOME/.muster/config.yaml</code> layering above it in priority order), then confirm with <code>openapi-cli config show</code>. For one command or session, export the matching <code>MUSTER_*</code> variable instead of editing a file.</p>
 <pre><code class="language-yaml"># $HOME/.config/muster/config.yaml — edit with any editor
 max_retries: 5      # HTTP attempt ceiling (retries); 0 disables retries
-log_format: json
 </code></pre>
 <p>Values tied to one environment (base URL, auth type, headers) belong in a named profile, persisted through the CLI so the rest of the file is preserved:</p>
 <pre><code class="language-bash">openapi-cli config profile create prod \
@@ -283,123 +242,87 @@ openapi-cli config profile switch prod
 rm $HOME/.config/muster/config.yaml
 </code></pre>
 <h3 id="configuration-validation">Configuration Validation</h3>
-<pre><code class="language-bash"># Validate configuration file
-openapi-cli config validate
-
-# Check configuration for syntax errors
-openapi-cli config lint
-</code></pre>
+<p>There is no separate <code>config validate</code> / <code>config lint</code> command. Configuration is read when a command runs and the resolved result is shown by <code>config show</code>.</p>
 <h2 id="authentication-configuration">Authentication Configuration</h2>
 <h3 id="api-key-authentication">API Key Authentication</h3>
-<pre><code class="language-yaml">auth:
-  type: apikey
-  apikey:
-    header: X-API-Key
-    # From environment (recommended for security)
-    value: ${API_KEY}
-EOF
+<p>There is no <code>auth.type</code> / <code>auth.apikey</code> configuration key. API keys are stored as named credentials and attached per request:</p>
+<pre><code class="language-bash"># Store the credential (value prompted if omitted)
+openapi-cli auth add --name myapi --type api-key --value "$API_KEY"
 
-api_key_from_env_value: ${API_KEY}
+# Attach it to a request
+openapi-cli request GET https://api.example.com/v1/pets --auth myapi
 </code></pre>
+<p>Per-environment auth belongs in a profile: <code>config profile create prod --set auth_type=apikey</code>.</p>
 <h3 id="oauth2-authentication">OAuth2 Authentication</h3>
-<pre><code class="language-yaml">auth:
-  type: oauth2
-  oauth2:
-    client_id: ${OAUTH_CLIENT_ID}
-    client_secret: ${OAUTH_CLIENT_SECRET}
-    token_url: https://auth.example.com/oauth/token
-    scopes:
-      - read
-      - write
+<p>OAuth2 credentials are stored the same way; the client secret goes to the keychain:</p>
+<pre><code class="language-bash">openapi-cli auth add --name google --type oauth2 \
+  --client-id YOUR_CLIENT_ID \
+  --token-url https://auth.example.com/oauth/token \
+  --scope read --scope write
 </code></pre>
 <h3 id="mtls-authentication">mTLS Authentication</h3>
-<pre><code class="language-yaml">auth:
-  type: mtls
-  mtls:
-    cert_path: ${TLS_CERT_PATH}
-    key_path: ${TLS_KEY_PATH}
-    ca_path: ${TLS_CA_PATH}
+<p>Generate client material and store the paths in config:</p>
+<pre><code class="language-bash">openapi-cli auth mtls generate
+openapi-cli auth mtls configure \
+  --cert &lt;config dir&gt;/mtls/default/cert.pem \
+  --key &lt;config dir&gt;/mtls/default/key.pem \
+  --ca /path/to/ca.pem --enable
 </code></pre>
 <h3 id="managing-credentials">Managing Credentials</h3>
-<pre><code class="language-bash"># Login to OAuth2 provider
-openapi-cli auth login --provider google --client-id YOUR_CLIENT_ID
-
-# Store credentials securely
-openapi-cli credentials store myapi --header X-API-Key --value my-secret
+<pre><code class="language-bash"># Store credentials securely
+openapi-cli auth add --name myapi --type api-key --value my-secret
 
 # List stored credentials
-openapi-cli credentials list
+openapi-cli auth list
 
 # Remove credentials
-openapi-cli credentials remove myapi
+openapi-cli auth remove myapi
 </code></pre>
 <h2 id="output-configuration">Output Configuration</h2>
-<h3 id="output-formats">Output Formats</h3>
-<p>Available output formats: <code>json</code>, <code>yaml</code>, <code>table</code>, <code>text</code></p>
-<pre><code class="language-yaml">output:
-  format: table
-  colors: true
-  pretty: true
-</code></pre>
-<h3 id="table-formatting">Table Formatting</h3>
-<pre><code class="language-yaml">output:
-  table:
-    max_width: 120
-    truncate: true
-    alignments:
-      id: right
-      name: left
-      price: right
-</code></pre>
-<h3 id="jsonyaml-formatting">JSON/YAML Formatting</h3>
-<pre><code class="language-yaml">output:
-  json:
-    indent: 2
-    sort_keys: true
-  yaml:
-    indent: 2
-    min_line_width: 80
+<p>There is no <code>output:</code> configuration block — output format is chosen per invocation with the <code>-o/--output</code> flag (<code>json</code>, <code>yaml</code>, <code>table</code>; default <code>table</code>):</p>
+<pre><code class="language-bash">openapi-cli request GET https://api.example.com/v1/pets -o json
 </code></pre>
 <h2 id="http-configuration">HTTP Configuration</h2>
-<pre><code class="language-yaml">http:
-  timeout: 30s
-  max_retries: 3
-  retry_delay: 1s
-  verify_ssl: true
-  keep_alive: true
-  max_idle_conns: 100
-  idle_conn_timeout: 90s
+<p>There is no <code>http:</code> configuration block. The outbound HTTP knobs are:</p>
+<pre><code class="language-bash"># Request timeout for generated API calls: integer seconds or a Go duration
+export MUSTER_HTTP_TIMEOUT=30
+
+# Attempt ceiling for retries (attempts INCLUDING the first; 0 disables)
+export MUSTER_MAX_RETRIES=5
+
+# Transport version policy: auto | 1.1 | 2 | 3
+export MUSTER_HTTP_VERSION=auto
 </code></pre>
+<pre><code class="language-yaml"># Same knobs as configuration-file keys ($HOME/.config/muster/config.yaml)
+max_retries: 5
+request:
+  http_version: auto
+</code></pre>
+<p>Connection keep-alive is always on (the shared HTTP client keeps idle connections pooled); TLS certificates are always verified — there is no <code>verify_ssl</code> key or disable switch, and proxy settings come from the standard environment (<code>HTTP_PROXY</code> / <code>HTTPS_PROXY</code> / <code>NO_PROXY</code>) via Go's default transport.</p>
 <h3 id="proxy-configuration">Proxy Configuration</h3>
-<pre><code class="language-yaml">http:
-  proxy:
-    http: http://proxy.example.com:8080
-    https: http://proxy.example.com:8443
-    no_proxy:
-      - localhost
-      - 127.0.0.1
+<p>There is no <code>proxy</code> configuration key. Outbound HTTP honours the standard proxy environment variables via Go's default transport:</p>
+<pre><code class="language-bash">export HTTPS_PROXY=http://proxy.example.com:8443
+export NO_PROXY=localhost,127.0.0.1
 </code></pre>
 <h2 id="mcp-server-configuration">MCP Server Configuration</h2>
 <pre><code class="language-yaml">mcp:
   enabled: true
-  port: 8080
-  host: 0.0.0.0
-  spec_path: ./openapi.json
+  server_name: muster-mcp
+  server_version: 1.0.0
   capabilities:
-    tools: true
-    resources: true
-    prompts: true
+    - tools
+    - resources
+    - prompts
 </code></pre>
 <p>Starting the MCP server:</p>
-<pre><code class="language-bash">openapi-cli mcp-server --config openapi-cli.yaml
+<pre><code class="language-bash">openapi-mcp --spec ./openapi.json
 </code></pre>
 <h2 id="daemon-configuration">Daemon Configuration</h2>
 <pre><code class="language-yaml">daemon:
   enabled: false
-  socket: /tmp/openapi-cli.sock
+  socket_path: /tmp/openapi-cli.sock
   pid_file: /var/run/openapi-cli.pid
   log_file: /var/log/openapi-cli.log
-  auto_start: false
 </code></pre>
 <p>Managing the daemon:</p>
 <pre><code class="language-bash"># Start daemon
@@ -416,27 +339,14 @@ openapi-cli daemon stop --force  # Force stop with SIGKILL
 <pre><code class="language-yaml">cache:
   enabled: true
   ttl: 3600s
-  location: ~/.cache/openapi-cli
-  max_size: 1GB
-  eviction: lru  # lru or ttl
+  max_size: 104857600    # bytes
 </code></pre>
-<p>Cache management:</p>
-<pre><code class="language-bash"># Clear cache
-openapi-cli cache clear
-
-# Show cache stats
-openapi-cli cache stats
-
-# Disable for a command
-openapi-cli pet get --cache=false
-</code></pre>
+<p>The response cache applies to the <code>request</code> verb and generated commands; there is no <code>cache clear</code> / <code>cache stats</code> command — disable it with <code>cache.enabled: false</code> and clear it by removing the process (the cache is in-memory per run).</p>
 <h2 id="logging-configuration">Logging Configuration</h2>
-<pre><code class="language-yaml">log:
-  level: info  # debug, info, warn, error
-  format: json  # json or text
-  output: stderr  # stderr, stdout, or path to file
-  timestamps: true
-  caller: false
+<pre><code class="language-yaml">logging:
+  level: info             # debug, info, warn, error
+  format: json            # json or text
+  output: stderr
 </code></pre>
 <p>Structured logging example (JSON format):</p>
 <pre><code class="language-json">{
@@ -459,26 +369,15 @@ openapi-cli pet get --cache=false
 openapi-cli all-pets
 </code></pre>
 <h2 id="profiles">Profiles</h2>
-<p>Create profiles for different environments:</p>
+<p>Create profiles with <code>config profile create</code> (per-environment
+settings; the loader reads base_url, auth_type, timeout, auth_config.&lt;key&gt;,
+default_flags.&lt;key&gt;, headers.&lt;key&gt;):</p>
 <pre><code class="language-yaml">profiles:
-  development:
-    spec:
-      base_url: https://dev-api.example.com/v1
-    log:
-      level: debug
-
+  development: {}
   staging:
-    spec:
-      base_url: https://staging-api.example.com/v1
-    http:
-      timeout: 60s
-
-  production:
-    spec:
-      base_url: https://api.example.com/v1
-    http:
-      timeout: 30s
-      max_retries: 3
+    auth_type: bearer
+    base_url: https://staging-api.example.com/v1
+    timeout: 60s
 </code></pre>
 <p>Using profiles:</p>
 <pre><code class="language-bash"># Load specific profile
@@ -490,85 +389,58 @@ openapi-cli pet get
 </code></pre>
 <h2 id="advanced-configuration">Advanced Configuration</h2>
 <h3 id="wasm-runtime-settings">WASM Runtime Settings</h3>
-<pre><code class="language-yaml">wasm:
-  enabled: true
-  max_memory: 128MB
-  max_cpu: 1
-  allowed_domains:
-    - wasm.example.com
-  sandbox:
-    filesystem: false
-    network: true
-  modules:
-    - name: http-client
-      path: ./wasm/http-client.wasm
+<p>There are no <code>wasm:</code> configuration keys — the loader does not read a <code>wasm</code> block. WASM modules are managed per invocation with the <code>modules</code> command:</p>
+<pre><code class="language-bash">openapi-cli modules run &lt;file.wasm&gt; [args...]
 </code></pre>
 <h3 id="starlark-dsl-configuration">Starlark DSL Configuration</h3>
-<pre><code class="language-yaml">dsl:
-  enabled: true
-  stdlib: true
-  max_execution_time: 60s
-  allowed_imports:
-    - http
-    - json
-    - time
-    - io
+<p>There are no <code>dsl:</code> configuration keys — the loader does not read a <code>dsl</code> block. DSL scripts are run directly:</p>
+<pre><code class="language-bash">openapi-cli dsl run &lt;file.star&gt;
 </code></pre>
 <h3 id="rate-limiting">Rate Limiting</h3>
 <pre><code class="language-yaml">rate_limit:
   enabled: true
-  requests_per_second: 10
+  rate_per_sec: 10
   burst: 100
-  algorithm: token_bucket
 </code></pre>
 <h2 id="configuration-validation_1">Configuration Validation</h2>
-<pre><code class="language-bash"># Validate configuration
-openapi-cli config validate
+<p>There is no separate <code>config validate</code> / <code>config check</code> / <code>config hierarchy</code> command. Configuration files are read when a command starts, and the effective merged result is printed by:</p>
+<pre><code class="language-bash"># Show the resolved configuration (config/cache/data dirs, version,
+# default and active profile)
+openapi-cli config show
 
-# Check for best practices
-openapi-cli config check
-
-# Show configuration merge hierarchy
-openapi-cli config hierarchy
+# List the configured profiles and which one is active
+openapi-cli config profile list
 </code></pre>
+<p><code>config show</code> is the source of truth for what the current invocation actually resolved. A config source that is present but unparsable is skipped while loading — the remaining defaults survive — so if an edit is not reflected in <code>config show</code>, check that the file still parses.</p>
 <h2 id="example-configuration-files">Example Configuration Files</h2>
 <h3 id="minimal-configuration">Minimal Configuration</h3>
-<pre><code class="language-yaml">openapi-cli:
-  spec:
-    path: openapi.yaml
+<pre><code class="language-yaml"># .muster.yaml or ~/.config/muster/config.yaml
+max_retries: 5
 </code></pre>
 <h3 id="complete-production-configuration">Complete Production Configuration</h3>
-<pre><code class="language-yaml">openapi-cli:
-  spec:
-    path: ./api/openapi.yaml
+<pre><code class="language-yaml">default_profile: production
+
+profiles:
+  production:
     base_url: https://api.example.com/v1
+    auth_type: apikey
+    timeout: 45s
+    headers:
+      X-Tenant: prod
 
-  http:
-    timeout: 30s
-    max_retries: 3
-    verify_ssl: true
+max_retries: 3
+request:
+  http_version: auto
 
-  auth:
-    type: oauth2
-    oauth2:
-      client_id: ${OAUTH_CLIENT_ID}
-      client_secret: ${OAUTH_CLIENT_SECRET}
-      token_url: https://auth.example.com/oauth/token
+rate_limit:
+  enabled: true
+  rate_per_sec: 50
+  burst: 100
 
-  output:
-    format: table
-    colors: true
-
-  mcp:
-    enabled: true
-
-  log:
-    level: info
-    format: json
-
-  cache:
-    enabled: true
-    ttl: 3600s
+cache:
+  enabled: true
+  max_size: 104857600
+  ttl: 3600s
 </code></pre>
 <h2 id="next-steps">Next Steps</h2>
 <ul>
