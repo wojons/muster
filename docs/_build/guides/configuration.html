@@ -151,11 +151,18 @@ rate_limit:
   rate_per_sec: 10
   burst: 20
 
-# Response cache (applies to `request` and generated commands)
+# Response cache (applies to `request` and generated commands). These are the
+# keys the cache block reads; &quot;Cache Configuration&quot; below explains each one.
 cache:
-  enabled: false
-  max_size: 104857600     # bytes
-  ttl: 3600s
+  enabled: false          # off by default (zero value)
+  ttl: 0s                 # entry lifetime; 0 = entries never expire (zero value)
+  max_size: 0             # in-memory LRU entry cap; 0 = unlimited (zero value)
+  type: memory            # memory | redis | disk
+  disk_path: &quot;&quot;           # backing directory for a disk-backed cache
+  redis:                  # connection details for `type: redis`
+    address: localhost:6379
+    password: &quot;&quot;
+    db: 0
 
 # Command aliases: when argv[1] names a key here, the CLI rewrites it with
 # the mapped command before dispatch (see &quot;Command Aliases&quot; below)
@@ -501,15 +508,53 @@ openapi-cli daemon stop
 openapi-daemon stop
 </code></pre>
 <h2 id="cache-configuration">Cache Configuration</h2>
+<p>The response cache is configured under <code>cache:</code>. Every key below is a
+<code>mapstructure</code> tag of <code>CacheConfig</code> (and of <code>RedisConfig</code> for the <code>redis</code>
+sub-block) in <code>pkg/config/types.go</code>:</p>
 <pre><code class="language-yaml">cache:
-  enabled: true
-  ttl: 3600s
-  max_size: 104857600    # bytes
+  enabled: false          # bool; off by default (zero value)
+  ttl: 0s                 # duration; 0 = entries never expire (zero value)
+  max_size: 0             # in-memory LRU entry cap; 0 or less = unlimited (zero value)
+  type: memory            # memory | redis | disk (per the source comment)
+  disk_path: &quot;&quot;           # backing directory for a disk-backed cache
+  redis:                  # connection details used by `type: redis`
+    address: localhost:6379
+    password: &quot;&quot;
+    db: 0
 </code></pre>
-<p>The response cache applies to the <code>request</code> verb and generated commands;
-there is no <code>cache clear</code> / <code>cache stats</code> command — disable it with
-<code>cache.enabled: false</code> and clear it by removing the process (the cache is
-in-memory per run).</p>
+<ul>
+<li><code>enabled</code> — when <code>true</code> the <code>request</code> verb (and the commands generated from
+  it) wrap the HTTP client with a response cache. The zero value is <code>false</code>,
+  so caching is off unless a file turns it on.</li>
+<li><code>ttl</code> — how long a cached response remains valid. The zero value (<code>0s</code>) means
+  entries never expire; a positive duration sets the entry lifetime.</li>
+<li><code>max_size</code> — cap for the in-memory LRU cache. <code>0</code> (or a negative value) means
+  no limit. When the cap is reached, storing a new entry evicts the
+  least-recently-used one; expired entries are dropped on access and by a
+  background sweep. Note what the number counts: the field's source comment
+  says bytes, but its only consumer (<code>cache.NewMemoryCache</code>) treats it as a
+  maximum number of ENTRIES — <code>max_size: 100</code> keeps at most 100 responses, and
+  <code>104857600</code> is effectively unbounded rather than 100 MiB.</li>
+<li><code>type</code> — which cache backend to use. Legal values per the source comment are
+  <code>memory</code>, <code>redis</code> and <code>disk</code>; the zero value is empty. How entries are dropped
+  belongs to the backend, not to a key of its own: the in-memory backend removes
+  the least-recently-used entry when <code>max_size</code> is reached and expires entries
+  after <code>ttl</code>. Be aware of the wiring in this tree: the <code>request</code> path always
+  constructs the in-memory cache and never reads <code>type</code>, so <code>redis</code> and <code>disk</code>
+  are accepted by the loader but do not select a different backend yet —
+  <code>cache.NewRedisCache</code> returns <code>ErrRedisNotImplemented</code> and there is no
+  disk-backed cache implementation.</li>
+<li><code>disk_path</code> — directory a disk-backed cache would use. The zero value (<code>""</code>)
+  is unset, and like <code>type: disk</code> it is not consumed by the current cache
+  wiring.</li>
+<li><code>redis.address</code>, <code>redis.password</code>, <code>redis.db</code> — the <code>RedisConfig</code> connection
+  block: host:port, auth password and database index. Parsed by the loader, but
+  not consumed while the Redis backend is a stub.</li>
+</ul>
+<p>The cache applies to the <code>request</code> verb and generated commands; there is no
+<code>cache clear</code> / <code>cache stats</code> command — turn it off with <code>cache.enabled: false</code>.
+The in-memory cache is constructed per request, so a cached entry never
+outlives the command invocation that stored it.</p>
 <h2 id="logging-configuration">Logging Configuration</h2>
 <pre><code class="language-yaml">logging:
   level: info             # debug, info, warn, error
@@ -693,7 +738,7 @@ rate_limit:
 
 cache:
   enabled: true
-  max_size: 104857600
+  max_size: 1000          # in-memory LRU entry cap (0 = unlimited)
   ttl: 3600s
 </code></pre>
 <h2 id="next-steps">Next Steps</h2>

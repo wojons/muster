@@ -53,11 +53,18 @@ rate_limit:
   rate_per_sec: 10
   burst: 20
 
-# Response cache (applies to `request` and generated commands)
+# Response cache (applies to `request` and generated commands). These are the
+# keys the cache block reads; "Cache Configuration" below explains each one.
 cache:
-  enabled: false
-  max_size: 104857600     # bytes
-  ttl: 3600s
+  enabled: false          # off by default (zero value)
+  ttl: 0s                 # entry lifetime; 0 = entries never expire (zero value)
+  max_size: 0             # in-memory LRU entry cap; 0 = unlimited (zero value)
+  type: memory            # memory | redis | disk
+  disk_path: ""           # backing directory for a disk-backed cache
+  redis:                  # connection details for `type: redis`
+    address: localhost:6379
+    password: ""
+    db: 0
 
 # Command aliases: when argv[1] names a key here, the CLI rewrites it with
 # the mapped command before dispatch (see "Command Aliases" below)
@@ -403,17 +410,55 @@ openapi-daemon stop
 
 ## Cache Configuration
 
+The response cache is configured under `cache:`. Every key below is a
+`mapstructure` tag of `CacheConfig` (and of `RedisConfig` for the `redis`
+sub-block) in `pkg/config/types.go`:
+
 ```yaml
 cache:
-  enabled: true
-  ttl: 3600s
-  max_size: 104857600    # bytes
+  enabled: false          # bool; off by default (zero value)
+  ttl: 0s                 # duration; 0 = entries never expire (zero value)
+  max_size: 0             # in-memory LRU entry cap; 0 or less = unlimited (zero value)
+  type: memory            # memory | redis | disk (per the source comment)
+  disk_path: ""           # backing directory for a disk-backed cache
+  redis:                  # connection details used by `type: redis`
+    address: localhost:6379
+    password: ""
+    db: 0
 ```
 
-The response cache applies to the `request` verb and generated commands;
-there is no `cache clear` / `cache stats` command — disable it with
-`cache.enabled: false` and clear it by removing the process (the cache is
-in-memory per run).
+- `enabled` — when `true` the `request` verb (and the commands generated from
+  it) wrap the HTTP client with a response cache. The zero value is `false`,
+  so caching is off unless a file turns it on.
+- `ttl` — how long a cached response remains valid. The zero value (`0s`) means
+  entries never expire; a positive duration sets the entry lifetime.
+- `max_size` — cap for the in-memory LRU cache. `0` (or a negative value) means
+  no limit. When the cap is reached, storing a new entry evicts the
+  least-recently-used one; expired entries are dropped on access and by a
+  background sweep. Note what the number counts: the field's source comment
+  says bytes, but its only consumer (`cache.NewMemoryCache`) treats it as a
+  maximum number of ENTRIES — `max_size: 100` keeps at most 100 responses, and
+  `104857600` is effectively unbounded rather than 100 MiB.
+- `type` — which cache backend to use. Legal values per the source comment are
+  `memory`, `redis` and `disk`; the zero value is empty. How entries are dropped
+  belongs to the backend, not to a key of its own: the in-memory backend removes
+  the least-recently-used entry when `max_size` is reached and expires entries
+  after `ttl`. Be aware of the wiring in this tree: the `request` path always
+  constructs the in-memory cache and never reads `type`, so `redis` and `disk`
+  are accepted by the loader but do not select a different backend yet —
+  `cache.NewRedisCache` returns `ErrRedisNotImplemented` and there is no
+  disk-backed cache implementation.
+- `disk_path` — directory a disk-backed cache would use. The zero value (`""`)
+  is unset, and like `type: disk` it is not consumed by the current cache
+  wiring.
+- `redis.address`, `redis.password`, `redis.db` — the `RedisConfig` connection
+  block: host:port, auth password and database index. Parsed by the loader, but
+  not consumed while the Redis backend is a stub.
+
+The cache applies to the `request` verb and generated commands; there is no
+`cache clear` / `cache stats` command — turn it off with `cache.enabled: false`.
+The in-memory cache is constructed per request, so a cached entry never
+outlives the command invocation that stored it.
 
 ## Logging Configuration
 
@@ -660,7 +705,7 @@ rate_limit:
 
 cache:
   enabled: true
-  max_size: 104857600
+  max_size: 1000          # in-memory LRU entry cap (0 = unlimited)
   ttl: 3600s
 ```
 
