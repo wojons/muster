@@ -162,9 +162,10 @@ Error: Specification not found: openapi.yaml
    openapi-cli --spec /full/path/to/openapi.yaml
    ```
 
-2. **Set spec in config**:
+2. **Point the command at the spec** (there is no persisted spec-path config
+   key — pass `--spec` per invocation):
    ```bash
-   openapi-cli config set spec.path ./api/openapi.yaml
+   openapi-cli --spec ./api/openapi.yaml
    ```
 
 3. **Verify encoding**:
@@ -285,9 +286,11 @@ Error: Request timeout after 30s
 
 **Solutions**:
 
-1. **Increase timeout**:
+1. **Increase timeout**: there is no `set` verb under `config` — the knob is
+   the `MUSTER_HTTP_TIMEOUT` environment variable (integer seconds or a Go
+   duration such as `60s`), for one command or the whole session:
    ```bash
-   openapi-cli config set http.timeout 60s
+   MUSTER_HTTP_TIMEOUT=60s openapi-cli request GET https://api.example.com/v1/pets
    ```
 
 2. **Check network**:
@@ -310,22 +313,17 @@ Error: x509: certificate signed by unknown authority
 
 **Solutions**:
 
-1. **Verify SSL (most secure)**:
-   ```bash
-   openapi-cli config set http.verify_ssl true
-   ```
+1. **Keep SSL verification on (the CLI cannot turn it off)**: the HTTP
+   clients always verify certificates — there is no `verify_ssl` config key
+   and no disable switch. Certificate problems are fixed, never bypassed.
 
-2. **Disable SSL verification (development only)**:
-   ```bash
-   openapi-cli config set http.verify_ssl false
-   ```
-
-3. **Add custom CA**:
+2. **Add your private CA**: export the extra certificate so Go's trust store
+   picks it up at startup (session-wide) or inline it for one command:
    ```bash
    export SSL_CERT_FILE=/path/to/ca.crt
    ```
 
-4. **Check certificate**:
+3. **Check certificate**:
    ```bash
    openssl s_client -connect api.example.com:443
    ```
@@ -380,7 +378,7 @@ Error: x509: certificate signed by unknown authority
    ```
 
 2. **Give it more room**: raise the attempt ceiling for one command, or for a
-   session. There is no `config set` subcommand — the knob is the environment
+   session. There is no `set` verb under `config` — the knob is the environment
    variable or the configuration file key:
 
    ```bash
@@ -388,8 +386,8 @@ Error: x509: certificate signed by unknown authority
    ```
 
    ```yaml
-   http:
-     max_retries: 5
+   # top-level key in the config file (e.g. $HOME/.config/muster/config.yaml)
+   max_retries: 5
    ```
 
 3. **Slow the caller down**: if the API also advertises a quota you keep

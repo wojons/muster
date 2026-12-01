@@ -246,9 +246,10 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
    openapi-cli --spec /full/path/to/openapi.yaml</code></p>
 </li>
 <li>
-<p><strong>Set spec in config</strong>:
+<p><strong>Point the command at the spec</strong> (there is no persisted spec-path
+   config key — pass <code>--spec</code> per invocation):
    <code>bash
-   openapi-cli config set spec.path ./api/openapi.yaml</code></p>
+   openapi-cli --spec ./api/openapi.yaml</code></p>
 </li>
 <li>
 <p><strong>Verify encoding</strong>:
@@ -361,9 +362,12 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
 <p><strong>Solutions</strong>:</p>
 <ol>
 <li>
-<p><strong>Increase timeout</strong>:
+<p><strong>Increase timeout</strong>: there is no <code>set</code> verb under
+   <code>config</code> — the knob is the <code>MUSTER_HTTP_TIMEOUT</code>
+   environment variable (integer seconds or a Go duration such as
+   <code>60s</code>), for one command or the whole session:
    <code>bash
-   openapi-cli config set http.timeout 60s</code></p>
+   MUSTER_HTTP_TIMEOUT=60s openapi-cli request GET https://api.example.com/v1/pets</code></p>
 </li>
 <li>
 <p><strong>Check network</strong>:
@@ -384,14 +388,10 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
 <p><strong>Solutions</strong>:</p>
 <ol>
 <li>
-<p><strong>Verify SSL (most secure)</strong>:
-   <code>bash
-   openapi-cli config set http.verify_ssl true</code></p>
-</li>
-<li>
-<p><strong>Disable SSL verification (development only)</strong>:
-   <code>bash
-   openapi-cli config set http.verify_ssl false</code></p>
+<p><strong>Keep SSL verification on (the CLI cannot turn it off)</strong>: the
+   HTTP clients always verify certificates — there is no <code>verify_ssl</code>
+   config key and no disable switch. Certificate problems are fixed, never
+   bypassed.</p>
 </li>
 <li>
 <p><strong>Add custom CA</strong>:
@@ -445,8 +445,7 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
 <li>
 <p><strong>Wait and retry</strong>:
    <code>bash
-   openapi-cli config set http.max_retries 5
-   openapi-cli config set http.retry_delay 5s</code></p>
+   MUSTER_MAX_RETRIES=5 openapi-cli request GET https://api.example.com/items</code></p>
 </li>
 <li>
 <p><strong>Use exponential backoff</strong>:
@@ -461,7 +460,7 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
 <li>
 <p><strong>Retry request</strong>:
    <code>bash
-   openapi-cli config set http.max_retries 3</code></p>
+   MUSTER_MAX_RETRIES=3 openapi-cli request GET https://api.example.com/health</code></p>
 </li>
 <li>
 <p><strong>Check API status</strong>:

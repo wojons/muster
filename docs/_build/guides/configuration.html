@@ -265,22 +265,22 @@ openapi-cli config show http
 # Show resolved configuration (merged from all sources)
 openapi-cli config show --resolved
 </code></pre>
-<h3 id="set-configuration-values">Set Configuration Values</h3>
-<pre><code class="language-bash"># Set a value
-openapi-cli config set http.timeout 60s
-openapi-cli config set output.format json
-openapi-cli config set auth.type oauth2
-
-# Set nested values
-openapi-cli config set spec.base_url https://api.example.com/v1
-openapi-cli config set auth.oauth2.client_id YOUR_CLIENT_ID
+<h3 id="set-a-configuration-value">Set a Configuration Value</h3>
+<p>There is no <code>set</code> verb under <code>config</code> — <code>config</code> only reads (<code>config show</code>) and manages named profiles (<code>config profile ...</code>). To set a value, write the key into the YAML file the configuration loader reads (the standard user file is <code>$HOME/.config/muster/config.yaml</code>, with a project <code>.muster.yaml</code>, the path in <code>$MUSTER_CONFIG</code>, and the legacy <code>$HOME/.muster/config.yaml</code> layering above it in priority order), then confirm with <code>openapi-cli config show</code>. For one command or session, export the matching <code>MUSTER_*</code> variable instead of editing a file.</p>
+<pre><code class="language-yaml"># $HOME/.config/muster/config.yaml — edit with any editor
+max_retries: 5      # HTTP attempt ceiling (retries); 0 disables retries
+log_format: json
 </code></pre>
-<h3 id="unset-configuration-values">Unset Configuration Values</h3>
-<pre><code class="language-bash"># Unset a value (reverts to default)
-openapi-cli config unset http.timeout
-
-# Reset entire configuration
-openapi-cli config reset
+<p>Values tied to one environment (base URL, auth type, headers) belong in a named profile, persisted through the CLI so the rest of the file is preserved:</p>
+<pre><code class="language-bash">openapi-cli config profile create prod \
+  --set base_url=https://api.example.com/v1 --set auth_type=apikey
+openapi-cli config profile switch prod
+</code></pre>
+<h3 id="unset-a-configuration-value">Unset a Configuration Value</h3>
+<p>Delete the key from the config file to fall back to its built-in default; an environment override is cleared with <code>unset VAR</code> (there are no <code>unset</code>/<code>reset</code> verbs under <code>config</code>).</p>
+<pre><code class="language-bash"># Reset the entire user configuration: delete the user config file. Stored
+# profiles go with it — re-create them afterwards with `config profile create`.
+rm $HOME/.config/muster/config.yaml
 </code></pre>
 <h3 id="configuration-validation">Configuration Validation</h3>
 <pre><code class="language-bash"># Validate configuration file

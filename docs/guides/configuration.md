@@ -160,27 +160,46 @@ openapi-cli config show http
 openapi-cli config show --resolved
 ```
 
-### Set Configuration Values
+### Set a Configuration Value
 
-```bash
-# Set a value
-openapi-cli config set http.timeout 60s
-openapi-cli config set output.format json
-openapi-cli config set auth.type oauth2
+There is no `set` verb under `config` — `config` only reads (`config show`)
+and manages named profiles (`config profile ...`). To set a value, write the
+key into the YAML file the configuration loader reads, then confirm with
+`openapi-cli config show`. Files are merged in priority order —
+`/etc/muster/config.yaml` (system-wide, lowest), then
+`$HOME/.config/muster/config.yaml` (the standard user file and where profile
+commands persist), then `.muster.yaml` in the working directory (project), the
+path in `$MUSTER_CONFIG` (an extra override layer), and the legacy
+`$HOME/.muster/config.yaml` (highest) — with later files winning. For one
+command or session, export the matching `MUSTER_*` variable from the table
+above instead of editing a file.
 
-# Set nested values
-openapi-cli config set spec.base_url https://api.example.com/v1
-openapi-cli config set auth.oauth2.client_id YOUR_CLIENT_ID
+```yaml
+# $HOME/.config/muster/config.yaml — edit with any editor
+max_retries: 5      # HTTP attempt ceiling (retries); 0 disables retries
+log_format: json
 ```
 
-### Unset Configuration Values
+Values tied to one environment (base URL, auth type, headers) belong in a
+named profile, persisted through the CLI so the rest of the file is preserved
+(see *Profiles* below):
 
 ```bash
-# Unset a value (reverts to default)
-openapi-cli config unset http.timeout
+openapi-cli config profile create prod \
+  --set base_url=https://api.example.com/v1 --set auth_type=apikey
+openapi-cli config profile switch prod
+```
 
-# Reset entire configuration
-openapi-cli config reset
+### Unset a Configuration Value
+
+Delete the key from the config file to fall back to its built-in default; an
+environment override is cleared with `unset VAR` (there are no `unset`/`reset`
+verbs under `config`).
+
+```bash
+# Reset the entire user configuration: delete the user config file. Stored
+# profiles go with it — re-create them afterwards with `config profile create`.
+rm $HOME/.config/muster/config.yaml
 ```
 
 ### Configuration Validation
@@ -329,7 +348,7 @@ default. The rule set is small and the same on both paths:
 |---|---|
 | `429`, `500`, `502`, `503`, `504` and transport errors (connection reset, timeout, DNS failure) | every other status, including `400`, `401`, `403`, `404`, `409` and `422` |
 
-- The attempt ceiling is `http.max_retries`, overridden by
+- The attempt ceiling is the top-level `max_retries` key, overridden by
   `MUSTER_MAX_RETRIES`. It counts **attempts including the first**, so the
   default `3` is one try plus at most two retries.
 - `max_retries: 0` (or `MUSTER_MAX_RETRIES=0`) disables retries entirely: the
@@ -353,10 +372,10 @@ When the ceiling is exhausted the command still reports the response it got —
 retries. The retries themselves are on stderr, so an exhausted ceiling is
 visible without changing the error contract callers already parse.
 
-There is no `config set` subcommand — `config` only reads (`config show`) and
-manages named profiles (`config profile ...`). Set the ceiling with the
-`MUSTER_MAX_RETRIES` environment variable or the `http.max_retries` key in the
-configuration file. The `retry_delay` / `retry_backoff` keys found in older
+There is no `set` verb under `config` — `config` only reads (`config show`)
+and manages named profiles (`config profile ...`). Set the ceiling with the
+`MUSTER_MAX_RETRIES` environment variable or the top-level `max_retries` key
+in the configuration file. The `retry_delay` / `retry_backoff` keys found in older
 samples are not consulted by the retry path; backoff is the exponential
 policy described above.
 
