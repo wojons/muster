@@ -832,8 +832,19 @@ Events are persisted as JSON lines in the audit log file.</p>
 <td><code>status</code></td>
 <td>Show audit logging status</td>
 </tr>
+<tr>
+<td><code>verify</code></td>
+<td>Verify the audit log hash-chain integrity (<code>--sink &lt;path&gt;</code> checks a specific log file)</td>
+</tr>
 </tbody>
 </table>
+<p><strong>Chain verification</strong>: <code>audit verify</code> walks the sink and recomputes every
+record's hash link. A failure means the log was altered after it was written: a
+modified record (hash mismatch), a removed, inserted or reordered record (chain
+break), or a partial line (not a JSON audit record). <code>--sink</code> checks a specific
+file and defaults to the configured audit log path (<code>MUSTER_AUDIT_LOG</code>, else the
+default sink under the config directory); a sink that does not exist yet
+verifies trivially as <code>0 records, chain intact</code>.</p>
 <p><strong>Retention</strong>: the default window is 365 days (<code>RetentionDays</code>), the value
 <code>audit info</code> reports. Expired rows are rotated into
 <code>&lt;audit log&gt;.archive-&lt;unixnano&gt;.jsonl</code> and the active log is rewritten with a
@@ -846,6 +857,8 @@ openapi-cli audit log --filter &quot;error&quot;
 openapi-cli audit prune --dry-run
 openapi-cli audit prune
 openapi-cli audit status
+openapi-cli audit verify
+openapi-cli audit verify --sink /var/log/muster/audit.jsonl
 </code></pre>
 <h2 id="tenant-commands">Tenant Commands</h2>
 <h3 id="tenant"><code>tenant</code></h3>

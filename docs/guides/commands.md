@@ -685,6 +685,15 @@ openapi-cli audit [command]
 | `prune` | Enforce retention: rotate rows older than the window (`--days <n>`, `--dry-run`) |
 | `show` | Show recent audit events (`--limit <n>`) |
 | `status` | Show audit logging status |
+| `verify` | Verify the audit log hash-chain integrity (`--sink <path>` checks a specific log file) |
+
+**Chain verification**: `audit verify` walks the sink and recomputes every
+record's hash link. A failure means the log was altered after it was written: a
+modified record (hash mismatch), a removed, inserted or reordered record (chain
+break), or a partial line (not a JSON audit record). `--sink` checks a specific
+file and defaults to the configured audit log path (`MUSTER_AUDIT_LOG`, else the
+default sink under the config directory); a sink that does not exist yet
+verifies trivially as `0 records, chain intact`.
 
 **Retention**: the default window is 365 days (`RetentionDays`), the value
 `audit info` reports. Expired rows are rotated into
@@ -700,6 +709,8 @@ openapi-cli audit log --filter "error"
 openapi-cli audit prune --dry-run
 openapi-cli audit prune
 openapi-cli audit status
+openapi-cli audit verify
+openapi-cli audit verify --sink /var/log/muster/audit.jsonl
 ```
 
 ## Tenant Commands
