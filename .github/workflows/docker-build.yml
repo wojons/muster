@@ -78,9 +78,13 @@ jobs:
     - name: Scan image
       uses: aquasecurity/trivy-action@v0.36.0
       with:
-        # The metadata-action tags branch pushes as <branch> (e.g. main),
-        # not latest — scanning :latest would fail with image not found.
-        image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.ref_name }}
+        # Scan a tag the metadata-action actually pushed. ${github.ref_name}
+        # cannot work here on tag pushes: the semver pattern {{version}}
+        # strips the v prefix (v0.2.0 -> :0.2.0), so an image built as
+        # ghcr.io/<img>:v0.2.0 never exists and Trivy fails MANIFEST_UNKNOWN
+        # (Docker Build run 46550139486). tags[0] is always the primary tag
+        # the push step just used, on every trigger.
+        image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
         format: 'sarif'
         output: 'trivy-results.sarif'
 
