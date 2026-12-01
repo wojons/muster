@@ -186,6 +186,12 @@ config directory. Webhook subscriptions are inventory-only: Muster does not
 deliver event notifications for them. Use `webhook test <id>` to check that a
 configured URL is reachable.
 
+### Spec inventories
+
+The `openapi-cli inventory` commands only record a host-to-file mapping in
+the local config directory for future use; no current command resolves a
+host through the inventory.
+
 ## MCP Server
 
 **`openapi-mcp` is the canonical (and only) MCP server binary** — built by `make build-mcp` from `cmd/mcp-server` (Makefile `MCP_BINARY := openapi-mcp`); `make build-cli` and `make build-daemon` likewise each write exactly one named binary. The real hazard is `bin/` itself: it is **gitignored** (`.gitignore`), so a stale binary left there by an earlier build is invisible to git and silently survives every rebuild. If a binary behaves unlike the source says it should, delete `bin/` (`make clean`) and rebuild before debugging.

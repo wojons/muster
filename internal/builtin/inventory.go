@@ -63,7 +63,11 @@ func newInventoryCommand(cfg *config.Config) *cobra.Command {
 		Short: "Manage spec inventories",
 		Long: `Manage OpenAPI spec inventories.
 
-Each inventory maps a remote host URL to a local inventory file.`,
+Each inventory maps a remote host URL to a local inventory file.
+
+These commands only record the host-to-file mapping for future use:
+no current Muster command resolves a host through the inventory, so
+adding an entry does not change discover, generate, or request behavior.`,
 	}
 
 	// inventory add --host URL --file inventory.json
