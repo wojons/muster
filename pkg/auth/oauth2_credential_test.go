@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -51,13 +52,17 @@ func TestOAuth2CredentialConfigRoundTrip(t *testing.T) {
 	}
 
 	// The file must not be world-readable: it names private token
-	// endpoints and client IDs.
-	info, err := os.Stat(filepath.Join(dir, OAuth2CredentialFileName))
-	if err != nil {
-		t.Fatalf("stat config file: %v", err)
-	}
-	if perm := info.Mode().Perm(); perm&0077 != 0 {
-		t.Errorf("config file permissions = %o, want no group/other access", perm)
+	// endpoints and client IDs. Windows reports 0666 for any writable file
+	// (no POSIX mode bits), so the exact-permission arm only holds on POSIX;
+	// there the ACL is the collector's contract instead.
+	if runtime.GOOS != "windows" {
+		info, err := os.Stat(filepath.Join(dir, OAuth2CredentialFileName))
+		if err != nil {
+			t.Fatalf("stat config file: %v", err)
+		}
+		if perm := info.Mode().Perm(); perm&0077 != 0 {
+			t.Errorf("config file permissions = %o, want no group/other access", perm)
+		}
 	}
 
 	// Deleting removes exactly the named entry.

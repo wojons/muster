@@ -16,7 +16,15 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 GREEN='\033[0;32m'; RED='\033[0;31m'; NC='\033[0m'
 pass() { echo -e "${GREEN}✓ PASS${NC}: $1"; }
-fail() { echo -e "${RED}✗ FAIL${NC}: $1"; exit 1; }
+fail() {
+  echo -e "${RED}✗ FAIL${NC}: $1"
+  # run-all.sh suppresses each leg's output, so a hosted-CI red would otherwise
+  # carry no reason at all. Surface it on the step summary when one exists.
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+    { echo "### demo 23 asyncapi-kafka FAILED"; echo '```'; echo "$1"; echo '```'; } >>"$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+  fi
+  exit 1
+}
 
 echo "═══════════════════════════════════════════"
 echo " Demo 23: AsyncAPI Kafka transport (PROTO-021)"

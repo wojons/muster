@@ -3,9 +3,22 @@ package monitoring
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
+
+// skipOnWindowsForPosixModes records the platform fact once: Go's Windows
+// filesystem reports 0666 for any writable file regardless of the Chmod call,
+// so exact POSIX-mode assertions cannot hold there. The 0644 record is a POSIX
+// textfile-collector property (node_exporter reads the file by mode); on
+// Windows the collector's ACL decides, and the mode repair itself is a no-op.
+func skipOnWindowsForPosixModes(t *testing.T) {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("POSIX file modes are not reported on Windows (Stat reports 0666); mode assertions are a POSIX-only property")
+	}
+}
 
 func TestMCPTextfileWriter_AtomicPublish(t *testing.T) {
 	dir := t.TempDir()
@@ -105,6 +118,7 @@ func TestMCPTextfileWriter_NilRegistry(t *testing.T) {
 }
 
 func TestMCPTextfileWriter_PublishedModeIsWorldReadable(t *testing.T) {
+	skipOnWindowsForPosixModes(t)
 	dir := t.TempDir()
 	path := filepath.Join(dir, "muster_mcp.prom")
 	metrics := NewMusterMetrics("test", "v", "commit")
@@ -165,6 +179,7 @@ func TestMCPTextfileWriter_RepairsPreExisting0600Record(t *testing.T) {
 }
 
 func TestMCPTextfileWriter_TextfileModeOverride(t *testing.T) {
+	skipOnWindowsForPosixModes(t)
 	dir := t.TempDir()
 	path := filepath.Join(dir, "muster_mcp.prom")
 	metrics := NewMusterMetrics("test", "v", "commit")
