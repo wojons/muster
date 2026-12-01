@@ -1241,3 +1241,5 @@
 {"id":1795164467717878284,"timestamp":"2026-12-01 02:10:22.873281","event_type":"task_updated","task_id":"RELEASE-030","actor":"foreman","detail":"{\"status\":\"in_progress\"}"}
 {"id":1795164467717878285,"timestamp":"2026-12-01 02:20:22.460291","event_type":"task_completed","task_id":"RELEASE-030","actor":"foreman","detail":"{\"status\":\"complete\"}"}
 {"id":1795164467717878286,"timestamp":"2026-12-01 02:47:50.191867","event_type":"task_created","task_id":"RELEASE-031","actor":"foreman","detail":"{\"id\":\"RELEASE-031\",\"status\":\"pending\"}"}
+{"id":1795164467717878287,"timestamp":"2026-12-01 04:43:35.585021","event_type":"task_completed","task_id":"RELEASE-031","actor":"foreman","detail":"{\"status\":\"complete\"}"}
+{"id":1795164467717878288,"timestamp":"2026-12-01 04:50:03.950664","event_type":"task_completed","task_id":"RELEASE-014","actor":"foreman","detail":"{\"status\":\"complete\"}"}
