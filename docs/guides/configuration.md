@@ -456,7 +456,10 @@ cache:
   not consumed while the Redis backend is a stub.
 
 The cache applies to the `request` verb and generated commands; there is no
-`cache clear` / `cache stats` command — turn it off with `cache.enabled: false`.
+cache-management verb — clearing the cache is a filesystem operation (delete
+the directory printed on the `Cache Dir:` line of `openapi-cli config show`),
+and a CLI cache purge is a candidate feature request. To turn the cache off
+use `cache.enabled: false`.
 The in-memory cache is constructed per request, so a cached entry never
 outlives the command invocation that stored it.
 

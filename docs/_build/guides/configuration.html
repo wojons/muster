@@ -552,7 +552,10 @@ sub-block) in <code>pkg/config/types.go</code>:</p>
   not consumed while the Redis backend is a stub.</li>
 </ul>
 <p>The cache applies to the <code>request</code> verb and generated commands; there is no
-<code>cache clear</code> / <code>cache stats</code> command — turn it off with <code>cache.enabled: false</code>.
+cache-management verb — clearing the cache is a filesystem operation (delete
+the directory printed on the <code>Cache Dir:</code> line of <code>openapi-cli config show</code>),
+and a CLI cache purge is a candidate feature request. To turn the cache off
+use <code>cache.enabled: false</code>.
 The in-memory cache is constructed per request, so a cached entry never
 outlives the command invocation that stored it.</p>
 <h2 id="logging-configuration">Logging Configuration</h2>

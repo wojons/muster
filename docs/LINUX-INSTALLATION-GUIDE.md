@@ -400,8 +400,13 @@ ls -la /run/muster/daemon.sock
 # Test configuration
 openapi-cli config validate
 
-# Check cache status
-openapi-cli cache stats
+# Cache management is a filesystem operation, not a CLI verb: there is no
+# cache subcommand. `openapi-cli config show` prints the cache directory on
+# its "Cache Dir:" line; deleting that directory frees the disk the cache
+# uses.
+openapi-cli config show
+# Cache Dir: /home/jane/.cache/muster   <- delete THIS directory, e.g.:
+sudo rm -rf /home/jane/.cache/muster
 ```
 
 ### Common Issues
