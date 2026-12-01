@@ -804,9 +804,32 @@ func (h *ProxyHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Add X-Forwarded-For header
-	if h.forwardedFor && r.RemoteAddr != "" {
-		proxyReq.Header.Add("X-Forwarded-For", r.RemoteAddr)
+	// X-Forwarded-For: append the daemon's own observed connection address
+	// so a client-supplied header never passes through unaltered — the
+	// daemon's observation lands as the appended, most-trusted element.
+	//
+	// Only address-shaped peers (host:port, e.g. TCP) carry an appendable
+	// address. A unix-socket listener reports the caller as "@" —
+	// net.UnixAddr's pseudo-host for an unnamed peer — and a named peer as
+	// a local socket path. Neither is a client network address, and emitting
+	// one would hand backends a value that looks like an address but is not
+	// (QA-MUSTER-054). For unaddressable peers the daemon therefore omits
+	// the header entirely and strips any client-supplied value: letting the
+	// client's claim through would leave it as the only XFF the backend
+	// sees, indistinguishable from a daemon-vouched address. Backends
+	// should attribute unix-socket callers to the daemon itself and use the
+	// daemon's authentication for per-caller identity (see
+	// docs/guides/daemon-operations.md, "X-Forwarded-For on proxied
+	// requests").
+	if h.forwardedFor {
+		if _, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
+			proxyReq.Header.Add("X-Forwarded-For", r.RemoteAddr)
+		} else {
+			// Unaddressable peer ("@", a bare unix socket path, or empty):
+			// nothing address-like to append, and no client-supplied value
+			// may survive either.
+			proxyReq.Header.Del("X-Forwarded-For")
+		}
 	}
 
 	// Injected upstream credential (MUSTER-001). Applied after the client's

@@ -277,6 +277,38 @@ accept that the probe semantics are the backend's. Prefer `start
 --backend-url` when you need daemon-local health with a real backend behind
 it.
 
+### X-Forwarded-For on proxied requests
+
+Proxied requests carry `X-Forwarded-For` as follows (measured: the
+two-client probe against an echo backend, `TestXFFProbe` /
+`TestProxyXForwardedFor` in `pkg/daemon/proxy_forwarded_test.go`):
+
+- **TCP client** — the daemon appends the connection address it observed
+  (`host:port`), e.g. `127.0.0.1:43268`. A client-supplied
+  `X-Forwarded-For` is **not** passed through unaltered: the daemon's
+  observed address is appended to it, so the last element is always the
+  daemon's own observation.
+- **Unix-socket client** — the daemon **omits the header entirely** and
+  also strips any client-supplied value. Reason: a unix-domain socket
+  connection has no client network address. The value the connection
+  layer reports is the `@` pseudo-host (an unnamed peer) or a local socket
+  path — neither is an address, and emitting it would hand backends a
+  string that looks like one (`"@"` used to reach backends verbatim before
+  this was fixed, breaking caller attribution and IP-based rate limiting).
+  Stripping a client-supplied value in this arm is deliberate: it would
+  otherwise be the only `X-Forwarded-For` the backend sees,
+  indistinguishable from a daemon-vouched address.
+
+What a backend should use instead: treat requests arriving over the unix
+socket as **daemon-local** — the socket's filesystem permissions are the
+access control, and every caller reached the daemon first. For per-caller
+attribution, authenticate the caller at the daemon (or enforce auth on the
+backend hop itself) rather than parsing `X-Forwarded-For`; there is no
+client IP to recover behind a unix socket. For TCP-fronted deployments
+where the daemon sits behind a real proxy chain, use the last
+`X-Forwarded-For` element, which is the address the daemon itself
+observed.
+
 ## Semantics for LB and systemd
 
 ### Which endpoint for which consumer
