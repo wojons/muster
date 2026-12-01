@@ -21,6 +21,13 @@ source**.
   silently disables cgo and the driver's cgo files are excluded). Install with
   `sudo apt-get install -y gcc` (Debian/Ubuntu) or
   `xcode-select --install` (macOS)
+- **pkg-config + libseccomp development files** — the daemon links
+  `github.com/seccomp/libseccomp-golang`, which resolves through
+  `pkg-config libseccomp`; without `pkg-config` and `libseccomp.pc` on the
+  path the build stops with a cgo/pkg-config error. Install with
+  `sudo apt-get install -y pkg-config libseccomp-dev` (Debian/Ubuntu) or
+  `brew install libseccomp pkg-config` (macOS, via Homebrew; on Linux also
+  `sudo dnf install libseccomp-devel pkgconf-pkg-config` on Fedora)
 - **git** (for cloning the repository)
 - **make** (optional — you can also invoke `go build` directly)
 - **Disk Space**: ~100MB free space
@@ -158,6 +165,47 @@ stamping caveat):
 git pull && make build-cli        # rebuild the new version over the old install
 scripts/verify-upgrade-path.sh    # prove a tagged upgrade works end to end
 ```
+
+### Source upgrades from v0.1.0 / v0.1.1: build with the tag's own declared toolchain
+
+The v0.1.x release tags do **not** carry a `toolchain` directive in their
+`go.mod` — they predate it — so they declare only the minimum `go` version:
+`go 1.26.1` (v0.1.0) and `go 1.26.6` (v0.1.1). That is fine on the toolchains
+of that era, but building those tags on a *newer* host Go can fail even though
+HEAD builds clean:
+
+- **wasmtime-go/v8**: the v0.1.x dependency pins ship a prebuilt static
+  library (`libwasmtime.a`) containing LLVM bitcode sections
+  (`.llvmbc`, LTO). Go toolchains at **1.27 or newer** reject that object
+  format, so the build dies inside the wasmtime package. HEAD is unaffected
+  (current dependency pins are not affected by the format change on the
+  toolchains HEAD declares).
+- **libseccomp**: the v0.1.x trees link `libseccomp-golang` through
+  `pkg-config`; a host without `pkg-config` + `libseccomp-dev` fails before
+  compilation starts (see [Prerequisites](#prerequisites)).
+
+**Fix: run the build with the toolchain the tag's own `go.mod` declares.** Go
+selects toolchains automatically since 1.21, but a tag with no `toolchain`
+directive and a minimum `go` line below your installed version may let a
+too-new toolchain through. Pin it explicitly via `GOTOOLCHAIN`:
+
+```bash
+# v0.1.0 declares go 1.26.1 in its own go.mod:
+git checkout v0.1.0
+GOTOOLCHAIN=go1.26.1 go build ./...
+
+# v0.1.1 declares go 1.26.6:
+git checkout v0.1.1
+GOTOOLCHAIN=go1.26.6 go build ./...   # or step 0.1.0 -> 0.1.1 -> HEAD
+```
+
+> **Rule of thumb**: for any tagged build, set `GOTOOLCHAIN` to the version in
+> *that tag's* `go.mod` when building on a host with a different Go. For
+> current tags and HEAD, follow the single-source-of-truth version from the
+> repo root `go.mod` (see the toolchain bump procedure under
+> [Prerequisites](#prerequisites)). Re-run each step with its own toolchain,
+> then rebuild HEAD with the current declared toolchain to finish the
+> upgrade.
 
 ## Uninstallation
 
