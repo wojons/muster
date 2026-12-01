@@ -1,0 +1,137 @@
+{
+  "tick_id": "muster-foreman-2026-12-01-21-41-16",
+  "project": "muster",
+  "created_at": "2026-12-01T17:02:20-05:00",
+  "base": "origin/main",
+  "base_sha": "a67a71428ca69748f490d640ef6d280f1d6d2b0c",
+  "wave_budget": 12,
+  "wave_size": 3,
+  "ownership_receipt": {
+    "canonical_root": "/home/kara/wojons/muster",
+    "branch": "main",
+    "porcelain": "clean",
+    "operation_markers": "none",
+    "parity": "0 0 (HEAD == origin/main a67a7142)",
+    "census": "no live checkout owner; 4 orphaned soapfixture test-server PIDs (1136449/1136724/1854253/1854503) hold no repo-path descriptors; excluded own probe closure",
+    "classifier": "scripts/ownership.py absent in this repo (fleet helper not installed here)"
+  },
+  "handbook": "absent: no docs/handbook/OUTLINE.md or docs/handbook/README.md; these rows are doc-accuracy corrections verified against source (pkg/config/types.go, internal/builtin/extended.go)",
+  "premise_checks": {
+    "DOC-22": "location/eviction keys already absent from configuration.md; remaining live requirement = document type/disk_path/redis (CacheConfig has Redis,Type,DiskPath,MaxSize,TTL,Enabled)",
+    "DOC-25": "audit verify exists in code (internal/builtin/extended.go Use: \"verify\"); commands.md table lacks the row",
+    "README-051-R2": "README tree lists 11 names + '6 more' vs 23 pkg dirs"
+  },
+  "intended_worker_seat": {
+    "model": "glm-5.3-flash",
+    "provider": "opencode-go"
+  },
+  "actual_dispatch": {
+    "method": "hermes chat --query-file -Q (background)",
+    "probe": {
+      "oneshot_z": "FAILED: 'Gateway connection failed; no local fallback'",
+      "chat_q": "OK (answered OK)"
+    },
+    "seat_readback": {
+      "session_prefix": "local-557fa494",
+      "model": "glm-5.3-flash",
+      "billing_provider": "zai-glm-default",
+      "billing_base_url": "https://api.z.ai/api/coding/paas/v4/",
+      "note": "commanded provider opencode-go resolves to the zai coding plan lane at the same model; disclosed, not switched"
+    }
+  },
+  "rows": [
+    {
+      "id": "DOC-22",
+      "priority": "P4",
+      "title": "configuration.md cache block documents the real CacheConfig keys",
+      "worktree": "/home/kara/worktrees/muster-DOC-22",
+      "branch": "wt/DOC-22",
+      "base_sha": "a67a71428ca69748f490d640ef6d280f1d6d2b0c",
+      "brief": "/home/kara/.hermes/cache/scratch/brief-DOC-22.txt",
+      "fence": [
+        "docs/guides/configuration.md",
+        "docs/_build/guides/configuration.html"
+      ],
+      "gitreins": "DOC-22 in_progress",
+      "status": "closed",
+      "worker_commit": "b279d7fae3b9eeedc7bbc47dd85247b93ce3783d",
+      "integrated_commit": "858df09f",
+      "verdict": {
+        "run": "e1516cc5",
+        "restamp_run": "e313de0b",
+        "passed": true,
+        "pass_class": "judged",
+        "graded_commit": "0d80d9f0fbf9334d12756f3b04586671fba18d04"
+      },
+      "worker_commit_note": "rebased to 858df09f on top of 2c4bf67b before integration",
+      "dispatch_session": "local-956a1811f3f5e7"
+    },
+    {
+      "id": "DOC-25",
+      "priority": "P4",
+      "title": "commands.md audit table documents the verify subcommand",
+      "worktree": "/home/kara/worktrees/muster-DOC-25",
+      "branch": "wt/DOC-25",
+      "base_sha": "a67a71428ca69748f490d640ef6d280f1d6d2b0c",
+      "brief": "/home/kara/.hermes/cache/scratch/brief-DOC-25.txt",
+      "fence": [
+        "docs/guides/commands.md",
+        "docs/_build/guides/commands.html"
+      ],
+      "gitreins": "DOC-25 in_progress",
+      "status": "closed",
+      "worker_commit": "2a8370dc47d9e0d997e577506b02268c23bded87",
+      "integrated_commit": "0d80d9f0",
+      "verdict": {
+        "run": "2f920c11",
+        "restamp_run": "e7fabf42",
+        "passed": true,
+        "pass_class": "judged",
+        "restamp_pass_class": "degraded",
+        "graded_commit": "0d80d9f0fbf9334d12756f3b04586671fba18d04"
+      },
+      "worker_commit_note": "rebased to 0d80d9f0 on top of 858df09f before integration",
+      "dispatch_session": "local-8eded279efd59c"
+    },
+    {
+      "id": "README-051-R2",
+      "priority": "P5",
+      "title": "README package-tree trailer arithmetic matches pkg/",
+      "worktree": "/home/kara/worktrees/muster-README-051-R2",
+      "branch": "wt/README-051-R2",
+      "base_sha": "a67a71428ca69748f490d640ef6d280f1d6d2b0c",
+      "brief": "/home/kara/.hermes/cache/scratch/brief-README-051-R2.txt",
+      "fence": [
+        "README.md"
+      ],
+      "gitreins": "README-051-R2 in_progress",
+      "status": "closed",
+      "worker_commit": "2c4bf67b2ba17ec3ca967ebd174942bbe90f8509",
+      "integrated_commit": "2c4bf67b",
+      "verdict": {
+        "run": "39783948",
+        "restamp_run": "a98e441e",
+        "passed": true,
+        "pass_class": "judged",
+        "restamp_pass_class": "degraded",
+        "graded_commit": "0d80d9f0fbf9334d12756f3b04586671fba18d04"
+      },
+      "dispatch_session": "local-4d892253863559"
+    }
+  ],
+  "excluded_rows": {
+    "P2": "QA harness rows need clean-agent bunker runs (not a source-worker job); RELEASE-021/027/028 are owner-gated publication/admin/ref-removal; DF-063 needs clean-host install on bunker-las-02/03 without a Go toolchain (infra-owner gated)"
+  },
+  "finished_at": "2026-12-01T17:40:00-05:00",
+  "gates": {
+    "build": "go build ./... rc=0",
+    "vet": "go vet ./... rc=0",
+    "short_suite": "53 packages ok, 0 FAIL at 0d80d9f0fbf9334d12756f3b04586671fba18d04",
+    "docs_build": "generate-docs.py idempotent: no tracked _build page modified after regeneration"
+  },
+  "notes": [
+    "DOC-22 and DOC-25 worker commits were rebased onto the moving main before integration because ff-only merges diverged after the first merge; final tree 0d80d9f0fbf9334d12756f3b04586671fba18d04 contains all three rows",
+    "gitreins history is gitignored; verdict bundles stay on disk under .gitreins/history/2026-12-01/ and the board rows cite run ids",
+    "46 untracked generated docs/_build pages produced by the generator run were deleted (regenerable; DF-068 left the widening decision open)"
+  ]
+}

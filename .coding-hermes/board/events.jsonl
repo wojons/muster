@@ -1277,3 +1277,6 @@
 {"id":1795164467717878320,"timestamp":"2026-12-01 21:02:50.356404","event_type":"task_completed","task_id":"DF-068","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"4b23b4da\"}"}
 {"id":1795164467717878321,"timestamp":"2026-12-01 21:02:50.423899","event_type":"task_completed","task_id":"REVIEW-MUSTER-19","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"e767e6aa\"}"}
 {"id":1795164467717878322,"timestamp":"2026-12-01 21:21:24.930868","event_type":"task_completed","task_id":"DOC-19","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"0c8ed006\"}"}
+{"id":1795164467717878323,"timestamp":"2026-12-01 22:28:56.746394","event_type":"task_completed","task_id":"DOC-22","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"e1516cc5\"}"}
+{"id":1795164467717878324,"timestamp":"2026-12-01 22:28:56.806165","event_type":"task_completed","task_id":"DOC-25","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"2f920c11\"}"}
+{"id":1795164467717878325,"timestamp":"2026-12-01 22:28:56.871884","event_type":"task_completed","task_id":"README-051-R2","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"39783948\"}"}
