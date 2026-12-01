@@ -1,0 +1,221 @@
+{
+  "task_id": "DOC-27",
+  "task_title": "Docs README Go version matches go.mod",
+  "task_criteria": [
+    "PROOF: at HEAD, docs/README.md says Go 1.26.11 matching the go directive in go.mod, verified by grep. FAILIF: docs still claim a Go version that differs from go.mod."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "4a989ae82ffdea599e2e14887578becc98d6e60d",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "c3509f60a9ed056707d064506a0d04abea89ed809ca43cb02068752d8948e25d",
+  "working_tree_dirty_path_count": 2,
+  "items": [
+    {
+      "criterion": "PROOF: at HEAD, docs/README.md says Go 1.26.11 matching the go directive in go.mod, verified by grep. FAILIF: docs still claim a Go version that differs from go.mod.",
+      "status": "PASS",
+      "detail": "grep -n -i \"go 1\\.\" docs/README.md go.mod at HEAD (4a989ae8) returns exactly: `docs/README.md:54:make build-cli # requires Go 1.26.11+ and a C compiler (CGO)` and `go.mod:3:go 1.26.11` \u2014 the README's only version claim (grep -E \"1\\.2[0-9](\\.[0-9]+)?\" docs/README.md yields just line 54) matches the go directive. Fix landed in commit c0fd9bd6 \"DOC-27: docs/README.md Go version matches go.mod\" whose message confirms it changed 1.26.10\u21921.26.11 on line 54; `git diff HEAD -- docs/README.md` is empty so the working tree equals HEAD. Docs-only change; the repo's guard suite already passed (tier1 tests/lint/secrets exit 0), no test criterion applies."
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.012s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n2:45PM INF scanned ~32840108 bytes (32.84 MB) in 1.85s\n2:45PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.012s\nok  \tgithub.com/wojons/muster/cmd/daemon\t17.530s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t20.423s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.329s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.007s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t12.495s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.040s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.295s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.227s\nok  \tgithub.com/wojons/muster/internal/builtin\t18.790s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.201s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.019s\nok  \tgithub.com/wojons/muster/internal/version\t0.019s\nok  \tgithub.com/wojons/muster/packaging\t0.122s\nok  \tgithub.com/wojons/muster/pkg/auth\t8.583s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.258s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.395s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.005s\nok  \tgithub.com/wojons/muster/pkg/client\t5.305s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.509s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.450s\nok  \tgithub.com/wojons/muster/pkg/config\t0.060s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.454s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.015s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.003s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.273s\nok  \tgithub.com/wojons/muster/pkg/log\t0.005s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.196s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.011s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.227s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.008s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.458s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.234s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.318s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.504s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.981s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.018s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.456s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.061s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.116s\nok  \tgithub.com/wojons/muster/pkg/request\t17.719s\nok  \tgithub.com/wojons/muster/pkg/response\t0.005s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.067s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.248s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.004s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.005s\nok  \tgithub.com/wojons/muster/test/docker\t1.334s\nok  \tgithub.com/wojons/muster/test/e2e\t10.297s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.017s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.005s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.029s\nok  \tgithub.com/wojons/muster/test/production\t5.334s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.007s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: at HEAD, docs/README.md says Go 1.26.11 matching the go directive in go.mod, verified by grep. FAILIF: docs still claim a Go version that differs from go.mod.: grep -n -i \"go 1\\.\" docs/README.md go.mod at HEAD (4a989ae8) returns exactly: `docs/README.md:54:make build-cli # requires Go 1.26.11+ and a C compiler (CGO)` and `go.mod:3:go 1.26.11` \u2014 the README's only version claim (grep -E \"1\\.2[0-9](\\.[0-9]+)?\" docs/README.md yields just line 54) matches the go directive. Fix landed in commit c0fd9bd6 \"DOC-27: docs/README.md Go version matches go.mod\" whose message confirms it changed 1.26.10\u21921.26.11 on line 54; `git diff HEAD -- docs/README.md` is empty so the working tree equals HEAD. Docs-only change; the repo's guard suite already passed (tier1 tests/lint/secrets exit 0), no test criterion applies.\ndocs/README.md:54 now claims Go 1.26.11+, exactly matching the go 1.26.11 directive at go.mod:3 at HEAD, so the sole DOC-27 criterion passes; only out-of-scope docs (installation/integration guides) still carry older 1.26.10 claims.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: at HEAD, docs/README.md says Go 1.26.11 matching the go directive in go.mod, verified by grep. FAILIF: docs still claim a Go version that differs from go.mod.: grep -n -i \"go 1\\.\" docs/README.md go.mod at HEAD (4a989ae8) returns exactly: `docs/README.md:54:make build-cli # requires Go 1.26.11+ and a C compiler (CGO)` and `go.mod:3:go 1.26.11` \u2014 the README's only version claim (grep -E \"1\\.2[0-9](\\.[0-9]+)?\" docs/README.md yields just line 54) matches the go directive. Fix landed in commit c0fd9bd6 \"DOC-27: docs/README.md Go version matches go.mod\" whose message confirms it changed 1.26.10\u21921.26.11 on line 54; `git diff HEAD -- docs/README.md` is empty so the working tree equals HEAD. Docs-only change; the repo's guard suite already passed (tier1 tests/lint/secrets exit 0), no test criterion applies.\ndocs/README.md:54 now claims Go 1.26.11+, exactly matching the go 1.26.11 directive at go.mod:3 at HEAD, so the sole DOC-27 criterion passes; only out-of-scope docs (installation/integration guides) still carry older 1.26.10 claims.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: at HEAD, docs/README.md says Go 1.26.11 matching the go directive in go.mod, verified by grep. FAILIF: docs still claim a Go version that differs from go.mod.",
+                "status": "PASS",
+                "detail": "grep -n -i \"go 1\\.\" docs/README.md go.mod at HEAD (4a989ae8) returns exactly: `docs/README.md:54:make build-cli # requires Go 1.26.11+ and a C compiler (CGO)` and `go.mod:3:go 1.26.11` \u2014 the README's only version claim (grep -E \"1\\.2[0-9](\\.[0-9]+)?\" docs/README.md yields just line 54) matches the go directive. Fix landed in commit c0fd9bd6 \"DOC-27: docs/README.md Go version matches go.mod\" whose message confirms it changed 1.26.10\u21921.26.11 on line 54; `git diff HEAD -- docs/README.md` is empty so the working tree equals HEAD. Docs-only change; the repo's guard suite already passed (tier1 tests/lint/secrets exit 0), no test criterion applies."
+              }
+            ],
+            "summary": "docs/README.md:54 now claims Go 1.26.11+, exactly matching the go 1.26.11 directive at go.mod:3 at HEAD, so the sole DOC-27 criterion passes; only out-of-scope docs (installation/integration guides) still carry older 1.26.10 claims.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 5181
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 5181
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"DOC-27\"}",
+          "exit_code": 0,
+          "output_sha": "ec14ed110080a0ede3b226a893030b0595e2e9e4e312f83c4373f45772e6ddec"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n -i \"go 1\\.\" docs/README.md go.mod | head -50",
+          "exit_code": 0,
+          "output_sha": "6b9a1ecc3e3ce9b7589c584d597281912cd095f7c9224afa551402e984caad49"
+        },
+        {
+          "tool": "run_command",
+          "command": "git rev-parse HEAD && git status --porcelain | head -5 && grep -n -i -E \"go ?1\\.|golang|toolchain\" docs/README.md | head -30 && echo \"---gomod---\" && head -10 go.mod",
+          "exit_code": 0,
+          "output_sha": "36e3b2f75755eb1da45a981ffb32c3d06594eb3ea5f2942f647f985e4deca6e8"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn -E \"Go 1\\.2[0-9]\" docs/ | head -20",
+          "exit_code": 0,
+          "output_sha": "c9ae86bb386dcbd5077f66e2c310dafd82f7eae93f208b3f385d617e066319c8"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log --oneline -3 -- go.mod && echo \"---\" && git log --oneline -3 -- docs/README.md && echo \"---\" && git log --oneline -3 -- docs/guides/installation.md && echo \"---\" && git log --oneline -3 -- docs/integration-guide.md",
+          "exit_code": 0,
+          "output_sha": "ffb87bb2e2c55d96dfb24fec3c5eab8f19971d12f060e8a7c455bc376818dbde"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn -E \"1\\.26\\.[0-9]+|1\\.2[0-9]\\.[0-9]+\" README.md AGENTS.md 2>/dev/null | grep -i -E \"go |golang\" | head -10; echo \"---root readme go mentions---\"; grep -n -i -E \"requires? Go|Go 1\\.\" README.md 2>/dev/null | head -5",
+          "exit_code": 0,
+          "output_sha": "d1788dfda756de6113005eae655a18f5bdee0aebab93f753e39cd86ff5bfaa31"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log --oneline -3 -- docs/guides/installation.md --format=\"%h %s\" | head -3; echo \"===\"; git log -1 --format=\"%h %s\" -- docs/guides/installation.md; echo \"=== integration-guide last ===\"; git log -1 --format=\"%h %s\" -- docs/integration-guide.md; echo \"=== working tree clean for docs? ===\"; git status --porcelain docs/ go.mod README.md | head; echo \"=== no uncommitted diff ===\"; git diff HEAD -- docs/ go.mod README.md | head",
+          "exit_code": 0,
+          "output_sha": "c0d97b4bb7e1c231b9817ec5f9348cc223cff8a8ac53ebc15f8495e483bb81a0"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n -E \"1\\.2[0-9](\\.[0-9]+)?\" docs/README.md | head -20; echo \"=== DOC-27 commit ===\"; git show --stat c0fd9bd6 | head -12; echo \"=== working tree vs HEAD for docs/README.md ===\"; git diff HEAD -- docs/README.md | wc -l",
+          "exit_code": 0,
+          "output_sha": "257a2d050da911624edf67764491e6fffa7a46cdf5d6036f3bed475c48a50700"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: criterion 1 \\u2014 docs/README.md:54 says \\\"requires Go 1.26.11+\\\" and go.mod:3 says \\\"go 1.26.11\\\" (grep -n -i \\\"go 1\\\\.\\\" output). It is the only version claim in docs/README.md (grep -E \\\"1\\\\.2[0-9](\\\\.[0-9]+)?\\\" docs/README.md returns exactly one line: 54). Fix landed in commit c0fd9bd6 \\\"DOC-27: docs/README.md Go version matches go.mod\\\"; working tree matches HEAD (git diff HEAD -- docs/README.md is empty). No test suite relevant \\u2014 docs-only change; guards already passed (tier1 tests/lint/secrets exit 0).\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "ddcf31732f5513b3765f813925f24899ebbfcd61921c3fbf021c42b7000d5863"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 5181
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": ""
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.012s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.012s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: at HEAD, docs/README.md says Go 1.26.11 matching the go directive in go.mod, verified by grep. FAILIF: docs still claim a Go version that differs from go.mod.: grep -n -i \"go 1\\.\" docs/README.md go.mod at HEAD (4a989ae8) returns exactly: `docs/README.md:54:make build-cli # requires Go 1.26.11+ and a C compiler (CGO)` and `go.mod:3:go 1.26.11` \u2014 the README's only version claim (grep -E \"1\\.2[0-9](\\.[0-9]+)?\" docs/README.md yields just line 54) matches the go directive. Fix landed in commit c0fd9bd6 \"DOC-27: docs/README.md Go version matches go.mod\" whose message confirms it changed 1.26.10\u21921.26.11 on line 54; `git diff HEAD -- docs/README.md` is empty so the working tree equals HEAD. Docs-only change; the repo's guard suite already passed (tier1 tests/lint/secrets exit 0), no test criterion applies.\ndocs/README.md:54 now claims Go 1.26.11+, exactly matching the go 1.26.11 directive at go.mod:3 at HEAD, so the sole DOC-27 criterion passes; only out-of-scope docs (installation/integration guides) still carry older 1.26.10 claims.\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T19:47:52.429833",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T19:47:52.457261+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 5349,
+        "truncated": false,
+        "source": "git show 4a989ae82ffd"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 208737,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "DOC-27"
+  }
+}

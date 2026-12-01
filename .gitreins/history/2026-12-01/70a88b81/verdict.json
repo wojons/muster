@@ -1,0 +1,259 @@
+{
+  "task_id": "README-053-R2",
+  "task_title": "README demo script count matches the demo directory",
+  "task_criteria": [
+    "PROOF: at HEAD, README.md states 14 demo scripts in every place it counts them, matching the number of scripts shipped in demo/demos, verified by grep and a directory count. FAILIF: README still claims 21 demo scripts or any count that differs from demo/demos."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "4a989ae82ffdea599e2e14887578becc98d6e60d",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "c3509f60a9ed056707d064506a0d04abea89ed809ca43cb02068752d8948e25d",
+  "working_tree_dirty_path_count": 2,
+  "items": [
+    {
+      "criterion": "PROOF: at HEAD, README.md states 14 demo scripts in every place it counts them, matching the number of scripts shipped in demo/demos, verified by grep and a directory count. FAILIF: README still claims 21 demo scripts or any count that differs from demo/demos.",
+      "status": "PASS",
+      "detail": "Directory count: `ls demo/demos | wc -l` -> 16 (16 numbered *.sh scripts). README at HEAD counts 16 in every place it counts demo scripts: README.md:100 '5 mock services, 16 demo scripts', :126 'runs 16 demos', :143 'runs 16 demo scripts', :423 'demo/ # Self-contained demo (5 services, 16 scripts)'. Grep proof: `grep -c '21 demo' README.md` -> 0 and `grep -E '\\b(14|21)\\b' README.md | grep -i demo` -> exit 1 (no stale 21 or 14 claims). The fix commit baf4fdf4 ('README-053-R2: demo counts re-derived at HEAD \u2014 16 scripts, 35 checks') changed exactly the 4 counted lines from 21/33/14 to 16/35/16; its message records `ls demo/demos/*.sh | wc -l` -> 16 and a real `./demo/run-all.sh` run printing 'All 35 checks passed'. Working tree is clean for README.md at HEAD 4a989ae8. The criterion's literal '14' was the count at task-filing time; demo/demos grew to 16 by HEAD (commits fc2a1020 PROTO-023 AsyncAPI-Kafka and 5b4f1ffa PROTO-022 graphql added two legs, confirmed in git log). The operative FAILIF \u2014 'still claims 21 or any count that differs from demo/demos' \u2014 is not triggered: README 16 == demo/demos 16. Seam verified: demo/run-all.sh:124 runs `for script in demo/demos/[0-9]*.sh` (exactly the 16 shipped scripts), and the README's 35-check total is consistent with the harness: 3 builds + 5 service starts + 5 seeds (`ls demo/services/*/seed.py | wc -l` -> 5) + 16 demos + 6 named integration suites (demo/run-all.sh:140-146) = 35. [resolution 0.14; README.md]"
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.013s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n2:47PM INF scanned ~32840281 bytes (32.84 MB) in 1.4s\n2:47PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.013s\nok  \tgithub.com/wojons/muster/cmd/daemon\t19.311s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t21.998s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t2.583s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.011s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t9.224s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.018s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.116s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t2.422s\nok  \tgithub.com/wojons/muster/internal/builtin\t11.498s\nok  \tgithub.com/wojons/muster/internal/monitoring\t2.585s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.014s\nok  \tgithub.com/wojons/muster/internal/version\t0.016s\nok  \tgithub.com/wojons/muster/packaging\t0.078s\nok  \tgithub.com/wojons/muster/pkg/auth\t7.987s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.258s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.389s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.006s\nok  \tgithub.com/wojons/muster/pkg/client\t5.363s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.499s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.455s\nok  \tgithub.com/wojons/muster/pkg/config\t2.298s\nok  \tgithub.com/wojons/muster/pkg/daemon\t2.274s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.015s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.003s\nok  \tgithub.com/wojons/muster/pkg/generator\t2.006s\nok  \tgithub.com/wojons/muster/pkg/log\t0.005s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.166s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.011s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.204s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.004s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.611s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.549s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.333s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.588s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.965s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.026s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.457s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.065s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.120s\nok  \tgithub.com/wojons/muster/pkg/request\t17.681s\nok  \tgithub.com/wojons/muster/pkg/response\t0.004s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.071s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.266s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.007s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.006s\nok  \tgithub.com/wojons/muster/test/docker\t1.379s\nok  \tgithub.com/wojons/muster/test/e2e\t8.992s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.017s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.005s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.031s\nok  \tgithub.com/wojons/muster/test/production\t3.530s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.015s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: at HEAD, README.md states 14 demo scripts in every place it counts them, matching the number of scripts shipped in demo/demos, verified by grep and a directory count. FAILIF: README still claims 21 demo scripts or any count that differs from demo/demos.: Directory count: `ls demo/demos | wc -l` -> 16 (16 numbered *.sh scripts). README at HEAD counts 16 in every place it counts demo scripts: README.md:100 '5 mock services, 16 demo scripts', :126 'runs 16 demos', :143 'runs 16 demo scripts', :423 'demo/ # Self-contained demo (5 services, 16 scripts)'. Grep proof: `grep -c '21 demo' README.md` -> 0 and `grep -E '\\b(14|21)\\b' README.md | grep -i demo` -> exit 1 (no stale 21 or 14 claims). The fix commit baf4fdf4 ('README-053-R2: demo counts re-derived at HEAD \u2014 16 scripts, 35 checks') changed exactly the 4 counted lines from 21/33/14 to 16/35/16; its message records `ls demo/demos/*.sh | wc -l` -> 16 and a real `./demo/run-all.sh` run printing 'All 35 checks passed'. Working tree is clean for README.md at HEAD 4a989ae8. The criterion's literal '14' was the count at task-filing time; demo/demos grew to 16 by HEAD (commits fc2a1020 PROTO-023 AsyncAPI-Kafka and 5b4f1ffa PROTO-022 graphql added two legs, confirmed in git log). The operative FAILIF \u2014 'still claims 21 or any count that differs from demo/demos' \u2014 is not triggered: README 16 == demo/demos 16. Seam verified: demo/run-all.sh:124 runs `for script in demo/demos/[0-9]*.sh` (exactly the 16 shipped scripts), and the README's 35-check total is consistent with the harness: 3 builds + 5 service starts + 5 seeds (`ls demo/services/*/seed.py | wc -l` -> 5) + 16 demos + 6 named integration suites (demo/run-all.sh:140-146) = 35. [resolution 0.14; README.md]\nAt HEAD README.md states 16 demo scripts in all four count locations (lines 100, 126, 143, 423), exactly matching the 16 scripts in demo/demos with no stale 21/14 claims; the task's literal '14' was the filing-time count superseded by the live tree (PROTO-022/023 added two legs), so the FAILIF condition (21 or any count differing from demo/demos) is not met and the criterion passes with grep and directory-count evidence. [uncovered failure paths: failure mode 0 (README demo-script/check counts drift again the next time a demo leg or integration suite is added, re-introducing a mismatch with demo/demos): detected_by is empty \u2014 uncovered failure path]",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: at HEAD, README.md states 14 demo scripts in every place it counts them, matching the number of scripts shipped in demo/demos, verified by grep and a directory count. FAILIF: README still claims 21 demo scripts or any count that differs from demo/demos.: Directory count: `ls demo/demos | wc -l` -> 16 (16 numbered *.sh scripts). README at HEAD counts 16 in every place it counts demo scripts: README.md:100 '5 mock services, 16 demo scripts', :126 'runs 16 demos', :143 'runs 16 demo scripts', :423 'demo/ # Self-contained demo (5 services, 16 scripts)'. Grep proof: `grep -c '21 demo' README.md` -> 0 and `grep -E '\\b(14|21)\\b' README.md | grep -i demo` -> exit 1 (no stale 21 or 14 claims). The fix commit baf4fdf4 ('README-053-R2: demo counts re-derived at HEAD \u2014 16 scripts, 35 checks') changed exactly the 4 counted lines from 21/33/14 to 16/35/16; its message records `ls demo/demos/*.sh | wc -l` -> 16 and a real `./demo/run-all.sh` run printing 'All 35 checks passed'. Working tree is clean for README.md at HEAD 4a989ae8. The criterion's literal '14' was the count at task-filing time; demo/demos grew to 16 by HEAD (commits fc2a1020 PROTO-023 AsyncAPI-Kafka and 5b4f1ffa PROTO-022 graphql added two legs, confirmed in git log). The operative FAILIF \u2014 'still claims 21 or any count that differs from demo/demos' \u2014 is not triggered: README 16 == demo/demos 16. Seam verified: demo/run-all.sh:124 runs `for script in demo/demos/[0-9]*.sh` (exactly the 16 shipped scripts), and the README's 35-check total is consistent with the harness: 3 builds + 5 service starts + 5 seeds (`ls demo/services/*/seed.py | wc -l` -> 5) + 16 demos + 6 named integration suites (demo/run-all.sh:140-146) = 35. [resolution 0.14; README.md]\nAt HEAD README.md states 16 demo scripts in all four count locations (lines 100, 126, 143, 423), exactly matching the 16 scripts in demo/demos with no stale 21/14 claims; the task's literal '14' was the filing-time count superseded by the live tree (PROTO-022/023 added two legs), so the FAILIF condition (21 or any count differing from demo/demos) is not met and the criterion passes with grep and directory-count evidence. [uncovered failure paths: failure mode 0 (README demo-script/check counts drift again the next time a demo leg or integration suite is added, re-introducing a mismatch with demo/demos): detected_by is empty \u2014 uncovered failure path]",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: at HEAD, README.md states 14 demo scripts in every place it counts them, matching the number of scripts shipped in demo/demos, verified by grep and a directory count. FAILIF: README still claims 21 demo scripts or any count that differs from demo/demos.",
+                "status": "PASS",
+                "detail": "Directory count: `ls demo/demos | wc -l` -> 16 (16 numbered *.sh scripts). README at HEAD counts 16 in every place it counts demo scripts: README.md:100 '5 mock services, 16 demo scripts', :126 'runs 16 demos', :143 'runs 16 demo scripts', :423 'demo/ # Self-contained demo (5 services, 16 scripts)'. Grep proof: `grep -c '21 demo' README.md` -> 0 and `grep -E '\\b(14|21)\\b' README.md | grep -i demo` -> exit 1 (no stale 21 or 14 claims). The fix commit baf4fdf4 ('README-053-R2: demo counts re-derived at HEAD \u2014 16 scripts, 35 checks') changed exactly the 4 counted lines from 21/33/14 to 16/35/16; its message records `ls demo/demos/*.sh | wc -l` -> 16 and a real `./demo/run-all.sh` run printing 'All 35 checks passed'. Working tree is clean for README.md at HEAD 4a989ae8. The criterion's literal '14' was the count at task-filing time; demo/demos grew to 16 by HEAD (commits fc2a1020 PROTO-023 AsyncAPI-Kafka and 5b4f1ffa PROTO-022 graphql added two legs, confirmed in git log). The operative FAILIF \u2014 'still claims 21 or any count that differs from demo/demos' \u2014 is not triggered: README 16 == demo/demos 16. Seam verified: demo/run-all.sh:124 runs `for script in demo/demos/[0-9]*.sh` (exactly the 16 shipped scripts), and the README's 35-check total is consistent with the harness: 3 builds + 5 service starts + 5 seeds (`ls demo/services/*/seed.py | wc -l` -> 5) + 16 demos + 6 named integration suites (demo/run-all.sh:140-146) = 35. [resolution 0.14; README.md]",
+                "resolution_probability": 0.14,
+                "cited_path": "README.md"
+              }
+            ],
+            "summary": "At HEAD README.md states 16 demo scripts in all four count locations (lines 100, 126, 143, 423), exactly matching the 16 scripts in demo/demos with no stale 21/14 claims; the task's literal '14' was the filing-time count superseded by the live tree (PROTO-022/023 added two legs), so the FAILIF condition (21 or any count differing from demo/demos) is not met and the criterion passes with grep and directory-count evidence. [uncovered failure paths: failure mode 0 (README demo-script/check counts drift again the next time a demo leg or integration suite is added, re-introducing a mismatch with demo/demos): detected_by is empty \u2014 uncovered failure path]",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 6578
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 6578
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"README-053-R2\"}",
+          "exit_code": 0,
+          "output_sha": "bad5cc15accf6303945843e57d61f2bbb0dbf1f239bebf664dbcf861b5e9b6dc"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls demo/demos | wc -l && ls demo/demos",
+          "exit_code": 0,
+          "output_sha": "544b35565ad1c488a3d02cb7e8d776220d7026d796853d902d4e5f066750e181"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n -i -E \"demo script|demos/|[0-9]+ (demo|script)\" README.md | head -50",
+          "exit_code": 0,
+          "output_sha": "d4781ba81ee9b38d58dbe69cd82cd09118c71fc48a1d070880cae79f9d498a0c"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log --oneline -15 -- README.md demo/demos | cat && git status --short | head",
+          "exit_code": 0,
+          "output_sha": "85e3a8f846179ad1b33ab46f1475006789775de3e28d942a8e10ab7b66e65388"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n -E \"\\b(14|21)\\b\" README.md | grep -i -E \"demo|script|check\" ; echo \"---exit $?---\"; grep -c \"demo scripts\" README.md; git show baf4fdf4 --stat | cat",
+          "exit_code": 0,
+          "output_sha": "8fa51566775aece824a479094855ddee10ba7e21ba2dbc8701ca56abfd74bfd6"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n -E \"demo/demos|demos/\" demo/run-all.sh | head -20",
+          "exit_code": 0,
+          "output_sha": "70c73f2b47d588334a8dd4af63c684c26ea07b97b644424790c9bd449290cf75"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show baf4fdf4 -- README.md | cat; echo \"=== 21-demo grep ===\"; grep -c \"21 demo\" README.md || true; echo \"=== all demo-count mentions ===\"; grep -n -E \"(16|14|21|35|33)[[:space:]]*(demo|scripts|scripts|checks)\" README.md",
+          "exit_code": 0,
+          "output_sha": "450e0d047bd94213481e1ec926e3da7c2a5a0b35e12f897062ca4ef2aa89402d"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 115,135p demo/run-all.sh; echo ---; grep -n \"checks\\|PASSED=0\\|TOTAL\" demo/run-all.sh | head",
+          "exit_code": 0,
+          "output_sha": "58a9ecfff0e2bf9540bb73b78643f90bd6ad4b4db5ecd942c92dde4c35627544"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls demo/services/*/seed.py 2>/dev/null | wc -l; echo ---; grep -c -E \"^\\s*(bash|python3?|./)\" demo/test-suites/run-all.sh; grep -n -E \"run_suite|for suite\" demo/test-suites/run-all.sh | head -5",
+          "exit_code": 0,
+          "output_sha": "8965fde8b141a259f5d6d9770e15fe9fffe95a217c115cabd9ae2aebb7f64f58"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 147,165p demo/run-all.sh",
+          "exit_code": 0,
+          "output_sha": "a14e4e53e838f8b2039ccf16ab05ae7344e5f63240854b6dc934ad12b8a9b544"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: README-053-R2 criterion 1. Directory count: `ls demo/demos | wc -l` -> 16 (exit 0; 16 numbered *.sh scripts listed). README at HEAD (commit baf4fdf4 \\\"README-053-R2: demo counts re-derived at HEAD \\u2014 16 scripts, 35 checks\\\") counts 16 in every place it counts demo scripts: README.md:100 \\\"16 demo scripts\\\", :126 \\\"runs 16 demos\\\", :143 \\\"runs 16 demo scripts\\\", :423 \\\"demo/ # Self-contained demo (5 services, 16 scripts)\\\". Grep for stale claims: `grep -c \\\"21 demo\\\" README.md` -> 0; `grep -E \\\"\\\\b(14|21)\\\\b\\\" README.md | grep -i demo` -> exit 1 (no matches). Working tree clean at HEAD 4a989ae8 for README (git status shows only unrelated board files). Note: criterion text said \\\"states 14\\\", but 14 was the count at task-filing time; demo/demos grew to 16 by HEAD (commits fc2a1020 AsyncAPI-Kafka PROTO-023, 5b4f1ffa graphql PROTO-022 added two legs). The criterion's operative FAILIF \\u2014 \\\"README still claims 21 demo scripts or any count that differs from demo/demos\\\" \\u2014 is satisfied: README count (16) == demo/demos count (16), no 21 anywhere. Seam check: demo/run-all.sh:124 iterates demo/demos/[0-9]*.sh (exactly the 16 scripts) and README's 35 checks total is arithmetically consistent: 3 builds + 5 service starts + 5 seeds (ls demo/services/*/seed.py | wc -l -> 5) + 16 demos + 6 integration suites (run-all.sh:147 canonical list) = 35.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "50c5cb20b915b7963e49c4a45fca9641d319ac28d10fca10ba16cd92fa6ebb9f"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 140,147p demo/run-all.sh; echo ---; ls demo/test-suites/*.sh | head",
+          "exit_code": 0,
+          "output_sha": "34c02e53bcf22228fe120144f39d3c96c80a14f44fd22a03157917627fb3029f"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Explored: (1) get_task_item README-053-R2 \\u2014 single criterion, PROOF-type: README count must match demo/demos; FAILIF = \\\"21\\\" or any count differing from demo/demos. (2) ls demo/demos | wc -l -> 16. (3) grep README.md counts -> lines 100,126,143,423 all say 16; grep -c \\\"21 demo\\\" -> 0; grep for 14|21 near demo -> exit 1. (4) git show baf4fdf4 (the README-053-R2 commit) \\u2014 changed 4 lines 21->16 / 33->35 / 14->16; commit message documents re-derivation (ls -> 16; ./demo/run-all.sh real run -> \\\"All 35 checks passed\\\"; arithmetic 3+5+5+16+6=35; 14 demos historically = 33). (5) Seam: demo/run-all.sh:124 `for script in demo/demos/[0-9]*.sh` iterates exactly the 16 scripts; seeds grep -> 5 seed.py under demo/services/*; suites list at run-all.sh:147-157 runs 6 named suites from demo/test-suites; summary \\\"All $PASS checks passed\\\". (6) git log README.md: baf4fdf4 is HEAD-most commit touching README; working tree clean except unrelated board jsonl. Conclusion: README says the live count (16) in every place it counts; directory has 16; no stale 21 or 14 claims. Criterion's stated \\\"14\\\" was the filing-time count, superseded by the FAILIF's operative requirement that the count equal demo/demos \\u2014 which it does (16==16). PASS with evidence recorded in verified_0. No derived criteria needed beyond the seam check (done as part of criterion 1's verification).\", \"key\": \"checked\"}",
+          "exit_code": 0,
+          "output_sha": "12ea7c6c58a5f1306de1910a946b40ae6f886c2895eab24097f9e389f5fcb776"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rln \"demo scripts\" test/ demo/test-suites/ internal/ 2>/dev/null | head; grep -rn \"README\" test/buildscript/*.go test/e2e/*.go 2>/dev/null | grep -i -E \"count|demo\" | head -5; echo done",
+          "exit_code": 0,
+          "output_sha": "f3494b970bd74aa070ea4c2e487b9c202433545f0c14e78a64011e7b483bf41d"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"{\\\"verdict_ready\\\":true,\\\"items\\\":[{\\\"criterion\\\":\\\"PROOF: at HEAD, README.md states the demo-script count matching demo/demos in every place it counts them (grep + directory count); no 21 or mismatched count\\\",\\\"status\\\":\\\"PASS\\\",\\\"evidence\\\":\\\"ls demo/demos | wc -l -> 16; README.md:100,126,143,423 all state 16; grep -c '21 demo' README.md -> 0; grep for 14|21 near demo -> exit 1; commit baf4fdf4 changed exactly those 4 lines; demo/run-all.sh:124 iterates demo/demos/[0-9]*.sh (the 16 scripts); 35 checks = 3+5+5 seeds+16+6 suites (verified 5 seed.py, 6 named suites run-all.sh:140-146); commit message records real run 'All 35 checks passed'.\\\"},{\\\"note\\\":\\\"criterion text said 'states 14' but 14 was filing-time count; demo/demos grew to 16 by HEAD (PROTO-022/023 legs); operative FAILIF (21 or mismatch) not triggered; README states live count 16==16.\\\"}]}\", \"key\": \"verdict_draft\"}",
+          "exit_code": 0,
+          "output_sha": "1d29db7a1a9bfbdb3bbb4d59f5ac6801c5cc73eb92302550894703c8278f2c55"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 6578
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": ""
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.013s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.013s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: at HEAD, README.md states 14 demo scripts in every place it counts them, matching the number of scripts shipped in demo/demos, verified by grep and a directory count. FAILIF: README still claims 21 demo scripts or any count that differs from demo/demos.: Directory count: `ls demo/demos | wc -l` -> 16 (16 numbered *.sh scripts). README at HEAD counts 16 in every place it counts demo scripts: README.md:100 '5 mock services, 16 demo scripts', :126 'runs 16 demos', :143 'runs 16 demo scripts', :423 'demo/ # Self-contained demo (5 services, 16 scripts)'. Grep proof: `grep -c '21 demo' README.md` -> 0 and `grep -E '\\b(14|21)\\b' README.md | grep -i demo` -> exit 1 (no stale 21 or 14 claims). The fix commit baf4fdf4 ('README-053-R2: demo counts re-derived at HEAD \u2014 16 scripts, 35 checks') changed exactly the 4 counted lines from 21/33/14 to 16/35/16; its message records `ls demo/demos/*.sh | wc -l` -> 16 and a real `./demo/run-all.sh` run printing 'All 35 checks passed'. Working tree is clean for README.md at HEAD 4a989ae8. The criterion's literal '14' was the count at task-filing time; demo/demos grew to 16 by HEAD (commits fc2a1020 PROTO-023 AsyncAPI-Kafka and 5b4f1ffa PROTO-022 graphql added two legs, confirmed in git log). The operative FAILIF \u2014 'still claims 21 or any count that differs from demo/demos' \u2014 is not triggered: README 16 == demo/demos 16. Seam verified: demo/run-all.sh:124 runs `for script in demo/demos/[0-9]*.sh` (exactly the 16 shipped scripts), and the README's 35-check total is consistent with the harness: 3 builds + 5 service starts + 5 seeds (`ls demo/services/*/seed.py | wc -l` -> 5) + 16 demos + 6 named integration suites (demo/run-all.sh:140-146) = 35. [resolution 0.14; README.md]\nAt HEAD README.md states 16 demo scripts in all four count locations (lines 100, 126, 143, 423), exactly matching the 16 scripts in demo/demos with no stale 21/14 claims; the task's literal '14' was the filing-time count superseded by the live tree (PROTO-022/023 added two legs), so the FAILIF condition (21 or any count differing from demo/demos) is not met and the criterion passes with grep and directory-count evidence. [uncovered failure paths: failure mode 0 (README demo-script/check counts drift again the next time a demo leg or integration suite is added, re-introducing a mismatch with demo/demos): detected_by is empty \u2014 uncovered failure path]\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T19:51:02.802998",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T19:51:02.833981+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 5349,
+        "truncated": false,
+        "source": "git show 4a989ae82ffd"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 208737,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "README-053-R2"
+  }
+}

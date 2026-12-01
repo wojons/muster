@@ -1,0 +1,276 @@
+{
+  "task_id": "REVIEW-MUSTER-19",
+  "task_title": "Request with a path instead of a URL gets a recovery hint",
+  "task_criteria": [
+    "PROOF: at HEAD, passing a path instead of a URL to the request command returns an error containing a recovery hint that names the required scheme or host form, asserted by a unit test that runs with go test ./internal/builtin/ -count=1 and passes. FAILIF: the error still gives no recovery hint or the asserting test is absent."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "4a989ae82ffdea599e2e14887578becc98d6e60d",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "c3509f60a9ed056707d064506a0d04abea89ed809ca43cb02068752d8948e25d",
+  "working_tree_dirty_path_count": 2,
+  "items": [
+    {
+      "criterion": "PROOF: at HEAD, passing a path instead of a URL to the request command returns an error containing a recovery hint that names the required scheme or host form, asserted by a unit test that runs with go test ./internal/builtin/ -count=1 and passes. FAILIF: the error still gives no recovery hint or the asserting test is absent.",
+      "status": "PASS",
+      "detail": "internal/builtin/request.go:156-162: handleRequest detects parsedURL.Scheme == \"\" and returns `target %q has no URL scheme: a full http(s) URL is required (e.g. https://host%s), or use a generated command (openapi-cli generate)` \u2014 names the required scheme/host form. Asserted by TestHandleRequest_SchemelessTargetNamesRecovery in internal/builtin/request_schemeless_hint_test.go (4 subtests: bare path, no leading slash, empty target, ftp back-compat). Ran `go test ./internal/builtin/ -count=1` fresh: exit_code=0, `ok  github.com/wojons/muster/internal/builtin 22.908s`; targeted `-run TestHandleRequest_SchemelessTargetNamesRecovery -v`: all 4 subtests PASS, exit_code=0. E2E: `go run ./cmd/openapi-cli request GET /health` printed `Error: target \"/health\" has no URL scheme: a full http(s) URL is required (e.g. https://host/health), or use a generated command (openapi-cli generate)` and exited 1."
+    },
+    {
+      "criterion": "The new scheme-less branch is reachable from the real CLI entrypoint (the request command the task names), not only from the unit test",
+      "status": "PASS",
+      "detail": "cmd/openapi-cli/main.go:150 constructs builtin.NewRootCommandWithAudit; internal/builtin/root.go:121 does root.AddCommand(newRequestCommand(cfg)); internal/builtin/request.go:71-73 RunE delegates to handleRequest. Proven end-to-end by running the actual CLI: `go run ./cmd/openapi-cli request GET /health` returned the new recovery-hint error.",
+      "derived": true
+    },
+    {
+      "criterion": "Back-compat: a present-but-unsupported scheme (ftp://) still reports through validateURLScheme with the old diagnostic, and pre-existing tests asserting it keep passing",
+      "status": "PASS",
+      "detail": "validateURLScheme (internal/builtin/request.go:105-110) is unchanged by the diff; the new branch only intercepts Scheme == \"\" (request.go:157). Subtest 'unsupported scheme keeps its own diagnostic' (request_schemeless_hint_test.go:41-48) asserts 'invalid URL scheme' and \"ftp\"; pre-existing TestHandleRequest_InvalidScheme (request_test.go:77-83) and TestValidateURLScheme (request_test.go:12-70) assert the old text and all pass in the same `go test ./internal/builtin/ -count=1` run (exit_code=0).",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.022s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n3:19PM INF scanned ~32840281 bytes (32.84 MB) in 3.1s\n3:19PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.022s\nok  \tgithub.com/wojons/muster/cmd/daemon\t18.247s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t20.300s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.416s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.017s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t11.795s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.031s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.272s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.119s\nok  \tgithub.com/wojons/muster/internal/builtin\t11.660s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.275s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.028s\nok  \tgithub.com/wojons/muster/internal/version\t0.008s\nok  \tgithub.com/wojons/muster/packaging\t0.225s\nok  \tgithub.com/wojons/muster/pkg/auth\t12.183s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.266s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.400s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.014s\nok  \tgithub.com/wojons/muster/pkg/client\t5.730s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.625s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.475s\nok  \tgithub.com/wojons/muster/pkg/config\t0.052s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.604s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.018s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.004s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.443s\nok  \tgithub.com/wojons/muster/pkg/log\t0.006s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.203s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.010s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.376s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.008s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.620s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.588s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.568s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.603s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t1.037s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.062s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.468s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.097s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.123s\nok  \tgithub.com/wojons/muster/pkg/request\t17.744s\nok  \tgithub.com/wojons/muster/pkg/response\t0.016s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.072s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.345s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.010s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.012s\nok  \tgithub.com/wojons/muster/test/docker\t2.665s\nok  \tgithub.com/wojons/muster/test/e2e\t10.402s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.016s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.009s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.058s\nok  \tgithub.com/wojons/muster/test/production\t6.360s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.009s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: at HEAD, passing a path instead of a URL to the request command returns an error containing a recovery hint that names the required scheme or host form, asserted by a unit test that runs with go test ./internal/builtin/ -count=1 and passes. FAILIF: the error still gives no recovery hint or the asserting test is absent.: internal/builtin/request.go:156-162: handleRequest detects parsedURL.Scheme == \"\" and returns `target %q has no URL scheme: a full http(s) URL is required (e.g. https://host%s), or use a generated command (openapi-cli generate)` \u2014 names the required scheme/host form. Asserted by TestHandleRequest_SchemelessTargetNamesRecovery in internal/builtin/request_schemeless_hint_test.go (4 subtests: bare path, no leading slash, empty target, ftp back-compat). Ran `go test ./internal/builtin/ -count=1` fresh: exit_code=0, `ok  github.com/wojons/muster/internal/builtin 22.908s`; targeted `-run TestHandleRequest_SchemelessTargetNamesRecovery -v`: all 4 subtests PASS, exit_code=0. E2E: `go run ./cmd/openapi-cli request GET /health` printed `Error: target \"/health\" has no URL scheme: a full http(s) URL is required (e.g. https://host/health), or use a generated command (openapi-cli generate)` and exited 1.\n  \u2713 The new scheme-less branch is reachable from the real CLI entrypoint (the request command the task names), not only from the unit test: cmd/openapi-cli/main.go:150 constructs builtin.NewRootCommandWithAudit; internal/builtin/root.go:121 does root.AddCommand(newRequestCommand(cfg)); internal/builtin/request.go:71-73 RunE delegates to handleRequest. Proven end-to-end by running the actual CLI: `go run ./cmd/openapi-cli request GET /health` returned the new recovery-hint error.\n  \u2713 Back-compat: a present-but-unsupported scheme (ftp://) still reports through validateURLScheme with the old diagnostic, and pre-existing tests asserting it keep passing: validateURLScheme (internal/builtin/request.go:105-110) is unchanged by the diff; the new branch only intercepts Scheme == \"\" (request.go:157). Subtest 'unsupported scheme keeps its own diagnostic' (request_schemeless_hint_test.go:41-48) asserts 'invalid URL scheme' and \"ftp\"; pre-existing TestHandleRequest_InvalidScheme (request_test.go:77-83) and TestValidateURLScheme (request_test.go:12-70) assert the old text and all pass in the same `go test ./internal/builtin/ -count=1` run (exit_code=0).\nThe scheme-less request target now fails with a recovery hint naming the required http(s) URL form and the generate alternative, asserted by a passing unit test (go test ./internal/builtin/ -count=1, exit 0), verified end-to-end through the real CLI entrypoint, with the ftp:// diagnostic back-compat preserved.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: at HEAD, passing a path instead of a URL to the request command returns an error containing a recovery hint that names the required scheme or host form, asserted by a unit test that runs with go test ./internal/builtin/ -count=1 and passes. FAILIF: the error still gives no recovery hint or the asserting test is absent.: internal/builtin/request.go:156-162: handleRequest detects parsedURL.Scheme == \"\" and returns `target %q has no URL scheme: a full http(s) URL is required (e.g. https://host%s), or use a generated command (openapi-cli generate)` \u2014 names the required scheme/host form. Asserted by TestHandleRequest_SchemelessTargetNamesRecovery in internal/builtin/request_schemeless_hint_test.go (4 subtests: bare path, no leading slash, empty target, ftp back-compat). Ran `go test ./internal/builtin/ -count=1` fresh: exit_code=0, `ok  github.com/wojons/muster/internal/builtin 22.908s`; targeted `-run TestHandleRequest_SchemelessTargetNamesRecovery -v`: all 4 subtests PASS, exit_code=0. E2E: `go run ./cmd/openapi-cli request GET /health` printed `Error: target \"/health\" has no URL scheme: a full http(s) URL is required (e.g. https://host/health), or use a generated command (openapi-cli generate)` and exited 1.\n  \u2713 The new scheme-less branch is reachable from the real CLI entrypoint (the request command the task names), not only from the unit test: cmd/openapi-cli/main.go:150 constructs builtin.NewRootCommandWithAudit; internal/builtin/root.go:121 does root.AddCommand(newRequestCommand(cfg)); internal/builtin/request.go:71-73 RunE delegates to handleRequest. Proven end-to-end by running the actual CLI: `go run ./cmd/openapi-cli request GET /health` returned the new recovery-hint error.\n  \u2713 Back-compat: a present-but-unsupported scheme (ftp://) still reports through validateURLScheme with the old diagnostic, and pre-existing tests asserting it keep passing: validateURLScheme (internal/builtin/request.go:105-110) is unchanged by the diff; the new branch only intercepts Scheme == \"\" (request.go:157). Subtest 'unsupported scheme keeps its own diagnostic' (request_schemeless_hint_test.go:41-48) asserts 'invalid URL scheme' and \"ftp\"; pre-existing TestHandleRequest_InvalidScheme (request_test.go:77-83) and TestValidateURLScheme (request_test.go:12-70) assert the old text and all pass in the same `go test ./internal/builtin/ -count=1` run (exit_code=0).\nThe scheme-less request target now fails with a recovery hint naming the required http(s) URL form and the generate alternative, asserted by a passing unit test (go test ./internal/builtin/ -count=1, exit 0), verified end-to-end through the real CLI entrypoint, with the ftp:// diagnostic back-compat preserved.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: at HEAD, passing a path instead of a URL to the request command returns an error containing a recovery hint that names the required scheme or host form, asserted by a unit test that runs with go test ./internal/builtin/ -count=1 and passes. FAILIF: the error still gives no recovery hint or the asserting test is absent.",
+                "status": "PASS",
+                "detail": "internal/builtin/request.go:156-162: handleRequest detects parsedURL.Scheme == \"\" and returns `target %q has no URL scheme: a full http(s) URL is required (e.g. https://host%s), or use a generated command (openapi-cli generate)` \u2014 names the required scheme/host form. Asserted by TestHandleRequest_SchemelessTargetNamesRecovery in internal/builtin/request_schemeless_hint_test.go (4 subtests: bare path, no leading slash, empty target, ftp back-compat). Ran `go test ./internal/builtin/ -count=1` fresh: exit_code=0, `ok  github.com/wojons/muster/internal/builtin 22.908s`; targeted `-run TestHandleRequest_SchemelessTargetNamesRecovery -v`: all 4 subtests PASS, exit_code=0. E2E: `go run ./cmd/openapi-cli request GET /health` printed `Error: target \"/health\" has no URL scheme: a full http(s) URL is required (e.g. https://host/health), or use a generated command (openapi-cli generate)` and exited 1.",
+                "resolution_probability": 0.36
+              },
+              {
+                "criterion": "The new scheme-less branch is reachable from the real CLI entrypoint (the request command the task names), not only from the unit test",
+                "status": "PASS",
+                "detail": "cmd/openapi-cli/main.go:150 constructs builtin.NewRootCommandWithAudit; internal/builtin/root.go:121 does root.AddCommand(newRequestCommand(cfg)); internal/builtin/request.go:71-73 RunE delegates to handleRequest. Proven end-to-end by running the actual CLI: `go run ./cmd/openapi-cli request GET /health` returned the new recovery-hint error.",
+                "derived": true
+              },
+              {
+                "criterion": "Back-compat: a present-but-unsupported scheme (ftp://) still reports through validateURLScheme with the old diagnostic, and pre-existing tests asserting it keep passing",
+                "status": "PASS",
+                "detail": "validateURLScheme (internal/builtin/request.go:105-110) is unchanged by the diff; the new branch only intercepts Scheme == \"\" (request.go:157). Subtest 'unsupported scheme keeps its own diagnostic' (request_schemeless_hint_test.go:41-48) asserts 'invalid URL scheme' and \"ftp\"; pre-existing TestHandleRequest_InvalidScheme (request_test.go:77-83) and TestValidateURLScheme (request_test.go:12-70) assert the old text and all pass in the same `go test ./internal/builtin/ -count=1` run (exit_code=0).",
+                "derived": true
+              }
+            ],
+            "summary": "The scheme-less request target now fails with a recovery hint naming the required http(s) URL form and the generate alternative, asserted by a passing unit test (go test ./internal/builtin/ -count=1, exit 0), verified end-to-end through the real CLI entrypoint, with the ftp:// diagnostic back-compat preserved.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 6679
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 6679
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"REVIEW-MUSTER-19\"}",
+          "exit_code": 0,
+          "output_sha": "ed5d97591657250fd4c5a471a0993675c8f6f144b92c876c8ab99f68093b25ef"
+        },
+        {
+          "tool": "read_diff",
+          "command": "read_diff {}",
+          "exit_code": 0,
+          "output_sha": "2b107621f629207ab53714ef155381bee3ba0ca9997365dff9d8ba1cc5c5672a"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show 4a989ae --stat && git show 4a989ae | head -150",
+          "exit_code": 0,
+          "output_sha": "b7bfcec1f2c0d12c03f3d4f63a6d3b20d36c649355db20e9b5f34613153acd25"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/builtin/request.go\"}",
+          "exit_code": 0,
+          "output_sha": "e8bba864b342414d9a0cc0e81e89aee55a0f57ee35edd0557e0db9c773286b4a"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/builtin/request_schemeless_hint_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "12ef002f9f24df1b4a3a705f65f70b6241027560fcba9797b35b1fff9ef3eb12"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/builtin/ -count=1 2>&1 | tail -5; echo \"EXIT_CODE=$?\"",
+          "exit_code": 0,
+          "output_sha": "8ae4d5b9b09d86654c36510cdf5069d078e57ad4f6bd72b67e23fa37d7fab130"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/builtin/ -count=1 -run 'TestHandleRequest_SchemelessTargetNamesRecovery' -v 2>&1 | tail -20; echo \"EXIT_CODE=$?\"",
+          "exit_code": 0,
+          "output_sha": "ac229b4f877e5ae350243d5737433f84aff13a59c8976d498f95a7502b4a731b"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"newRequestCommand\"}",
+          "exit_code": 0,
+          "output_sha": "abc188ad3cc0de6bab34d94211661241a3bfd90de6fcf8c529c4ad68a3430a73"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 100,135p internal/builtin/root.go && grep -rn \"builtin\" cmd/openapi-cli/main.go | head -5 && ls cmd/openapi-cli",
+          "exit_code": 0,
+          "output_sha": "a6ca0caea6256075e8293de70f5b1ec6ff3beb4568703adc718b3bbd963cdde2"
+        },
+        {
+          "tool": "run_command",
+          "command": "go run ./cmd/openapi-cli request GET /health 2>&1 | head -3; echo \"EXIT_CODE=${PIPESTATUS[0]}\"",
+          "exit_code": 2,
+          "output_sha": "898a7a7a367e274f385d54c2552c39a13f1212db9f6f85beb2d88d966af7c70d"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"unsupported scheme|has no URL scheme\"}",
+          "exit_code": 0,
+          "output_sha": "f8fccac44d33c50348b905e283cf0ebb9aadebff718069a1b7b1482c3f5505d3"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"REVIEW-MUSTER-19 checklist:\\n1. Given criterion 0 (PROOF): recovery hint for path-instead-of-URL + unit test via `go test ./internal/builtin/ -count=1`.\\n   - Code: internal/builtin/request.go:125-133 \\u2014 scheme-less branch returns \\\"target %q has no URL scheme: a full http(s) URL is required (e.g. https://host<path>), or use a generated command (openapi-cli generate)\\\". Names required scheme/host form. \\u2713\\n   - Test: internal/builtin/request_schemeless_hint_test.go \\u2014 TestHandleRequest_SchemelessTargetNamesRecovery, 4 subtests, asserts both hint fragments + ftp:// back-compat.\\n   - Ran `go test ./internal/builtin/ -count=1` \\u2192 exit 0, \\\"ok github.com/wojons/muster/internal/builtin 22.908s\\\". Ran targeted -run -v \\u2192 all 4 subtests PASS.\\n   - E2E: `go run ./cmd/openapi-cli request GET /health` \\u2192 \\\"Error: target \\\\\\\"/health\\\\\\\" has no URL scheme: a full http(s) URL is required (e.g. https://host/health), or use a generated command (openapi-cli generate)\\\", child exit status 1.\\n2. Derived candidates:\\n   a. Reachability: request command reachable from CLI entrypoint \\u2014 cmd/openapi-cli/main.go:150 builtin.NewRootCommandWithAudit; internal/builtin/root.go:121 root.AddCommand(newRequestCommand(cfg)); request.go:71-73 RunE \\u2192 handleRequest. \\u2713 verified.\\n   b. Back-compat: present-but-unsupported scheme still gets old \\\"invalid URL scheme\\\" diagnostic \\u2014 test subtest 4 asserts \\\"invalid URL scheme\\\" + \\\"ftp\\\"; validateURLScheme (request.go:89-96) unchanged. Search for \\\"unsupported scheme\\\"/\\\"has no URL scheme\\\" repo-wide pending.\\n\", \"key\": \"checked\"}",
+          "exit_code": 0,
+          "output_sha": "2da2d6fc59bdadbcba8299dcd683b4ffcc5b86ab81678744553113888f11c04a"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 60, \"offset\": 20, \"path\": \"internal/builtin/request_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "c3806a0494d2bc5203c3b596e5da52f8aa307f6f3ba6fa02540024e8e66a4bce"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"verified_derived_0 = PASS (reachability): cmd/openapi-cli/main.go:150 builds builtin.NewRootCommandWithAudit; internal/builtin/root.go:121 root.AddCommand(newRequestCommand(cfg)); internal/builtin/request.go:71-73 RunE delegates to handleRequest. Proven end-to-end: `go run ./cmd/openapi-cli request GET /health` printed the new hint.\\nverified_derived_1 = PASS (back-compat): present-but-unsupported scheme keeps old diagnostic \\u2014 request_schemeless_hint_test.go:41-48 asserts \\\"invalid URL scheme\\\" + \\\"ftp\\\"; request_test.go:77-83 (TestHandleRequest_InvalidScheme) unchanged and passing in the same package run; validateURLScheme (request.go:105-110) untouched by the diff.\\nverified_0 = PASS (given criterion): request.go:161 returns \\\"target %q has no URL scheme: a full http(s) URL is required (e.g. https://host%s), or use a generated command (openapi-cli generate)\\\"; asserted by TestHandleRequest_SchemelessTargetNamesRecovery in request_schemeless_hint_test.go; `go test ./internal/builtin/ -count=1` exit_code=0 \\\"ok github.com/wojons/muster/internal/builtin 22.908s\\\"; targeted -run -v all 4 subtests PASS.\\n\", \"key\": \"verified_findings\"}",
+          "exit_code": 0,
+          "output_sha": "e9695312cb0e35844a09ffdf015036dfbe3fe22fc392800f9008516a842e88ea"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 6679
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": ""
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.022s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.022s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: at HEAD, passing a path instead of a URL to the request command returns an error containing a recovery hint that names the required scheme or host form, asserted by a unit test that runs with go test ./internal/builtin/ -count=1 and passes. FAILIF: the error still gives no recovery hint or the asserting test is absent.: internal/builtin/request.go:156-162: handleRequest detects parsedURL.Scheme == \"\" and returns `target %q has no URL scheme: a full http(s) URL is required (e.g. https://host%s), or use a generated command (openapi-cli generate)` \u2014 names the required scheme/host form. Asserted by TestHandleRequest_SchemelessTargetNamesRecovery in internal/builtin/request_schemeless_hint_test.go (4 subtests: bare path, no leading slash, empty target, ftp back-compat). Ran `go test ./internal/builtin/ -count=1` fresh: exit_code=0, `ok  github.com/wojons/muster/internal/builtin 22.908s`; targeted `-run TestHandleRequest_SchemelessTargetNamesRecovery -v`: all 4 subtests PASS, exit_code=0. E2E: `go run ./cmd/openapi-cli request GET /health` printed `Error: target \"/health\" has no URL scheme: a full http(s) URL is required (e.g. https://host/health), or use a generated command (openapi-cli generate)` and exited 1.\n  \u2713 The new scheme-less branch is reachable from the real CLI entrypoint (the request command the task names), not only from the unit test: cmd/openapi-cli/main.go:150 constructs builtin.NewRootCommandWithAudit; internal/builtin/root.go:121 does root.AddCommand(newRequestCommand(cfg)); internal/builtin/request.go:71-73 RunE delegates to handleRequest. Proven end-to-end by running the actual CLI: `go run ./cmd/openapi-cli request GET /health` returned the new recovery-hint error.\n  \u2713 Back-compat: a present-but-unsupported scheme (ftp://) still reports through validateURLScheme with the old diagnostic, and pre-existing tests asserting it keep passing: validateURLScheme (internal/builtin/request.go:105-110) is unchanged by the diff; the new branch only intercepts Scheme == \"\" (request.go:157). Subtest 'unsupported scheme keeps its own diagnostic' (request_schemeless_hint_test.go:41-48) asserts 'invalid URL scheme' and \"ftp\"; pre-existing TestHandleRequest_InvalidScheme (request_test.go:77-83) and TestValidateURLScheme (request_test.go:12-70) assert the old text and all pass in the same `go test ./internal/builtin/ -count=1` run (exit_code=0).\nThe scheme-less request target now fails with a recovery hint naming the required http(s) URL form and the generate alternative, asserted by a passing unit test (go test ./internal/builtin/ -count=1, exit 0), verified end-to-end through the real CLI entrypoint, with the ftp:// diagnostic back-compat preserved.\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T20:22:25.956881",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T20:22:25.983851+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 5349,
+        "truncated": false,
+        "source": "git show 4a989ae82ffd"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 208737,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "REVIEW-MUSTER-19"
+  }
+}

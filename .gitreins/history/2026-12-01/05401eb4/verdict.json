@@ -1,0 +1,289 @@
+{
+  "task_id": "QA-MUSTER-037",
+  "task_title": "No doubled binary name in any help example",
+  "task_criteria": [
+    "PROOF: at HEAD, go test ./internal/builtin/... -count=1 passes, a test asserts that no help text or docs page contains the doubled token openapi-cli openapi-cli, and grep -r for that doubled token over README.md and docs returns zero matches. FAILIF: any help example line begins with the binary name twice or the guard test is absent."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "4a989ae82ffdea599e2e14887578becc98d6e60d",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "c3509f60a9ed056707d064506a0d04abea89ed809ca43cb02068752d8948e25d",
+  "working_tree_dirty_path_count": 2,
+  "items": [
+    {
+      "criterion": "PROOF: at HEAD, go test ./internal/builtin/... -count=1 passes, a test asserts that no help text or docs page contains the doubled token openapi-cli openapi-cli, and grep -r for that doubled token over README.md and docs returns zero matches. FAILIF: any help example line begins with the binary name twice or the guard test is absent.",
+      "status": "PASS",
+      "detail": "(1) Suite at HEAD: `go test ./internal/builtin/... -count=1` \u2192 exit_code 0, \"ok  github.com/wojons/muster/internal/builtin\t11.150s\". (2) Guard test present at internal/builtin/help_doubled_prefix_test.go: TestBuiltinHelp_NoDoubledBinaryNamePrefix (L62) renders Help() for NewRootCommand and every descendant; TestGeneratedHelp_NoDoubledBinaryNamePrefix (L88) generates from fixture spec, persists through cmdstore, reloads, and sweeps each generated command's help; TestDocsAndReadme_NoDoubledBinaryNamePrefix (L129) walks README.md and docs/ \u2014 all call assertNoDoubledBinaryName (L44-57) which t.Fatalf's on the token \"openapi-cli openapi-cli\" (const L24). Targeted run `-run NoDoubledBinaryName -count=1 -v`: all three `--- PASS`. Non-vacuous proof: injected `Example: openapi-cli openapi-cli request list` into docs/README.md \u2192 `--- FAIL: TestDocsAndReadme_NoDoubledBinaryNamePrefix` naming the offending line; file then restored via git checkout and grep re-verified. (3) `grep -rn 'openapi-cli openapi-cli' README.md docs` \u2192 zero matches (exit 1); the whitespace-flexible variant `grep -rEn 'openapi-cli[[:space:]]+openapi-cli' README.md docs` also zero (exit 1). (4) The corrected help example the row fixed is live: internal/builtin/auth.go:46 `openapi-cli <resource> <op> --auth myapi` (single prefix), anchored by the test's require.Contains at help_doubled_prefix_test.go:78. The only remaining doubled token in-tree is chart/templates/NOTES.txt:4-5 and chart/README.md:17,27 \u2014 helm release-name + chart-path syntax (`helm install openapi-cli openapi-cli/openapi-cli`), legitimate helm convention outside the README.md+docs scope the criterion pins, and not a CLI help example beginning with the binary name twice. [resolution 0.06; README.md]"
+    }
+  ],
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.010s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n3:05PM INF scanned ~32840281 bytes (32.84 MB) in 1.59s\n3:05PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.010s\nok  \tgithub.com/wojons/muster/cmd/daemon\t16.758s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t22.542s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.160s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.007s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t11.133s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.025s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.136s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.101s\nok  \tgithub.com/wojons/muster/internal/builtin\t10.665s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.157s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.006s\nok  \tgithub.com/wojons/muster/internal/version\t0.010s\nok  \tgithub.com/wojons/muster/packaging\t0.111s\nok  \tgithub.com/wojons/muster/pkg/auth\t7.546s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.262s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.392s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.007s\nok  \tgithub.com/wojons/muster/pkg/client\t5.328s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.553s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.448s\nok  \tgithub.com/wojons/muster/pkg/config\t0.059s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.433s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.010s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.004s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.301s\nok  \tgithub.com/wojons/muster/pkg/log\t0.004s\nok  \tgithub.com/wojons/muster/pkg/mcp\t3.984s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.006s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.152s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.004s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.515s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.859s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.302s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.489s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.929s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.015s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.457s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.085s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.114s\nok  \tgithub.com/wojons/muster/pkg/request\t17.698s\nok  \tgithub.com/wojons/muster/pkg/response\t0.004s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.066s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.282s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.004s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.016s\nok  \tgithub.com/wojons/muster/test/docker\t2.594s\nok  \tgithub.com/wojons/muster/test/e2e\t9.739s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.014s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.005s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.027s\nok  \tgithub.com/wojons/muster/test/production\t4.035s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.005s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: at HEAD, go test ./internal/builtin/... -count=1 passes, a test asserts that no help text or docs page contains the doubled token openapi-cli openapi-cli, and grep -r for that doubled token over README.md and docs returns zero matches. FAILIF: any help example line begins with the binary name twice or the guard test is absent.: (1) Suite at HEAD: `go test ./internal/builtin/... -count=1` \u2192 exit_code 0, \"ok  github.com/wojons/muster/internal/builtin\t11.150s\". (2) Guard test present at internal/builtin/help_doubled_prefix_test.go: TestBuiltinHelp_NoDoubledBinaryNamePrefix (L62) renders Help() for NewRootCommand and every descendant; TestGeneratedHelp_NoDoubledBinaryNamePrefix (L88) generates from fixture spec, persists through cmdstore, reloads, and sweeps each generated command's help; TestDocsAndReadme_NoDoubledBinaryNamePrefix (L129) walks README.md and docs/ \u2014 all call assertNoDoubledBinaryName (L44-57) which t.Fatalf's on the token \"openapi-cli openapi-cli\" (const L24). Targeted run `-run NoDoubledBinaryName -count=1 -v`: all three `--- PASS`. Non-vacuous proof: injected `Example: openapi-cli openapi-cli request list` into docs/README.md \u2192 `--- FAIL: TestDocsAndReadme_NoDoubledBinaryNamePrefix` naming the offending line; file then restored via git checkout and grep re-verified. (3) `grep -rn 'openapi-cli openapi-cli' README.md docs` \u2192 zero matches (exit 1); the whitespace-flexible variant `grep -rEn 'openapi-cli[[:space:]]+openapi-cli' README.md docs` also zero (exit 1). (4) The corrected help example the row fixed is live: internal/builtin/auth.go:46 `openapi-cli <resource> <op> --auth myapi` (single prefix), anchored by the test's require.Contains at help_doubled_prefix_test.go:78. The only remaining doubled token in-tree is chart/templates/NOTES.txt:4-5 and chart/README.md:17,27 \u2014 helm release-name + chart-path syntax (`helm install openapi-cli openapi-cli/openapi-cli`), legitimate helm convention outside the README.md+docs scope the criterion pins, and not a CLI help example beginning with the binary name twice. [resolution 0.06; README.md]\nAt HEAD the full internal/builtin suite passes (-count=1, exit 0), the three-part guard test (built-in help tree, generated/persisted command help, README+docs sweep) exists and was mutation-proven non-vacuous, and grep for 'openapi-cli openapi-cli' over README.md and docs returns zero matches.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: at HEAD, go test ./internal/builtin/... -count=1 passes, a test asserts that no help text or docs page contains the doubled token openapi-cli openapi-cli, and grep -r for that doubled token over README.md and docs returns zero matches. FAILIF: any help example line begins with the binary name twice or the guard test is absent.: (1) Suite at HEAD: `go test ./internal/builtin/... -count=1` \u2192 exit_code 0, \"ok  github.com/wojons/muster/internal/builtin\t11.150s\". (2) Guard test present at internal/builtin/help_doubled_prefix_test.go: TestBuiltinHelp_NoDoubledBinaryNamePrefix (L62) renders Help() for NewRootCommand and every descendant; TestGeneratedHelp_NoDoubledBinaryNamePrefix (L88) generates from fixture spec, persists through cmdstore, reloads, and sweeps each generated command's help; TestDocsAndReadme_NoDoubledBinaryNamePrefix (L129) walks README.md and docs/ \u2014 all call assertNoDoubledBinaryName (L44-57) which t.Fatalf's on the token \"openapi-cli openapi-cli\" (const L24). Targeted run `-run NoDoubledBinaryName -count=1 -v`: all three `--- PASS`. Non-vacuous proof: injected `Example: openapi-cli openapi-cli request list` into docs/README.md \u2192 `--- FAIL: TestDocsAndReadme_NoDoubledBinaryNamePrefix` naming the offending line; file then restored via git checkout and grep re-verified. (3) `grep -rn 'openapi-cli openapi-cli' README.md docs` \u2192 zero matches (exit 1); the whitespace-flexible variant `grep -rEn 'openapi-cli[[:space:]]+openapi-cli' README.md docs` also zero (exit 1). (4) The corrected help example the row fixed is live: internal/builtin/auth.go:46 `openapi-cli <resource> <op> --auth myapi` (single prefix), anchored by the test's require.Contains at help_doubled_prefix_test.go:78. The only remaining doubled token in-tree is chart/templates/NOTES.txt:4-5 and chart/README.md:17,27 \u2014 helm release-name + chart-path syntax (`helm install openapi-cli openapi-cli/openapi-cli`), legitimate helm convention outside the README.md+docs scope the criterion pins, and not a CLI help example beginning with the binary name twice. [resolution 0.06; README.md]\nAt HEAD the full internal/builtin suite passes (-count=1, exit 0), the three-part guard test (built-in help tree, generated/persisted command help, README+docs sweep) exists and was mutation-proven non-vacuous, and grep for 'openapi-cli openapi-cli' over README.md and docs returns zero matches.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: at HEAD, go test ./internal/builtin/... -count=1 passes, a test asserts that no help text or docs page contains the doubled token openapi-cli openapi-cli, and grep -r for that doubled token over README.md and docs returns zero matches. FAILIF: any help example line begins with the binary name twice or the guard test is absent.",
+                "status": "PASS",
+                "detail": "(1) Suite at HEAD: `go test ./internal/builtin/... -count=1` \u2192 exit_code 0, \"ok  github.com/wojons/muster/internal/builtin\t11.150s\". (2) Guard test present at internal/builtin/help_doubled_prefix_test.go: TestBuiltinHelp_NoDoubledBinaryNamePrefix (L62) renders Help() for NewRootCommand and every descendant; TestGeneratedHelp_NoDoubledBinaryNamePrefix (L88) generates from fixture spec, persists through cmdstore, reloads, and sweeps each generated command's help; TestDocsAndReadme_NoDoubledBinaryNamePrefix (L129) walks README.md and docs/ \u2014 all call assertNoDoubledBinaryName (L44-57) which t.Fatalf's on the token \"openapi-cli openapi-cli\" (const L24). Targeted run `-run NoDoubledBinaryName -count=1 -v`: all three `--- PASS`. Non-vacuous proof: injected `Example: openapi-cli openapi-cli request list` into docs/README.md \u2192 `--- FAIL: TestDocsAndReadme_NoDoubledBinaryNamePrefix` naming the offending line; file then restored via git checkout and grep re-verified. (3) `grep -rn 'openapi-cli openapi-cli' README.md docs` \u2192 zero matches (exit 1); the whitespace-flexible variant `grep -rEn 'openapi-cli[[:space:]]+openapi-cli' README.md docs` also zero (exit 1). (4) The corrected help example the row fixed is live: internal/builtin/auth.go:46 `openapi-cli <resource> <op> --auth myapi` (single prefix), anchored by the test's require.Contains at help_doubled_prefix_test.go:78. The only remaining doubled token in-tree is chart/templates/NOTES.txt:4-5 and chart/README.md:17,27 \u2014 helm release-name + chart-path syntax (`helm install openapi-cli openapi-cli/openapi-cli`), legitimate helm convention outside the README.md+docs scope the criterion pins, and not a CLI help example beginning with the binary name twice. [resolution 0.06; README.md]",
+                "resolution_probability": 0.06,
+                "cited_path": "README.md"
+              }
+            ],
+            "summary": "At HEAD the full internal/builtin suite passes (-count=1, exit 0), the three-part guard test (built-in help tree, generated/persisted command help, README+docs sweep) exists and was mutation-proven non-vacuous, and grep for 'openapi-cli openapi-cli' over README.md and docs returns zero matches.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 7031
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 7031
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"QA-MUSTER-037\"}",
+          "exit_code": 0,
+          "output_sha": "5f70945b5994661afa0ec926e2e3bf07b82580cfad005cb02049b72265f50ca8"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"openapi-cli openapi-cli\"}",
+          "exit_code": 0,
+          "output_sha": "009de8f20b55159e7a1ae6a5a793e0754f1559d764df69d98772c03f02744904"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"doubled|double.*binary|binary.*double\"}",
+          "exit_code": 0,
+          "output_sha": "cf7599e7f08d94cc614e1155fdfc012a1cac4caa5567a203ea94dfd1f0c3d5b6"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/builtin/help_doubled_prefix_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "49d1899b0419e77db482fe28af6f8943ddb22841c87154ed030bd5fb13dfd091"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/builtin/... -count=1 2>&1 | tail -30",
+          "exit_code": 0,
+          "output_sha": "05b833bcbce765b20cf91285ac74ff62dc77acd5581cc8ef3722c9fea69b89cd"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn 'openapi-cli openapi-cli' README.md docs; echo \"grep exit code: $?\"",
+          "exit_code": 0,
+          "output_sha": "295cf96b9bf6d0267e21928fd0dad3c6337c5ac0ed08ab90c6fb3daf023fa7df"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/builtin/ -run 'NoDoubledBinaryName' -count=1 -v 2>&1 | tail -15",
+          "exit_code": 0,
+          "output_sha": "061b0f4c6d43e9cc78ff3124833f452d9225c288abfa044c89deddedf57f3ccc"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"openapi-cli <resource> <op> --auth myapi\"}",
+          "exit_code": 0,
+          "output_sha": "a7f3f2f4411f4f82d3c2601351af83b32748c63410552d82fe9fdf4f710d4bb6"
+        },
+        {
+          "tool": "run_command",
+          "command": "git status --porcelain | head -5; echo \"---inject---\"; echo \"Example: openapi-cli openapi-cli request list\" >> docs/README.md 2>/dev/null || echo \"no docs/README.md\"; ls docs | head -5",
+          "exit_code": 0,
+          "output_sha": "134063683a5bfdfccf8919794b7ef75591a97c6cc00073b90f2f0f03c55034ab"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n 'openapi-cli openapi-cli' docs/README.md 2>/dev/null || echo \"not present in docs/README.md (file may not exist)\"; ls docs/README.md 2>/dev/null || echo \"docs/README.md does not exist\"",
+          "exit_code": 0,
+          "output_sha": "30b883c4a72b406dc8bb0811d524b03691e7c8245b2a470caae4ebdc64f259e4"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/builtin/ -run 'TestDocsAndReadme_NoDoubledBinaryNamePrefix' -count=1 2>&1 | tail -8; echo \"exit=$?\"",
+          "exit_code": 0,
+          "output_sha": "eb9e8bec480dac716d1bcc8aaa71482bf727ff89facd2da626df38ddb0617ce6"
+        },
+        {
+          "tool": "run_command",
+          "command": "git checkout -- docs/README.md 2>/dev/null; git status --porcelain | grep -v '.coding-hermes' ; echo \"---verify clean---\"; grep -rn 'openapi-cli openapi-cli' README.md docs; echo \"grep exit: $?\"",
+          "exit_code": 0,
+          "output_sha": "1697a1bbbd839bc4f303a01258569ee452aa72bbf13631ab4639315b1948b95f"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/builtin/... -count=1 2>&1 | tail -3; echo \"---\"; grep -rn 'openapi-cli openapi-cli' README.md docs chart; echo \"grep exit: $?\"",
+          "exit_code": 0,
+          "output_sha": "c8f5c01ad6d229c8708c2629a16a17904e39861ce3230f8fac424e16aa9f2aa6"
+        },
+        {
+          "tool": "run_command",
+          "command": "echo \"=== flexible-whitespace doubled token in README.md and docs ===\"; grep -rEn 'openapi-cli[[:space:]]+openapi-cli' README.md docs; echo \"exit: $?\"; echo \"=== doubled token at line start in Go help Example fields ===\"; grep -rEn 'Example:.*openapi-cli[[:space:]]+openapi-cli|^.*openapi-cli openapi-cli' --include='*.go' internal/ pkg/ cmd/; echo \"exit: $?\"",
+          "exit_code": 0,
+          "output_sha": "c1249332a98d4e72e974ff44f62accc4fd671ec581c9857db76759916f011cc3"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 70, \"path\": \"internal/builtin/auth.go\"}",
+          "exit_code": 0,
+          "output_sha": "99c60022259f5eb64da046b19d0b3853a864849ae38a5b5f2baa5cacb0245f45"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: (1) `go test ./internal/builtin/... -count=1` at HEAD \\u2192 exit 0, \\\"ok github.com/wojons/muster/internal/builtin 11.150s\\\". (2) Guard test exists: internal/builtin/help_doubled_prefix_test.go \\u2014 three tests (TestBuiltinHelp_NoDoubledBinaryNamePrefix L62 sweeps entire NewRootCommand tree; TestGeneratedHelp_NoDoubledBinaryNamePrefix L88 sweeps persisted/generated command help; TestDocsAndReadme_NoDoubledBinaryNamePrefix L129 walks README.md + docs/), all assert strings.Contains(line, \\\"openapi-cli openapi-cli\\\") via assertNoDoubledBinaryName (L44-57, t.Fatalf on token). Mutation check: injected \\\"openapi-cli openapi-cli request list\\\" into docs/README.md \\u2192 test FAILED naming the offending line; repo restored, grep re-verified exit 1. (3) `grep -rn 'openapi-cli openapi-cli' README.md docs` \\u2192 zero matches (exit 1); flexible-whitespace variant grep -rEn 'openapi-cli[[:space:]]+openapi-cli' README.md docs also exit 1. (4) Fixed help example confirmed at internal/builtin/auth.go:46 \\\"openapi-cli <resource> <op> --auth myapi\\\" (single prefix), anchored by test assertion L78.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "f669ef1b37822234d97553a075d6b644d47867f481c08728ae699f88db2a7ca4"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"No derived criteria. The single given criterion bundles the three verifiable properties (suite passes at HEAD; guard test asserting no doubled token exists; grep of README.md+docs returns zero matches), and all three were directly verified with command output including a mutation check proving the guard is non-vacuous. No additional correctness property (reachability, failure path, idempotency, seam) is needed for a docs/help-text guard task beyond those.\", \"key\": \"derived_none\"}",
+          "exit_code": 0,
+          "output_sha": "9e699d06d147054fa7d0a64b2fa8ff74e19ad6e042fb0edb5cb56bc3c98a6194"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 7031
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [
+      {
+        "severity": "low",
+        "file": ".coding-hermes/board/tasks.jsonl",
+        "line": 397,
+        "detection": "row's worktree/branch identifiers do not derive from the row id, while every sibling row updated in this diff (REVIEW-MUSTER-19/24, DOC-19, QA-MUSTER-034/037, DF-068, PROTO-024) uses the muster-<ROW-ID>/wt/<ROW-ID> convention and the row's own prior value was wt/DF-061",
+        "detail": "DF-061's worktree/branch was changed to '/home/kara/worktrees/muster-df061-e2'/'wt/df061-e2' (lowercase, non-id stem), the sole deviation from the naming pattern all seven other rows in this same bulk update follow; additionally this row's foreman_note states 'DO NOT REDISPATCH IMPLEMENTATION' yet the row now carries a fresh dispatch-style worktree/branch assignment like the implementation-bound rows.",
+        "category": "unknown",
+        "fingerprint": "49e5dba7ac6b68cf02c039607335775c46e30c2e5032968d0367a81c77e01c4d",
+        "state": "ACTIVE",
+        "echo": "[low][unknown] .coding-hermes/board/tasks.jsonl:397 \u2014 row's worktree/branch identifiers do not derive from the row id, while every sibling row updated in this diff (REVIEW-MUSTER-19/24, DOC-19, QA-MUSTER-034/037, DF-068, PROTO-024) uses the muster-<ROW-ID>/wt/<ROW-ID> convention and the row's own prior value was wt/DF-061\nDF-061's worktree/branch was changed to '/home/kara/worktrees/muster-df061-e2'/'wt/df061-e2' (lowercase, non-id stem), the sole deviation from the naming pattern all seven other rows in this same bulk update follow; additionally this row's foreman_note states 'DO NOT REDISPATCH IMPLEMENTATION' yet the row now carries a fresh dispatch-style worktree/branch assignment like the implementation-bound rows."
+      }
+    ],
+    "summary": "The diff is bulk dispatch bookkeeping (updated_at + worktree/branch) on eight pending board rows; the only evidenced defect is DF-061's non-conforming lowercase 'df061-e2' worktree/branch naming on a row whose own note forbids implementation redispatch.",
+    "review_state": {
+      "emitted": [
+        {
+          "severity": "low",
+          "file": ".coding-hermes/board/tasks.jsonl",
+          "line": 397,
+          "detection": "row's worktree/branch identifiers do not derive from the row id, while every sibling row updated in this diff (REVIEW-MUSTER-19/24, DOC-19, QA-MUSTER-034/037, DF-068, PROTO-024) uses the muster-<ROW-ID>/wt/<ROW-ID> convention and the row's own prior value was wt/DF-061",
+          "detail": "DF-061's worktree/branch was changed to '/home/kara/worktrees/muster-df061-e2'/'wt/df061-e2' (lowercase, non-id stem), the sole deviation from the naming pattern all seven other rows in this same bulk update follow; additionally this row's foreman_note states 'DO NOT REDISPATCH IMPLEMENTATION' yet the row now carries a fresh dispatch-style worktree/branch assignment like the implementation-bound rows.",
+          "category": "unknown",
+          "fingerprint": "49e5dba7ac6b68cf02c039607335775c46e30c2e5032968d0367a81c77e01c4d",
+          "state": "ACTIVE",
+          "echo": "[low][unknown] .coding-hermes/board/tasks.jsonl:397 \u2014 row's worktree/branch identifiers do not derive from the row id, while every sibling row updated in this diff (REVIEW-MUSTER-19/24, DOC-19, QA-MUSTER-034/037, DF-068, PROTO-024) uses the muster-<ROW-ID>/wt/<ROW-ID> convention and the row's own prior value was wt/DF-061\nDF-061's worktree/branch was changed to '/home/kara/worktrees/muster-df061-e2'/'wt/df061-e2' (lowercase, non-id stem), the sole deviation from the naming pattern all seven other rows in this same bulk update follow; additionally this row's foreman_note states 'DO NOT REDISPATCH IMPLEMENTATION' yet the row now carries a fresh dispatch-style worktree/branch assignment like the implementation-bound rows."
+        }
+      ],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.010s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.010s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: at HEAD, go test ./internal/builtin/... -count=1 passes, a test asserts that no help text or docs page contains the doubled token openapi-cli openapi-cli, and grep -r for that doubled token over README.md and docs returns zero matches. FAILIF: any help example line begins with the binary name twice or the guard test is absent.: (1) Suite at HEAD: `go test ./internal/builtin/... -count=1` \u2192 exit_code 0, \"ok  github.com/wojons/muster/internal/builtin\t11.150s\". (2) Guard test present at internal/builtin/help_doubled_prefix_test.go: TestBuiltinHelp_NoDoubledBinaryNamePrefix (L62) renders Help() for NewRootCommand and every descendant; TestGeneratedHelp_NoDoubledBinaryNamePrefix (L88) generates from fixture spec, persists through cmdstore, reloads, and sweeps each generated command's help; TestDocsAndReadme_NoDoubledBinaryNamePrefix (L129) walks README.md and docs/ \u2014 all call assertNoDoubledBinaryName (L44-57) which t.Fatalf's on the token \"openapi-cli openapi-cli\" (const L24). Targeted run `-run NoDoubledBinaryName -count=1 -v`: all three `--- PASS`. Non-vacuous proof: injected `Example: openapi-cli openapi-cli request list` into docs/README.md \u2192 `--- FAIL: TestDocsAndReadme_NoDoubledBinaryNamePrefix` naming the offending line; file then restored via git checkout and grep re-verified. (3) `grep -rn 'openapi-cli openapi-cli' README.md docs` \u2192 zero matches (exit 1); the whitespace-flexible variant `grep -rEn 'openapi-cli[[:space:]]+openapi-cli' README.md docs` also zero (exit 1). (4) The corrected help example the row fixed is live: internal/builtin/auth.go:46 `openapi-cli <resource> <op> --auth myapi` (single prefix), anchored by the test's require.Contains at help_doubled_prefix_test.go:78. The only remaining doubled token in-tree is chart/templates/NOTES.txt:4-5 and chart/README.md:17,27 \u2014 helm release-name + chart-path syntax (`helm install openapi-cli openapi-cli/openapi-cli`), legitimate helm convention outside the README.md+docs scope the criterion pins, and not a CLI help example beginning with the binary name twice. [resolution 0.06; README.md]\nAt HEAD the full internal/builtin suite passes (-count=1, exit 0), the three-part guard test (built-in help tree, generated/persisted command help, README+docs sweep) exists and was mutation-proven non-vacuous, and grep for 'openapi-cli openapi-cli' over README.md and docs returns zero matches.\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T20:08:00.897336",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T20:08:00.951401+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 5349,
+        "truncated": false,
+        "source": "git show 4a989ae82ffd"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 208737,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "QA-MUSTER-037"
+  }
+}

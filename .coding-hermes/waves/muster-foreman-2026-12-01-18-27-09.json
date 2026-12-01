@@ -1,0 +1,35 @@
+{
+  "tick_id": "muster-foreman-2026-12-01-18-27-09",
+  "project": "muster",
+  "created_at": "2026-12-01T13:58:00-05:00",
+  "base": "origin/main",
+  "base_sha": "844ef91a78705d12af2a3784e9c13882a40232af",
+  "wave_budget": 12,
+  "wave_size": 8,
+  "intended_worker_seat": {"model": "glm-5.3-flash", "provider": "opencode-go"},
+  "actual_dispatch": {
+    "method": "delegate_task",
+    "reason": "gateway session.create admission refusal: hermes -z probe x2 returned 'Gateway connection failed; no local fallback' and hermes chat probe returned 'Gateway did not answer session.create' (3 consecutive transport failures = documented threshold). Gateway restart is owner-gated and was NOT performed.",
+    "seat": "delegation children inherit the parent session model (mimo-v2.6-flash, provider custom); no model pin is available on the delegate_task surface",
+    "brief_location": "inline in each delegate_task context field"
+  },
+  "rows": [
+    {"id": "PROTO-024", "priority": "P2", "worktree": "/home/kara/worktrees/muster-PROTO-024", "branch": "wt/PROTO-024", "base_sha": "844ef91a", "dispatch": "delegate_task", "gitreins": "PROTO-024 in_progress", "status": "dispatched"},
+    {"id": "REVIEW-MUSTER-24", "priority": "P3", "worktree": "/home/kara/worktrees/muster-REVIEW-MUSTER-24", "branch": "wt/REVIEW-MUSTER-24", "base_sha": "844ef91a", "dispatch": "delegate_task", "gitreins": "REVIEW-MUSTER-24 in_progress", "status": "dispatched"},
+    {"id": "DF-061", "priority": "P3", "worktree": "/home/kara/worktrees/muster-df061-e2", "branch": "wt/df061-e2", "base_sha": "844ef91a", "dispatch": "delegate_task", "gitreins": "DF-061 in_progress", "status": "dispatched", "note": "board row's recorded worktree /home/kara/worktrees/muster-DF-061 no longer exists (reaped); stale branch wt/DF-061 left in place as evidence, fresh branch wt/df061-e2 cut from origin/main"},
+    {"id": "QA-MUSTER-034", "priority": "P3", "worktree": "/home/kara/worktrees/muster-QA-MUSTER-034", "branch": "wt/QA-MUSTER-034", "base_sha": "844ef91a", "dispatch": "delegate_task", "gitreins": "QA-MUSTER-034 in_progress", "status": "dispatched"},
+    {"id": "QA-MUSTER-037", "priority": "P4", "worktree": "/home/kara/worktrees/muster-QA-MUSTER-037", "branch": "wt/QA-MUSTER-037", "base_sha": "844ef91a", "dispatch": "delegate_task", "gitreins": "QA-MUSTER-037 in_progress", "status": "dispatched"},
+    {"id": "DOC-19", "priority": "P4", "worktree": "/home/kara/worktrees/muster-DOC-19", "branch": "wt/DOC-19", "base_sha": "844ef91a", "dispatch": "delegate_task", "gitreins": "DOC-19 in_progress", "status": "dispatched"},
+    {"id": "DF-068", "priority": "P4", "worktree": "/home/kara/worktrees/muster-DF-068", "branch": "wt/DF-068", "base_sha": "844ef91a", "dispatch": "delegate_task", "gitreins": "DF-068 in_progress", "status": "dispatched"},
+    {"id": "REVIEW-MUSTER-19", "priority": "P4", "worktree": "/home/kara/worktrees/muster-REVIEW-MUSTER-19", "branch": "wt/REVIEW-MUSTER-19", "base_sha": "844ef91a", "dispatch": "delegate_task", "gitreins": "REVIEW-MUSTER-19 in_progress", "status": "dispatched"},
+    {"id": "DOC-27", "priority": "P4", "worktree": "canonical /home/kara/wojons/muster", "branch": "main", "base_sha": "844ef91a", "dispatch": "foreman-direct", "gitreins": "DOC-27 in_progress", "status": "pending-self-work"},
+    {"id": "README-053-R2", "priority": "P4", "worktree": "canonical /home/kara/wojons/muster", "branch": "main", "base_sha": "844ef91a", "dispatch": "foreman-direct", "gitreins": "README-053-R2 in_progress", "status": "pending-self-work"}
+  ],
+  "excluded_p2_rows": {
+    "harness_class_not_for_source_workers": ["QA-MUSTER-025", "QA-MUSTER-025-R2-R2", "QA-MUSTER-033", "QA-MUSTER-047", "QA-MUSTER-048", "QA-MUSTER-049", "QA-MUSTER-051", "QA-MUSTER-056", "QA-MUSTER-059", "QA-MUSTER-060"],
+    "owner_gated": ["RELEASE-021", "RELEASE-027", "RELEASE-028", "DF-063"],
+    "reason": "harness rows fix ~/.hermes/scripts/bunker-qa.sh (outside this repo, single shared file, row text forbids muster-worker dispatch); owner-gated rows need publication/settings/host decisions"
+  },
+  "still_stranded": [],
+  "finished_at": null
+}

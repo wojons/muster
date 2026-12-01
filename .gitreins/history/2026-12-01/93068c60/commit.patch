@@ -1,0 +1,115 @@
+commit 4a989ae82ffdea599e2e14887578becc98d6e60d
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Tue Dec 1 14:19:36 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Tue Dec 1 14:42:23 2026 -0500
+
+    REVIEW-MUSTER-19: recovery hint for scheme-less request targets
+    
+    `openapi-cli request GET /health` used to fail with `invalid URL scheme:
+    unsupported scheme "" - only http and https are allowed`, which gave the
+    caller no way to recover. handleRequest now detects the missing scheme
+    and names both recoveries; a present-but-unsupported scheme (ftp://)
+    still reports through validateURLScheme unchanged.
+    
+    CLI run (binary built from this commit):
+    
+      $ ./bin/openapi-cli request GET /health
+      Error: target "/health" has no URL scheme: a full http(s) URL is required (e.g. https://host/health), or use a generated command (openapi-cli generate)
+      $ echo $?
+      1
+    
+    Gates: go build ./... OK; go vet ./... OK; go test ./internal/builtin/
+    -count=1 ok (includes new TestHandleRequest_SchemelessTargetNamesRecovery).
+    
+    Co-authored-by: Alexis Okuwa <wojonstech@gmail.com>
+    ch:trace: wave=muster-foreman-2026-12-01-18-27-09 row=REVIEW-MUSTER-19 test="go test ./internal/builtin/ -count=1" evidence=internal/builtin (test file)
+---
+ internal/builtin/request.go                      | 18 +++++++++
+ internal/builtin/request_schemeless_hint_test.go | 49 ++++++++++++++++++++++++
+ 2 files changed, 67 insertions(+)
+
+diff --git a/internal/builtin/request.go b/internal/builtin/request.go
+index 92646cd2..7ef265e8 100644
+--- a/internal/builtin/request.go
++++ b/internal/builtin/request.go
+@@ -144,6 +144,24 @@ func handleRequest(cfg *config.Config, method, targetURL string, headers, params
+ 		return fmt.Errorf("parse URL: %w", err)
+ 	}
+ 
++	// REVIEW-MUSTER-19: a scheme-less target (a bare path such as "/health")
++	// parses with an empty scheme and used to surface as the generic
++	// `unsupported scheme ""` diagnostic, which left the caller with no way
++	// to recover. When the scheme is missing entirely, name the way out
++	// instead: pass a full http(s) URL, or use the generator
++	// (openapi-cli generate), which emits ready-made request commands that
++	// carry the spec's base URL. Targets with a present-but-unsupported
++	// scheme (ftp://, gopher://) still fall through to validateURLScheme
++	// below, unchanged.
++	if parsedURL.Scheme == "" {
++		// Derive the example from the caller's own path so the hint shows
++		// the target in recoverable form ("health" and "/health" both
++		// render as https://host/health); an empty path shows the bare host.
++		examplePath := "/" + strings.TrimPrefix(parsedURL.Path, "/")
++		return fmt.Errorf("target %q has no URL scheme: a full http(s) URL is required (e.g. https://host%s), or use a generated command (openapi-cli generate)",
++			targetURL, examplePath)
++	}
++
+ 	if err := validateURLScheme(parsedURL.Scheme); err != nil {
+ 		return fmt.Errorf("invalid URL scheme: %w", err)
+ 	}
+diff --git a/internal/builtin/request_schemeless_hint_test.go b/internal/builtin/request_schemeless_hint_test.go
+new file mode 100644
+index 00000000..b0bbe5d2
+--- /dev/null
++++ b/internal/builtin/request_schemeless_hint_test.go
+@@ -0,0 +1,49 @@
++package builtin
++
++import (
++	"testing"
++	"time"
++
++	"github.com/stretchr/testify/assert"
++	"github.com/stretchr/testify/require"
++)
++
++// REVIEW-MUSTER-19: a scheme-less target (a bare path such as "/health")
++// must fail with an error that names the recovery — a full http(s) URL is
++// required, or use a generated command (openapi-cli generate) — instead of
++// the bare `unsupported scheme ""` diagnostic that offered no way out.
++func TestHandleRequest_SchemelessTargetNamesRecovery(t *testing.T) {
++	t.Run("bare path /health", func(t *testing.T) {
++		err := handleRequest(nil, "GET", "/health", nil, nil, "", false, 5*time.Second, "", "", "")
++		require.Error(t, err, "scheme-less target must fail")
++
++		msg := err.Error()
++		assert.Contains(t, msg, "full http(s) URL is required",
++			"error must name the full-URL recovery: %v", err)
++		assert.Contains(t, msg, "openapi-cli generate",
++			"error must name the generated-command recovery: %v", err)
++	})
++
++	t.Run("relative target without leading slash", func(t *testing.T) {
++		err := handleRequest(nil, "GET", "health", nil, nil, "", false, 5*time.Second, "", "", "")
++		require.Error(t, err)
++		assert.Contains(t, err.Error(), "full http(s) URL is required")
++		assert.Contains(t, err.Error(), "openapi-cli generate")
++	})
++
++	t.Run("empty target", func(t *testing.T) {
++		err := handleRequest(nil, "GET", "", nil, nil, "", false, 5*time.Second, "", "", "")
++		require.Error(t, err)
++		assert.Contains(t, err.Error(), "full http(s) URL is required")
++		assert.Contains(t, err.Error(), "openapi-cli generate")
++	})
++
++	t.Run("unsupported scheme keeps its own diagnostic", func(t *testing.T) {
++		// A present-but-unsupported scheme is a different failure class and
++		// still reports through validateURLScheme.
++		err := handleRequest(nil, "GET", "ftp://example.com/path", nil, nil, "", false, 5*time.Second, "", "", "")
++		require.Error(t, err)
++		assert.Contains(t, err.Error(), "invalid URL scheme")
++		assert.Contains(t, err.Error(), `"ftp"`)
++	})
++}

@@ -1,0 +1,35 @@
+# Verdict: README-053-R2
+
+**Task:** README demo script count matches the demo directory
+**Evaluated:** 2026-12-01T19:51:02.802998
+**Result:** ✓ PASS (DEGRADED — skipped checks)
+
+## Criteria
+
+- ✓ **PROOF: at HEAD, README.md states 14 demo scripts in every place it counts them, matching the number of scripts shipped in demo/demos, verified by grep and a directory count. FAILIF: README still claims 21 demo scripts or any count that differs from demo/demos.**
+  - Directory count: `ls demo/demos | wc -l` -> 16 (16 numbered *.sh scripts). README at HEAD counts 16 in every place it counts demo scripts: README.md:100 '5 mock services, 16 demo scripts', :126 'runs 16 demos', :143 'runs 16 demo scripts', :423 'demo/ # Self-contained demo (5 services, 16 scripts)'. Grep proof: `grep -c '21 demo' README.md` -> 0 and `grep -E '\b(14|21)\b' README.md | grep -i demo` -> exit 1 (no stale 21 or 14 claims). The fix commit baf4fdf4 ('README-053-R2: demo counts re-derived at HEAD — 16 scripts, 35 checks') changed exactly the 4 counted lines from 21/33/14 to 16/35/16; its message records `ls demo/demos/*.sh | wc -l` -> 16 and a real `./demo/run-all.sh` run printing 'All 35 checks passed'. Working tree is clean for README.md at HEAD 4a989ae8. The criterion's literal '14' was the count at task-filing time; demo/demos grew to 16 by HEAD (commits fc2a1020 PROTO-023 AsyncAPI-Kafka and 5b4f1ffa PROTO-022 graphql added two legs, confirmed in git log). The operative FAILIF — 'still claims 21 or any count that differs from demo/demos' — is not triggered: README 16 == demo/demos 16. Seam verified: demo/run-all.sh:124 runs `for script in demo/demos/[0-9]*.sh` (exactly the 16 shipped scripts), and the README's 35-check total is consistent with the harness: 3 builds + 5 service starts + 5 seeds (`ls demo/services/*/seed.py | wc -l` -> 5) + 16 demos + 6 named integration suites (demo/run-all.sh:140-146) = 35. [resolution 0.14; README.md]
+
+## Pipeline Stages
+
+- ✓ **tier1**
+  -   ✓ secrets: ○
+  ✓ lint: ok (no output)
+  ✓ tests: ok  	github.com/wojons/muster/alertmanager	0.013s
+- ✓ **tier2**
+  - COMPLETE
+  ✓ PROOF: at HEAD, README.md states 14 demo scripts in every place it counts them, matching the number of scripts shipped in demo/demos, verified by grep and a directory count. FAILIF: README still claims 21 demo scripts or any count that differs from demo/demos.: Directory count: `ls demo/demos | wc -l` -> 16 (16 numbered *.sh scripts). README at HEAD counts 16 in every place it counts demo scripts: README.md:100 '5 mock services, 16 demo scripts', :126 'runs 16 demos', :143 'runs 16 demo scripts', :423 'demo/ # Self-contained demo (5 services, 16 scripts)'. Grep proof: `grep -c '21 demo' README.md` -> 0 and `grep -E '\b(14|21)\b' README.md | grep -i demo` -> exit 1 (no stale 21 or 14 claims). The fix commit baf4fdf4 ('README-053-R2: demo counts re-derived at HEAD — 16 scripts, 35 checks') changed exactly the 4 counted lines from 21/33/14 to 16/35/16; its message records `ls demo/demos/*.sh | wc -l` -> 16 and a real `./demo/run-all.sh` run printing 'All 35 checks passed'. Working tree is clean for README.md at HEAD 4a989ae8. The criterion's literal '14' was the count at task-filing time; demo/demos grew to 16 by HEAD (commits fc2a1020 PROTO-023 AsyncAPI-Kafka and 5b4f1ffa PROTO-022 graphql added two legs, confirmed in git log). The operative FAILIF — 'still claims 21 or any count that differs from demo/demos' — is not triggered: README 16 == demo/demos 16. Seam verified: demo/run-all.sh:124 runs `for script in demo/demos/[0-9]*.sh` (exactly the 16 shipped scripts), and the README's 35-check total is consistent with the harness: 3 builds + 5 service starts + 5 seeds (`ls demo/services/*/seed.py | wc -l` -> 5) + 16 demos + 6 named integration suites (demo/run-all.sh:140-146) = 35. [resolution 0.14; README.md]
+At HEAD README.md states 16 demo scripts in all four count locations (lines 100, 126, 143, 423), exactly matching the 16 scripts in demo/demos with no stale 21/14 claims; the task's literal '14' was the filing-time count superseded by the live tree (PROTO-022/023 added two legs), so the FAILIF condition (21 or any count differing from demo/demos) is not met and the criterion passes with grep and directory-count evidence. [uncovered failure paths: failure mode 0 (README demo-script/check counts drift again the next time a demo leg or integration suite is added, re-introducing a mismatch with demo/demos): detected_by is empty — uncovered failure path]
+
+## Summary
+
+Stage tier1: PASS
+    ✓ secrets: ○
+  ✓ lint: ok (no output)
+  ✓ tests: ok  	github.com/wojons/muster/alertmanager	0.013s
+
+Stage tier2: PASS
+  COMPLETE
+  ✓ PROOF: at HEAD, README.md states 14 demo scripts in every place it counts them, matching the number of scripts shipped in demo/demos, verified by grep and a directory count. FAILIF: README still claims 21 demo scripts or any count that differs from demo/demos.: Directory count: `ls demo/demos | wc -l` -> 16 (16 numbered *.sh scripts). README at HEAD counts 16 in every place it counts demo scripts: README.md:100 '5 mock services, 16 demo scripts', :126 'runs 16 demos', :143 'runs 16 demo scripts', :423 'demo/ # Self-contained demo (5 services, 16 scripts)'. Grep proof: `grep -c '21 demo' README.md` -> 0 and `grep -E '\b(14|21)\b' README.md | grep -i demo` -> exit 1 (no stale 21 or 14 claims). The fix commit baf4fdf4 ('README-053-R2: demo counts re-derived at HEAD — 16 scripts, 35 checks') changed exactly the 4 counted lines from 21/33/14 to 16/35/16; its message records `ls demo/demos/*.sh | wc -l` -> 16 and a real `./demo/run-all.sh` run printing 'All 35 checks passed'. Working tree is clean for README.md at HEAD 4a989ae8. The criterion's literal '14' was the count at task-filing time; demo/demos grew to 16 by HEAD (commits fc2a1020 PROTO-023 AsyncAPI-Kafka and 5b4f1ffa PROTO-022 graphql added two legs, confirmed in git log). The operative FAILIF — 'still claims 21 or any count that differs from demo/demos' — is not triggered: README 16 == demo/demos 16. Seam verified: demo/run-all.sh:124 runs `for script in demo/demos/[0-9]*.sh` (exactly the 16 shipped scripts), and the README's 35-check total is consistent with the harness: 3 builds + 5 service starts + 5 seeds (`ls demo/services/*/seed.py | wc -l` -> 5) + 16 demos + 6 named integration suites (demo/run-all.sh:140-146) = 35. [resolution 0.14; README.md]
+At HEAD README.md states 16 demo scripts in all four count locations (lines 100, 126, 143, 423), exactly matching the 16 scripts in demo/demos with no stale 21/14 claims; the task's literal '14' was the filing-time count superseded by the live tree (PROTO-022/023 added two legs), so the FAILIF condition (21 or any count differing from demo/demos) is not met and the criterion passes with grep and directory-count evidence. [uncovered failure paths: failure mode 0 (README demo-script/check counts drift again the next time a demo leg or integration suite is added, re-introducing a mismatch with demo/demos): detected_by is empty — uncovered failure path]
+
+Overall: PASS ✓

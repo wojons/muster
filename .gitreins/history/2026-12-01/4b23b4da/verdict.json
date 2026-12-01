@@ -1,0 +1,323 @@
+{
+  "task_id": "DF-068",
+  "task_title": "Commands and quickstart describe generate list and completion",
+  "task_criteria": [
+    "PROOF: at HEAD, docs/guides/commands.md and the quickstart describe that generate --list enumerates persisted commands by method and path and that shell completion includes persisted command names, matching the behavior of openapi-cli generate --list and openapi-cli completion bash at HEAD. FAILIF: the docs still describe --list as a one-line store summary or never mention completion support."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "4a989ae82ffdea599e2e14887578becc98d6e60d",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "c3509f60a9ed056707d064506a0d04abea89ed809ca43cb02068752d8948e25d",
+  "working_tree_dirty_path_count": 2,
+  "items": [
+    {
+      "criterion": "PROOF: at HEAD, docs/guides/commands.md and the quickstart describe that generate --list enumerates persisted commands by method and path and that shell completion includes persisted command names, matching the behavior of openapi-cli generate --list and openapi-cli completion bash at HEAD. FAILIF: the docs still describe --list as a one-line store summary or never mention completion support.",
+      "status": "PASS",
+      "detail": "Docs at HEAD describe the enumeration, not a one-line summary: docs/guides/commands.md:59-60 (--list 'Enumerate the persisted command store ... every persisted command, grouped by HTTP method, one `path \u2192 command name` line per operation') plus a full output sample at :71-98 (metadata block, 'Commands (4):', GET/POST/DELETE groups, 'path \u2192 name' lines, empty-store note 'No persisted commands found.' at :95-97); docs/guides/quickstart.md:66-71 ('Managing the store' ... 'followed by every persisted command, grouped by HTTP method, one `path \u2192 command name` line per operation' with a matching sample). Both docs describe completion of persisted names: commands.md:817-838 ('Generated commands complete too ... bash bakes a `commands+=(...)` entry and a dedicated completion function ... zsh/fish/powershell resolve names at runtime through `__complete`'), quickstart.md:73-79 ('**Shell completion**: generated command names complete ... `openapi-cli completion bash` ... `list-pets`, `create-pet`, ...'). Behavior match verified against a freshly built HEAD binary (go build -o /tmp/openapi-cli-verify ./cmd/openapi-cli, exit 0): generate --list on an empty store prints 'Profile: (none \u2014 legacy profile-less store)' / 'Store path' / 'No persisted commands found.' (exit 0); after generating a 4-operation petstore spec it prints Spec path/Spec hash/Generated at/'Command count: 4'/'Commands (4):' with 'GET: /pets \u2192 list-pets, /pets/{petId} \u2192 get-pet-by-id; POST: /pets \u2192 create-pet; DELETE: /pets/{petId} \u2192 delete-pet-by-id' \u2014 identical structure to both doc samples (impl: internal/builtin/generate.go:888-978, listPersistedStore + renderCommandListing, '    %-40s \u2192 %s' per op). completion bash exit=0 with commands+=(\"create-pet\") (line 2668), commands+=(\"list-pets\") (line 2679) and _openapi-cli_create-pet() (line 995); __complete \"\" lists create-pet, delete-pet-by-id, get-pet-by-id, list-pets (persisted commands not hidden on completion surfaces: internal/builtin/root.go:70-79,194-196,279-284). FAILIF conditions ruled out: grep for the old one-line-summary wording finds only the new enumeration sentences (commands.md:60, quickstart.md:68), and completion support is mentioned in both docs. Tests: `go test -short -count=1 ./internal/builtin/ -run 'DF061|GenerateList|Completion'` exit_code=0, output 'ok github.com/wojons/muster/internal/builtin'; discoverable_df061_test.go:65-100 asserts the listing enumerates every persisted name+path grouped by method and :124-140 asserts completion surfaces include persisted names. DF-068 commit eb2823ac is an ancestor of HEAD (git merge-base --is-ancestor ok)."
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.023s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n3:16PM INF scanned ~32840281 bytes (32.84 MB) in 1.63s\n3:16PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.023s\nok  \tgithub.com/wojons/muster/cmd/daemon\t18.311s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t26.542s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.266s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.016s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t12.827s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.034s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.235s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.186s\nok  \tgithub.com/wojons/muster/internal/builtin\t12.557s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.219s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.010s\nok  \tgithub.com/wojons/muster/internal/version\t0.012s\nok  \tgithub.com/wojons/muster/packaging\t0.154s\nok  \tgithub.com/wojons/muster/pkg/auth\t9.916s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.259s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.399s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.007s\nok  \tgithub.com/wojons/muster/pkg/client\t5.572s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.666s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.455s\nok  \tgithub.com/wojons/muster/pkg/config\t0.108s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.564s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.028s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.004s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.512s\nok  \tgithub.com/wojons/muster/pkg/log\t0.008s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.074s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.007s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.366s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.004s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.540s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.555s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.613s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.677s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t1.005s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.099s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.459s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.108s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.126s\nok  \tgithub.com/wojons/muster/pkg/request\t17.778s\nok  \tgithub.com/wojons/muster/pkg/response\t0.006s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.071s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.401s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.019s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.016s\nok  \tgithub.com/wojons/muster/test/docker\t2.555s\nok  \tgithub.com/wojons/muster/test/e2e\t8.471s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.025s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.016s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.047s\nok  \tgithub.com/wojons/muster/test/production\t5.020s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.007s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: at HEAD, docs/guides/commands.md and the quickstart describe that generate --list enumerates persisted commands by method and path and that shell completion includes persisted command names, matching the behavior of openapi-cli generate --list and openapi-cli completion bash at HEAD. FAILIF: the docs still describe --list as a one-line store summary or never mention completion support.: Docs at HEAD describe the enumeration, not a one-line summary: docs/guides/commands.md:59-60 (--list 'Enumerate the persisted command store ... every persisted command, grouped by HTTP method, one `path \u2192 command name` line per operation') plus a full output sample at :71-98 (metadata block, 'Commands (4):', GET/POST/DELETE groups, 'path \u2192 name' lines, empty-store note 'No persisted commands found.' at :95-97); docs/guides/quickstart.md:66-71 ('Managing the store' ... 'followed by every persisted command, grouped by HTTP method, one `path \u2192 command name` line per operation' with a matching sample). Both docs describe completion of persisted names: commands.md:817-838 ('Generated commands complete too ... bash bakes a `commands+=(...)` entry and a dedicated completion function ... zsh/fish/powershell resolve names at runtime through `__complete`'), quickstart.md:73-79 ('**Shell completion**: generated command names complete ... `openapi-cli completion bash` ... `list-pets`, `create-pet`, ...'). Behavior match verified against a freshly built HEAD binary (go build -o /tmp/openapi-cli-verify ./cmd/openapi-cli, exit 0): generate --list on an empty store prints 'Profile: (none \u2014 legacy profile-less store)' / 'Store path' / 'No persisted commands found.' (exit 0); after generating a 4-operation petstore spec it prints Spec path/Spec hash/Generated at/'Command count: 4'/'Commands (4):' with 'GET: /pets \u2192 list-pets, /pets/{petId} \u2192 get-pet-by-id; POST: /pets \u2192 create-pet; DELETE: /pets/{petId} \u2192 delete-pet-by-id' \u2014 identical structure to both doc samples (impl: internal/builtin/generate.go:888-978, listPersistedStore + renderCommandListing, '    %-40s \u2192 %s' per op). completion bash exit=0 with commands+=(\"create-pet\") (line 2668), commands+=(\"list-pets\") (line 2679) and _openapi-cli_create-pet() (line 995); __complete \"\" lists create-pet, delete-pet-by-id, get-pet-by-id, list-pets (persisted commands not hidden on completion surfaces: internal/builtin/root.go:70-79,194-196,279-284). FAILIF conditions ruled out: grep for the old one-line-summary wording finds only the new enumeration sentences (commands.md:60, quickstart.md:68), and completion support is mentioned in both docs. Tests: `go test -short -count=1 ./internal/builtin/ -run 'DF061|GenerateList|Completion'` exit_code=0, output 'ok github.com/wojons/muster/internal/builtin'; discoverable_df061_test.go:65-100 asserts the listing enumerates every persisted name+path grouped by method and :124-140 asserts completion surfaces include persisted names. DF-068 commit eb2823ac is an ancestor of HEAD (git merge-base --is-ancestor ok).\nBoth docs at HEAD describe generate --list as a full method/path enumeration of persisted commands (with matching output samples and empty-store behavior) and document shell completion of persisted names, and I confirmed the descriptions against a freshly built HEAD binary (generate --list and completion bash/__complete outputs match the docs exactly) plus the passing DF061 tests.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: at HEAD, docs/guides/commands.md and the quickstart describe that generate --list enumerates persisted commands by method and path and that shell completion includes persisted command names, matching the behavior of openapi-cli generate --list and openapi-cli completion bash at HEAD. FAILIF: the docs still describe --list as a one-line store summary or never mention completion support.: Docs at HEAD describe the enumeration, not a one-line summary: docs/guides/commands.md:59-60 (--list 'Enumerate the persisted command store ... every persisted command, grouped by HTTP method, one `path \u2192 command name` line per operation') plus a full output sample at :71-98 (metadata block, 'Commands (4):', GET/POST/DELETE groups, 'path \u2192 name' lines, empty-store note 'No persisted commands found.' at :95-97); docs/guides/quickstart.md:66-71 ('Managing the store' ... 'followed by every persisted command, grouped by HTTP method, one `path \u2192 command name` line per operation' with a matching sample). Both docs describe completion of persisted names: commands.md:817-838 ('Generated commands complete too ... bash bakes a `commands+=(...)` entry and a dedicated completion function ... zsh/fish/powershell resolve names at runtime through `__complete`'), quickstart.md:73-79 ('**Shell completion**: generated command names complete ... `openapi-cli completion bash` ... `list-pets`, `create-pet`, ...'). Behavior match verified against a freshly built HEAD binary (go build -o /tmp/openapi-cli-verify ./cmd/openapi-cli, exit 0): generate --list on an empty store prints 'Profile: (none \u2014 legacy profile-less store)' / 'Store path' / 'No persisted commands found.' (exit 0); after generating a 4-operation petstore spec it prints Spec path/Spec hash/Generated at/'Command count: 4'/'Commands (4):' with 'GET: /pets \u2192 list-pets, /pets/{petId} \u2192 get-pet-by-id; POST: /pets \u2192 create-pet; DELETE: /pets/{petId} \u2192 delete-pet-by-id' \u2014 identical structure to both doc samples (impl: internal/builtin/generate.go:888-978, listPersistedStore + renderCommandListing, '    %-40s \u2192 %s' per op). completion bash exit=0 with commands+=(\"create-pet\") (line 2668), commands+=(\"list-pets\") (line 2679) and _openapi-cli_create-pet() (line 995); __complete \"\" lists create-pet, delete-pet-by-id, get-pet-by-id, list-pets (persisted commands not hidden on completion surfaces: internal/builtin/root.go:70-79,194-196,279-284). FAILIF conditions ruled out: grep for the old one-line-summary wording finds only the new enumeration sentences (commands.md:60, quickstart.md:68), and completion support is mentioned in both docs. Tests: `go test -short -count=1 ./internal/builtin/ -run 'DF061|GenerateList|Completion'` exit_code=0, output 'ok github.com/wojons/muster/internal/builtin'; discoverable_df061_test.go:65-100 asserts the listing enumerates every persisted name+path grouped by method and :124-140 asserts completion surfaces include persisted names. DF-068 commit eb2823ac is an ancestor of HEAD (git merge-base --is-ancestor ok).\nBoth docs at HEAD describe generate --list as a full method/path enumeration of persisted commands (with matching output samples and empty-store behavior) and document shell completion of persisted names, and I confirmed the descriptions against a freshly built HEAD binary (generate --list and completion bash/__complete outputs match the docs exactly) plus the passing DF061 tests.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: at HEAD, docs/guides/commands.md and the quickstart describe that generate --list enumerates persisted commands by method and path and that shell completion includes persisted command names, matching the behavior of openapi-cli generate --list and openapi-cli completion bash at HEAD. FAILIF: the docs still describe --list as a one-line store summary or never mention completion support.",
+                "status": "PASS",
+                "detail": "Docs at HEAD describe the enumeration, not a one-line summary: docs/guides/commands.md:59-60 (--list 'Enumerate the persisted command store ... every persisted command, grouped by HTTP method, one `path \u2192 command name` line per operation') plus a full output sample at :71-98 (metadata block, 'Commands (4):', GET/POST/DELETE groups, 'path \u2192 name' lines, empty-store note 'No persisted commands found.' at :95-97); docs/guides/quickstart.md:66-71 ('Managing the store' ... 'followed by every persisted command, grouped by HTTP method, one `path \u2192 command name` line per operation' with a matching sample). Both docs describe completion of persisted names: commands.md:817-838 ('Generated commands complete too ... bash bakes a `commands+=(...)` entry and a dedicated completion function ... zsh/fish/powershell resolve names at runtime through `__complete`'), quickstart.md:73-79 ('**Shell completion**: generated command names complete ... `openapi-cli completion bash` ... `list-pets`, `create-pet`, ...'). Behavior match verified against a freshly built HEAD binary (go build -o /tmp/openapi-cli-verify ./cmd/openapi-cli, exit 0): generate --list on an empty store prints 'Profile: (none \u2014 legacy profile-less store)' / 'Store path' / 'No persisted commands found.' (exit 0); after generating a 4-operation petstore spec it prints Spec path/Spec hash/Generated at/'Command count: 4'/'Commands (4):' with 'GET: /pets \u2192 list-pets, /pets/{petId} \u2192 get-pet-by-id; POST: /pets \u2192 create-pet; DELETE: /pets/{petId} \u2192 delete-pet-by-id' \u2014 identical structure to both doc samples (impl: internal/builtin/generate.go:888-978, listPersistedStore + renderCommandListing, '    %-40s \u2192 %s' per op). completion bash exit=0 with commands+=(\"create-pet\") (line 2668), commands+=(\"list-pets\") (line 2679) and _openapi-cli_create-pet() (line 995); __complete \"\" lists create-pet, delete-pet-by-id, get-pet-by-id, list-pets (persisted commands not hidden on completion surfaces: internal/builtin/root.go:70-79,194-196,279-284). FAILIF conditions ruled out: grep for the old one-line-summary wording finds only the new enumeration sentences (commands.md:60, quickstart.md:68), and completion support is mentioned in both docs. Tests: `go test -short -count=1 ./internal/builtin/ -run 'DF061|GenerateList|Completion'` exit_code=0, output 'ok github.com/wojons/muster/internal/builtin'; discoverable_df061_test.go:65-100 asserts the listing enumerates every persisted name+path grouped by method and :124-140 asserts completion surfaces include persisted names. DF-068 commit eb2823ac is an ancestor of HEAD (git merge-base --is-ancestor ok)."
+              }
+            ],
+            "summary": "Both docs at HEAD describe generate --list as a full method/path enumeration of persisted commands (with matching output samples and empty-store behavior) and document shell completion of persisted names, and I confirmed the descriptions against a freshly built HEAD binary (generate --list and completion bash/__complete outputs match the docs exactly) plus the passing DF061 tests.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 5434
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 5434
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"DF-068\"}",
+          "exit_code": 0,
+          "output_sha": "e60d32f27cbaa59cbc83f724bb91314f2c56f885fa246e09c5bb8f2cf05bee0b"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"docs/guides/commands.md\"}",
+          "exit_code": 0,
+          "output_sha": "1233b644afc51bed9dd620278899b8f7110e0389866b0661e51fb8be83cc3b34"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls docs/guides/ && ls docs/ 2>/dev/null | head -50",
+          "exit_code": 0,
+          "output_sha": "3f2628c6d88ddb2c18d95cdd813685ac47f9d1c4dfb26374d7fb357de7ec617a"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"docs/guides/quickstart.md\"}",
+          "exit_code": 0,
+          "output_sha": "b4c030d50e1f5682e636b88efd9826c618f8b864500451d57f16dc0a9577d985"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"docs/guides/commands.md\", \"regex\": \"completion\"}",
+          "exit_code": 0,
+          "output_sha": "e49dfed57b66879032eda70a5282eab164bc6b11f94c231f7e17d50094ed3d72"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 120, \"offset\": 790, \"path\": \"docs/guides/commands.md\"}",
+          "exit_code": 0,
+          "output_sha": "7ef14216b48cc2bda4a67550fb5f492f6499ed1f882667177d21090b861fa2b0"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"cmd/openapi-cli/**/*.go\", \"regex\": \"--list|Use: *\\\"list\\\"|listCmd\"}",
+          "exit_code": 0,
+          "output_sha": "bb6cdc377f35371bfaf9396cf1f5dd9348d615cfa418e9a5e600e5925e4253d0"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"cmd/openapi-cli/**\", \"regex\": \"\\\"list\\\"\"}",
+          "exit_code": 0,
+          "output_sha": "f796d9585ce160284ea8eebf3b61bf635cec1e52ed63d13acb605107e0209071"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls cmd/openapi-cli/ && grep -rn \"list\" cmd/openapi-cli/*.go | grep -i \"generate\\|use:\" | head -30",
+          "exit_code": 0,
+          "output_sha": "ba75a617437cd400b7b183748258f32204d38f0d9542f5e72415fc90102edd18"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"--list\"}",
+          "exit_code": 0,
+          "output_sha": "70431432639e729100b3fc0b05a33f1632a1ee56d26f8daf8562a02f10b4669d"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"No persisted commands found\"}",
+          "exit_code": 0,
+          "output_sha": "018b7eefe296c76be333c6ac9aa322c5e6367359d41e8013ec94c5d8b1a9accf"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 140, \"offset\": 850, \"path\": \"internal/builtin/generate.go\"}",
+          "exit_code": 0,
+          "output_sha": "3676b6a3de06347dfbd474ed58e1418ee40efdf6c790c503cec46a3902016f05"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"pkg/completion/*.go\", \"regex\": \"bash|commands|persist\"}",
+          "exit_code": 0,
+          "output_sha": "de953dce07ed59e59116457cbd330d23228bd588898d5b70638e4c140b4de417"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls pkg/completion/ && grep -rn \"completion\" cmd/openapi-cli/main.go | head -20",
+          "exit_code": 0,
+          "output_sha": "de95b236cd5e9be0e1c100f57856408eccce6c393c79cf22a76905cc01e463f1"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"Use:\\\\s*\\\"completion\\\"\"}",
+          "exit_code": 0,
+          "output_sha": "bb6cdc377f35371bfaf9396cf1f5dd9348d615cfa418e9a5e600e5925e4253d0"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"completion\" internal/builtin/*.go | grep -v \"_test\" | head -30",
+          "exit_code": 0,
+          "output_sha": "591e5fdc713d85fc5361da30ec24f9d51cc183c2ec82def4b9755b1200ed406f"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat .gitreins/config.yaml 2>/dev/null | head -40",
+          "exit_code": 0,
+          "output_sha": "3ed6e0b53881f4f40ebe56d19786b03059c830de094dae434155f9cf50dd0ca5"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 120, \"offset\": 30, \"path\": \"internal/builtin/discoverable_df061_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "a6805e0cde2e87ab7d915c50aa44b1691d16431ec8676c9b8b707e3b02cb6945"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test -short -count=1 ./internal/builtin/ -run 'DF061|GenerateList|Completion' 2>&1 | tail -5",
+          "exit_code": 0,
+          "output_sha": "0e8a31346601c52716d52c9bf40820645e8104a194cd0bd0d7f6c6de25cc41de"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log --oneline -8 -- docs/guides/commands.md docs/guides/quickstart.md",
+          "exit_code": 0,
+          "output_sha": "aa4b6ecf0fb4519e21431a8e62bddbba83c73f169b02b1d40e144367ab5e5224"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show --stat eb2823ac && git show eb2823ac | head -100",
+          "exit_code": 0,
+          "output_sha": "f295a49255f47df5a96a7091b5584343fbdfcdb96fc1e33c1d2689469d94b4fb"
+        },
+        {
+          "tool": "run_command",
+          "command": "go build -o /tmp/openapi-cli-verify ./cmd/openapi-cli && HOME=$(mktemp -d) XDG_DATA_HOME=$(mktemp -d) /tmp/openapi-cli-verify generate --list; echo \"exit=$?\"",
+          "exit_code": 0,
+          "output_sha": "5076e27c17ec29214c950fd73804e296bc42496663daee15c05e370ff78148cd"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat > /tmp/petspec.json <<'EOF'\n{\"openapi\":\"3.0.0\",\"info\":{\"title\":\"Petstore\",\"version\":\"1.0.0\"},\"paths\":{\"/pets\":{\"get\":{\"operationId\":\"list-pets\",\"responses\":{\"200\":{\"description\":\"ok\"}}},\"post\":{\"operationId\":\"create-pet\",\"responses\":{\"201\":{\"description\":\"ok\"}}}},\"/pets/{petId}\":{\"get\":{\"operationId\":\"get-pet-by-id\",\"responses\":{\"200\":{\"description\":\"ok\"}}},\"delete\":{\"operationId\":\"delete-pet-by-id\",\"responses\":{\"204\":{\"description\":\"ok\"}}}}}}\nEOF\nH=$(mktemp -d); D=$(mktemp -d)\nHOME=$H XDG_DATA_HOME=$D /tmp/openapi-cli-verify generate /tmp/petspec.json | tail -4\necho \"--- LIST ---\"\nHOME=$H XDG_DATA_HOME=$D /tmp/openapi-cli-verify generate --list; echo \"exit=$?\"",
+          "exit_code": 0,
+          "output_sha": "a6289932e1ac6a4f7f56155f73ed60a97b776493022f5eb5dff6a2d009a0b472"
+        },
+        {
+          "tool": "run_command",
+          "command": "H=$(ls -dt /mnt/ssd/tmp/tmp.* 2>/dev/null | head -1); D=$(ls -dt /mnt/ssd/tmp/tmp.* 2>/dev/null | sed -n 2p)\n# Re-run with same env dirs captured properly:\nH=$(mktemp -d); D=$(mktemp -d)\nexport HOME=$H XDG_DATA_HOME=$D\n/tmp/openapi-cli-verify generate /tmp/petspec.json > /dev/null\necho \"=== completion bash: persisted names baked in? ===\"\n/tmp/openapi-cli-verify completion bash > /tmp/comp.sh; echo \"exit=$?\"\ngrep -n 'create-pet\\|list-pets\\|_openapi-cli_create-pet' /tmp/comp.sh | head -8\necho \"=== __complete output ===\"\n/tmp/openapi-cli-verify __complete \"\" 2>/dev/null | grep -i 'pet\\|create' | head -6",
+          "exit_code": 0,
+          "output_sha": "61a918660cc23c0eb880b83a36e3ccd48cdaa1a307d706db1dcdf2b5396f0b29"
+        },
+        {
+          "tool": "run_command",
+          "command": "git merge-base --is-ancestor eb2823ac HEAD && echo \"DF-068 commit is ancestor of HEAD\"\ngrep -n \"spec path, hash\\|command count\" docs/guides/commands.md docs/guides/quickstart.md\ngrep -rn -- \"--list\" docs/guides/quickstart.md docs/guides/commands.md | head\ngrep -rln -- \"generate --list\" docs/api docs/architecture README.md 2>/dev/null | head",
+          "exit_code": 0,
+          "output_sha": "b64fa341945f54c73b0b07f3dce40ae30e883d0497d88a86cdd1619d83cabd79"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Criterion 1 evidence gathered:\\n- docs/guides/commands.md:59-60 (--list option: \\\"Enumerate the persisted command store ... every persisted command, grouped by HTTP method, one `path \\u2192 command name` line per operation\\\"), :71-98 (--list output sample: metadata block + Commands (4) grouped GET/POST/DELETE with path \\u2192 name lines), :95-97 (empty store \\u2192 \\\"No persisted commands found.\\\")\\n- docs/guides/commands.md:817-838 (completion section; :832-838 \\\"Generated commands complete too ... bash bakes a commands+=(...) entry and a dedicated completion function ... zsh/fish/powershell resolve names at runtime through __complete\\\")\\n- docs/guides/quickstart.md:54-71 (\\\"Managing the store\\\" enumeration description + sample listing), :73-79 (\\\"**Shell completion**: generated command names complete like built-in commands ... openapi-cli completion bash ...\\\")\\n- Implementation at HEAD: internal/builtin/generate.go:888-921 (listPersistedStore prints Profile/Store path/Spec path/Spec hash/Generated at/Command count then renderCommandListing), :919 \\\"No persisted commands found.\\\", :923-978 renderCommandListing groups by method with \\\"    %-40s \\u2192 %s\\\" lines\\n- internal/builtin/root.go:70-79,194-196,279-284 (DF-061: completion/__complete surfaces do not hide persisted commands)\\n- Tests: go test -short -count=1 ./internal/builtin/ -run 'DF061|GenerateList|Completion' \\u2192 ok (exit 0); discoverable_df061_test.go:65-100 asserts listing enumerates names+paths grouped by method; :124-140 asserts completion surfaces include persisted names\\n- Live CLI at HEAD (go build ./cmd/openapi-cli, exit 0):\\n  * generate --list after generating 4-op petstore spec \\u2192 Profile/Store path/Spec path/Spec hash/Generated at/Command count: 4/Commands (4): GET:/pets \\u2192 list-pets, /pets/{petId} \\u2192 get-pet-by-id; POST:/pets \\u2192 create-pet; DELETE:/pets/{petId} \\u2192 delete-pet-by-id (identical structure to both doc samples), exit=0\\n  * generate --list with empty store \\u2192 metadata + \\\"No persisted commands found.\\\", exit=0\\n  * completion bash \\u2192 exit=0; script contains commands+=(\\\"create-pet\\\"), commands+=(\\\"list-pets\\\") (line 2668/2679) and _openapi-cli_create-pet() function (line 995)\\n  * __complete \\\"\\\" \\u2192 lists create-pet, delete-pet-by-id, get-pet-by-id, list-pets\\n- FAILIF checks: no stale \\\"one-line store summary\\\" wording remains (grep for \\\"spec path, hash\\\" in both docs only hits the new enumeration wording); completion is mentioned in both docs.\\n- DF-068 commit eb2823ac is ancestor of HEAD (merge-base --is-ancestor ok)\\n\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "50acfea4b0fffd972466d392b1214b673adf99d37aa9e16fdbc475d79320f86d"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 5434
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": ""
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.023s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.023s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: at HEAD, docs/guides/commands.md and the quickstart describe that generate --list enumerates persisted commands by method and path and that shell completion includes persisted command names, matching the behavior of openapi-cli generate --list and openapi-cli completion bash at HEAD. FAILIF: the docs still describe --list as a one-line store summary or never mention completion support.: Docs at HEAD describe the enumeration, not a one-line summary: docs/guides/commands.md:59-60 (--list 'Enumerate the persisted command store ... every persisted command, grouped by HTTP method, one `path \u2192 command name` line per operation') plus a full output sample at :71-98 (metadata block, 'Commands (4):', GET/POST/DELETE groups, 'path \u2192 name' lines, empty-store note 'No persisted commands found.' at :95-97); docs/guides/quickstart.md:66-71 ('Managing the store' ... 'followed by every persisted command, grouped by HTTP method, one `path \u2192 command name` line per operation' with a matching sample). Both docs describe completion of persisted names: commands.md:817-838 ('Generated commands complete too ... bash bakes a `commands+=(...)` entry and a dedicated completion function ... zsh/fish/powershell resolve names at runtime through `__complete`'), quickstart.md:73-79 ('**Shell completion**: generated command names complete ... `openapi-cli completion bash` ... `list-pets`, `create-pet`, ...'). Behavior match verified against a freshly built HEAD binary (go build -o /tmp/openapi-cli-verify ./cmd/openapi-cli, exit 0): generate --list on an empty store prints 'Profile: (none \u2014 legacy profile-less store)' / 'Store path' / 'No persisted commands found.' (exit 0); after generating a 4-operation petstore spec it prints Spec path/Spec hash/Generated at/'Command count: 4'/'Commands (4):' with 'GET: /pets \u2192 list-pets, /pets/{petId} \u2192 get-pet-by-id; POST: /pets \u2192 create-pet; DELETE: /pets/{petId} \u2192 delete-pet-by-id' \u2014 identical structure to both doc samples (impl: internal/builtin/generate.go:888-978, listPersistedStore + renderCommandListing, '    %-40s \u2192 %s' per op). completion bash exit=0 with commands+=(\"create-pet\") (line 2668), commands+=(\"list-pets\") (line 2679) and _openapi-cli_create-pet() (line 995); __complete \"\" lists create-pet, delete-pet-by-id, get-pet-by-id, list-pets (persisted commands not hidden on completion surfaces: internal/builtin/root.go:70-79,194-196,279-284). FAILIF conditions ruled out: grep for the old one-line-summary wording finds only the new enumeration sentences (commands.md:60, quickstart.md:68), and completion support is mentioned in both docs. Tests: `go test -short -count=1 ./internal/builtin/ -run 'DF061|GenerateList|Completion'` exit_code=0, output 'ok github.com/wojons/muster/internal/builtin'; discoverable_df061_test.go:65-100 asserts the listing enumerates every persisted name+path grouped by method and :124-140 asserts completion surfaces include persisted names. DF-068 commit eb2823ac is an ancestor of HEAD (git merge-base --is-ancestor ok).\nBoth docs at HEAD describe generate --list as a full method/path enumeration of persisted commands (with matching output samples and empty-store behavior) and document shell completion of persisted names, and I confirmed the descriptions against a freshly built HEAD binary (generate --list and completion bash/__complete outputs match the docs exactly) plus the passing DF061 tests.\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T20:19:23.851090",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T20:19:23.879018+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 5349,
+        "truncated": false,
+        "source": "git show 4a989ae82ffd"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 208737,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "DF-068"
+  }
+}

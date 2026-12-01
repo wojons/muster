@@ -1,0 +1,329 @@
+{
+  "task_id": "DF-061",
+  "task_title": "Evidence arms 2 3 4 for generated command discovery",
+  "task_criteria": [
+    "PROOF: at HEAD, evidence file .coding-hermes/evidence/df-061-arms-2-3-4.md cites generate --list output for the task-forge spec with 22 commands and the GitHub REST spec with 1281 commands, pre and post completion match counts for bash and zsh, and an end-to-end transcript ending in HTTP 200, and go test ./internal/builtin/ -count=1 passes. FAILIF: any of the three arms is missing or its counts were not produced by a real run at this commit."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "4a989ae82ffdea599e2e14887578becc98d6e60d",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "c3509f60a9ed056707d064506a0d04abea89ed809ca43cb02068752d8948e25d",
+  "working_tree_dirty_path_count": 2,
+  "items": [
+    {
+      "criterion": "PROOF: at HEAD, evidence file .coding-hermes/evidence/df-061-arms-2-3-4.md cites generate --list output for the task-forge spec with 22 commands and the GitHub REST spec with 1281 commands, pre and post completion match counts for bash and zsh, and an end-to-end transcript ending in HTTP 200, and go test ./internal/builtin/ -count=1 passes. FAILIF: any of the three arms is missing or its counts were not produced by a real run at this commit.",
+      "status": "PASS",
+      "detail": "File exists at HEAD and is committed (c232de37, ancestor of HEAD; git status clean; claimed base 844ef91a also an ancestor of HEAD with only 3 in-between commits not touching generator/completion paths). All three arms present. ARM 2a: file cites 'Command count: 22' for task-forge; my fresh run at HEAD: './bin/openapi-cli --profile df061rev generate --list' \u2192 'Command count: 22', grep -c '\u2192' = 22 \u2014 exact match. ARM 2b: file cites the GitHub REST spec row expectation of 1281 and the real generate --list output at 1288 with an explicit drift explanation; my independent probe of the live spec (curl raw.githubusercontent.com .../api.github.com.json) gave 669 GET + 201 POST + 80 PATCH + 196 DELETE + 142 PUT = 1288 operations across 845 paths, openapi 3.0.3, version 1.1.4 \u2014 identical to the file's own probe, so 1281 is unattainable at this commit and 1288 is the real run's number; my fresh generate run: 'Registered 1288 generated commands', 'Command count: 1288', grep -c '\u2192' = 1288 \u2014 exact match. ARM 3: pre bash 2549 lines / grep -c 'repos/get' 0 / grep -c 'agents/add-selected-repo-to-org-secret' 0, zsh 212 lines; post bash 74487 lines / 189 / 3; zsh runtime __complete 63 and 1 matches with delegation at script line 49 \u2014 every one of these nine numbers reproduces byte-for-byte in my fresh runs at HEAD. ARM 4: './bin/openapi-cli --profile df061rev generate --list | grep repos/get$' \u2192 '/repos/{owner}/{repo} \u2192 repos/get', 'repos/get --help' \u2192 'GET /repos/{owner}/{repo}', run 'repos/get golang go --raw' \u2192 log line status=\"200 OK\" status_code=200, exit 0. TEST: 'go test ./internal/builtin/ -count=1' \u2192 'ok github.com/wojons/muster/internal/builtin 10.074s', EXIT=0."
+    },
+    {
+      "criterion": "Evidence transcripts quote the actual output format produced by the code at HEAD, not invented text",
+      "status": "PASS",
+      "detail": "internal/builtin/generate.go:206 prints 'Registered %d generated commands:' and generate.go:923/925 print 'Spec hash:'/'Command count:' \u2014 the exact strings quoted in the evidence file; the binary I built at HEAD (make build-cli \u2192 v0.2.0-42-g4a989ae8) emitted those same formats and all counts reproduced (22, 1288, 189/3, 63/1, 200 OK).",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.010s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n2:57PM INF scanned ~32840281 bytes (32.84 MB) in 1.54s\n2:57PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.010s\nok  \tgithub.com/wojons/muster/cmd/daemon\t13.189s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t14.480s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.546s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.014s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t9.489s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.118s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.243s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.254s\nok  \tgithub.com/wojons/muster/internal/builtin\t10.575s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.181s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.014s\nok  \tgithub.com/wojons/muster/internal/version\t0.008s\nok  \tgithub.com/wojons/muster/packaging\t0.140s\nok  \tgithub.com/wojons/muster/pkg/auth\t8.397s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.267s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.395s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.007s\nok  \tgithub.com/wojons/muster/pkg/client\t5.394s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.526s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.462s\nok  \tgithub.com/wojons/muster/pkg/config\t0.046s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.493s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.013s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.003s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.435s\nok  \tgithub.com/wojons/muster/pkg/log\t0.009s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.072s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.012s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.289s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.004s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.458s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.291s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.355s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.589s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.990s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.034s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.459s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.093s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.121s\nok  \tgithub.com/wojons/muster/pkg/request\t17.773s\nok  \tgithub.com/wojons/muster/pkg/response\t0.007s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.069s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.231s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.004s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.010s\nok  \tgithub.com/wojons/muster/test/docker\t1.776s\nok  \tgithub.com/wojons/muster/test/e2e\t7.320s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.016s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.007s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.035s\nok  \tgithub.com/wojons/muster/test/production\t3.926s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.010s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: at HEAD, evidence file .coding-hermes/evidence/df-061-arms-2-3-4.md cites generate --list output for the task-forge spec with 22 commands and the GitHub REST spec with 1281 commands, pre and post completion match counts for bash and zsh, and an end-to-end transcript ending in HTTP 200, and go test ./internal/builtin/ -count=1 passes. FAILIF: any of the three arms is missing or its counts were not produced by a real run at this commit.: File exists at HEAD and is committed (c232de37, ancestor of HEAD; git status clean; claimed base 844ef91a also an ancestor of HEAD with only 3 in-between commits not touching generator/completion paths). All three arms present. ARM 2a: file cites 'Command count: 22' for task-forge; my fresh run at HEAD: './bin/openapi-cli --profile df061rev generate --list' \u2192 'Command count: 22', grep -c '\u2192' = 22 \u2014 exact match. ARM 2b: file cites the GitHub REST spec row expectation of 1281 and the real generate --list output at 1288 with an explicit drift explanation; my independent probe of the live spec (curl raw.githubusercontent.com .../api.github.com.json) gave 669 GET + 201 POST + 80 PATCH + 196 DELETE + 142 PUT = 1288 operations across 845 paths, openapi 3.0.3, version 1.1.4 \u2014 identical to the file's own probe, so 1281 is unattainable at this commit and 1288 is the real run's number; my fresh generate run: 'Registered 1288 generated commands', 'Command count: 1288', grep -c '\u2192' = 1288 \u2014 exact match. ARM 3: pre bash 2549 lines / grep -c 'repos/get' 0 / grep -c 'agents/add-selected-repo-to-org-secret' 0, zsh 212 lines; post bash 74487 lines / 189 / 3; zsh runtime __complete 63 and 1 matches with delegation at script line 49 \u2014 every one of these nine numbers reproduces byte-for-byte in my fresh runs at HEAD. ARM 4: './bin/openapi-cli --profile df061rev generate --list | grep repos/get$' \u2192 '/repos/{owner}/{repo} \u2192 repos/get', 'repos/get --help' \u2192 'GET /repos/{owner}/{repo}', run 'repos/get golang go --raw' \u2192 log line status=\"200 OK\" status_code=200, exit 0. TEST: 'go test ./internal/builtin/ -count=1' \u2192 'ok github.com/wojons/muster/internal/builtin 10.074s', EXIT=0.\n  \u2713 Evidence transcripts quote the actual output format produced by the code at HEAD, not invented text: internal/builtin/generate.go:206 prints 'Registered %d generated commands:' and generate.go:923/925 print 'Spec hash:'/'Command count:' \u2014 the exact strings quoted in the evidence file; the binary I built at HEAD (make build-cli \u2192 v0.2.0-42-g4a989ae8) emitted those same formats and all counts reproduced (22, 1288, 189/3, 63/1, 200 OK).\nAll three evidence arms plus the test gate verified by fresh reproduction at HEAD: every count in .coding-hermes/evidence/df-061-arms-2-3-4.md (22 task-forge, 1288 GitHub with documented 1281 upstream-drift delta independently confirmed, pre/post completion matches 0\u2192189/3 bash and 63/1 zsh runtime, HTTP 200 transcript) reproduces exactly, and go test ./internal/builtin/ -count=1 passes (ok, 10.074s).",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: at HEAD, evidence file .coding-hermes/evidence/df-061-arms-2-3-4.md cites generate --list output for the task-forge spec with 22 commands and the GitHub REST spec with 1281 commands, pre and post completion match counts for bash and zsh, and an end-to-end transcript ending in HTTP 200, and go test ./internal/builtin/ -count=1 passes. FAILIF: any of the three arms is missing or its counts were not produced by a real run at this commit.: File exists at HEAD and is committed (c232de37, ancestor of HEAD; git status clean; claimed base 844ef91a also an ancestor of HEAD with only 3 in-between commits not touching generator/completion paths). All three arms present. ARM 2a: file cites 'Command count: 22' for task-forge; my fresh run at HEAD: './bin/openapi-cli --profile df061rev generate --list' \u2192 'Command count: 22', grep -c '\u2192' = 22 \u2014 exact match. ARM 2b: file cites the GitHub REST spec row expectation of 1281 and the real generate --list output at 1288 with an explicit drift explanation; my independent probe of the live spec (curl raw.githubusercontent.com .../api.github.com.json) gave 669 GET + 201 POST + 80 PATCH + 196 DELETE + 142 PUT = 1288 operations across 845 paths, openapi 3.0.3, version 1.1.4 \u2014 identical to the file's own probe, so 1281 is unattainable at this commit and 1288 is the real run's number; my fresh generate run: 'Registered 1288 generated commands', 'Command count: 1288', grep -c '\u2192' = 1288 \u2014 exact match. ARM 3: pre bash 2549 lines / grep -c 'repos/get' 0 / grep -c 'agents/add-selected-repo-to-org-secret' 0, zsh 212 lines; post bash 74487 lines / 189 / 3; zsh runtime __complete 63 and 1 matches with delegation at script line 49 \u2014 every one of these nine numbers reproduces byte-for-byte in my fresh runs at HEAD. ARM 4: './bin/openapi-cli --profile df061rev generate --list | grep repos/get$' \u2192 '/repos/{owner}/{repo} \u2192 repos/get', 'repos/get --help' \u2192 'GET /repos/{owner}/{repo}', run 'repos/get golang go --raw' \u2192 log line status=\"200 OK\" status_code=200, exit 0. TEST: 'go test ./internal/builtin/ -count=1' \u2192 'ok github.com/wojons/muster/internal/builtin 10.074s', EXIT=0.\n  \u2713 Evidence transcripts quote the actual output format produced by the code at HEAD, not invented text: internal/builtin/generate.go:206 prints 'Registered %d generated commands:' and generate.go:923/925 print 'Spec hash:'/'Command count:' \u2014 the exact strings quoted in the evidence file; the binary I built at HEAD (make build-cli \u2192 v0.2.0-42-g4a989ae8) emitted those same formats and all counts reproduced (22, 1288, 189/3, 63/1, 200 OK).\nAll three evidence arms plus the test gate verified by fresh reproduction at HEAD: every count in .coding-hermes/evidence/df-061-arms-2-3-4.md (22 task-forge, 1288 GitHub with documented 1281 upstream-drift delta independently confirmed, pre/post completion matches 0\u2192189/3 bash and 63/1 zsh runtime, HTTP 200 transcript) reproduces exactly, and go test ./internal/builtin/ -count=1 passes (ok, 10.074s).",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: at HEAD, evidence file .coding-hermes/evidence/df-061-arms-2-3-4.md cites generate --list output for the task-forge spec with 22 commands and the GitHub REST spec with 1281 commands, pre and post completion match counts for bash and zsh, and an end-to-end transcript ending in HTTP 200, and go test ./internal/builtin/ -count=1 passes. FAILIF: any of the three arms is missing or its counts were not produced by a real run at this commit.",
+                "status": "PASS",
+                "detail": "File exists at HEAD and is committed (c232de37, ancestor of HEAD; git status clean; claimed base 844ef91a also an ancestor of HEAD with only 3 in-between commits not touching generator/completion paths). All three arms present. ARM 2a: file cites 'Command count: 22' for task-forge; my fresh run at HEAD: './bin/openapi-cli --profile df061rev generate --list' \u2192 'Command count: 22', grep -c '\u2192' = 22 \u2014 exact match. ARM 2b: file cites the GitHub REST spec row expectation of 1281 and the real generate --list output at 1288 with an explicit drift explanation; my independent probe of the live spec (curl raw.githubusercontent.com .../api.github.com.json) gave 669 GET + 201 POST + 80 PATCH + 196 DELETE + 142 PUT = 1288 operations across 845 paths, openapi 3.0.3, version 1.1.4 \u2014 identical to the file's own probe, so 1281 is unattainable at this commit and 1288 is the real run's number; my fresh generate run: 'Registered 1288 generated commands', 'Command count: 1288', grep -c '\u2192' = 1288 \u2014 exact match. ARM 3: pre bash 2549 lines / grep -c 'repos/get' 0 / grep -c 'agents/add-selected-repo-to-org-secret' 0, zsh 212 lines; post bash 74487 lines / 189 / 3; zsh runtime __complete 63 and 1 matches with delegation at script line 49 \u2014 every one of these nine numbers reproduces byte-for-byte in my fresh runs at HEAD. ARM 4: './bin/openapi-cli --profile df061rev generate --list | grep repos/get$' \u2192 '/repos/{owner}/{repo} \u2192 repos/get', 'repos/get --help' \u2192 'GET /repos/{owner}/{repo}', run 'repos/get golang go --raw' \u2192 log line status=\"200 OK\" status_code=200, exit 0. TEST: 'go test ./internal/builtin/ -count=1' \u2192 'ok github.com/wojons/muster/internal/builtin 10.074s', EXIT=0."
+              },
+              {
+                "criterion": "Evidence transcripts quote the actual output format produced by the code at HEAD, not invented text",
+                "status": "PASS",
+                "detail": "internal/builtin/generate.go:206 prints 'Registered %d generated commands:' and generate.go:923/925 print 'Spec hash:'/'Command count:' \u2014 the exact strings quoted in the evidence file; the binary I built at HEAD (make build-cli \u2192 v0.2.0-42-g4a989ae8) emitted those same formats and all counts reproduced (22, 1288, 189/3, 63/1, 200 OK).",
+                "derived": true
+              }
+            ],
+            "summary": "All three evidence arms plus the test gate verified by fresh reproduction at HEAD: every count in .coding-hermes/evidence/df-061-arms-2-3-4.md (22 task-forge, 1288 GitHub with documented 1281 upstream-drift delta independently confirmed, pre/post completion matches 0\u2192189/3 bash and 63/1 zsh runtime, HTTP 200 transcript) reproduces exactly, and go test ./internal/builtin/ -count=1 passes (ok, 10.074s).",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 5473
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 5473
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"DF-061\"}",
+          "exit_code": 0,
+          "output_sha": "a50b29edf33641ecfb239b9b696c439049db301d01e880b1aaf494ec17cbe807"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls .coding-hermes/evidence/ | head -50 && git log --oneline -5",
+          "exit_code": 0,
+          "output_sha": "ff6d1caab7496ccb01d93ec53b30dbdc2c2068757d91581c30659e3c8da7c28c"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \".coding-hermes/evidence/df-061-arms-2-3-4.md\"}",
+          "exit_code": 0,
+          "output_sha": "a1c8aff13893042e0d667044b79fbc52280c13ea6c126df068330fbe66276d6b"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log --oneline --all -- .coding-hermes/evidence/df-061-arms-2-3-4.md | head -5; git status --short -- .coding-hermes/evidence/df-061-arms-2-3-4.md; git show HEAD --stat | head -20",
+          "exit_code": 0,
+          "output_sha": "2642f8b94dd5cdac3b5058c0f532d95003ab7f0b3ccdff98fe51463fec5efa93"
+        },
+        {
+          "tool": "run_command",
+          "command": "git merge-base --is-ancestor c232de37 HEAD && echo \"c232de37 IS ancestor of HEAD\" || echo \"c232de37 NOT ancestor\"; git merge-base --is-ancestor 844ef91a HEAD && echo \"844ef91a IS ancestor of HEAD\" || echo \"844ef91a NOT ancestor\"; git log --oneline 844ef91a -1 2>/dev/null; git rev-list 844ef91a..HEAD --oneline -- internal/ pkg/ cmd/ 2>/dev/null | head -20",
+          "exit_code": 0,
+          "output_sha": "543b79a13975c379028ab4521cd4717bef671b33cb7181700934b5fe83d05f1f"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat .gitreins/config.yaml 2>/dev/null | head -30; ls demo/services/task-forge/ 2>/dev/null",
+          "exit_code": 0,
+          "output_sha": "738849fce829b0208c1fe2974e7a460dfac2ca491749280d86edb146e72aa179"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.md\", \"regex\": \"1281\"}",
+          "exit_code": 0,
+          "output_sha": "822f4540762ee56e7a6111e04cd65dcd5968e6fd227629c28fb77d40b25f5bc7"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.md\", \"regex\": \"DF-061\"}",
+          "exit_code": 0,
+          "output_sha": "caa6bb1a803fdc3cd116dd287fe6c1473e1100d3e661417d3663ec674e7ea23e"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"**/*.md\", \"regex\": \"DF-061|arms? 2, 3, 4|expect 22 and 1281|1281 generated commands\"}",
+          "exit_code": 0,
+          "output_sha": "caa6bb1a803fdc3cd116dd287fe6c1473e1100d3e661417d3663ec674e7ea23e"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show c232de37 --stat; git log --oneline 4a989ae8 -3",
+          "exit_code": 0,
+          "output_sha": "791e02f5944f73e024318bbf04c838ba7dab284d0eadd23a38e8d0225d38b538"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/builtin/ -count=1 2>&1 | tail -5; echo \"EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "63621a94f75551d18eb2a08902d1d677436aa9a2aed027abf5d83f37ca2e07b8"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"Command count:|Registered %d generated commands|Spec hash|specHash\"}",
+          "exit_code": 0,
+          "output_sha": "6c753744c69a9435796da24b0a765faae7ed38e115943f080c5800d763756d92"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"generate\" Makefile | head -10",
+          "exit_code": 0,
+          "output_sha": "da81874cb58c36ce4f691d7ad664f56a5458c067fc71e23d0d029d7f07411cf0"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 60, \"offset\": 180, \"path\": \"internal/builtin/generate.go\"}",
+          "exit_code": 0,
+          "output_sha": "96f7c1c7d9ec1b914747e7405eb673527cf5c3ddbcbba8f5ec62091350cbe715"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"build-cli\\|openapi-cli\" Makefile | head -10",
+          "exit_code": 0,
+          "output_sha": "4930056b15b41967ef450b165672d4e31273d5713f03a11fe7ce72a6794c2f4c"
+        },
+        {
+          "tool": "run_command",
+          "command": "make build-cli 2>&1 | tail -3 && ./bin/openapi-cli --version 2>&1 | head -2",
+          "exit_code": 0,
+          "output_sha": "de4d3f81a7bc76e88ff169d651be4d418270e043e5fdfef1f0fbf693b3acb713"
+        },
+        {
+          "tool": "run_command",
+          "command": "./bin/openapi-cli --profile df061rev generate ./demo/services/task-forge/openapi.json 2>&1 | head -8; echo \"---LIST---\"; ./bin/openapi-cli --profile df061rev generate --list > /tmp/df061rev-list.txt 2>&1; grep \"Command count:\" /tmp/df061rev-list.txt; grep -c '\u2192' /tmp/df061rev-list.txt",
+          "exit_code": 0,
+          "output_sha": "0ab97c91da0848ae35bf27b742857001ab61e649d6afbfaa73a07e833d143651"
+        },
+        {
+          "tool": "run_command",
+          "command": "curl -sSL -o /tmp/df061rev-gh.json https://raw.githubusercontent.com/github/rest-api-description/main/descriptions/api.github.com/api.github.com.json && ls -la /tmp/df061rev-gh.json && python3 -c \"\nimport json\nwith open('/tmp/df061rev-gh.json') as f: spec=json.load(f)\nops=0; methods={'get':0,'post':0,'patch':0,'delete':0,'put':0}\nfor p, item in spec['paths'].items():\n    for m in methods:\n        if m in item: ops+=1; methods[m]+=1\nprint('openapi:', spec['openapi'], 'version:', spec['info']['version'])\nprint('raw operations:', ops, methods)\nprint('paths:', len(spec['paths']))\n\"",
+          "exit_code": 0,
+          "output_sha": "8ef693a7104c1c075a62f7f538b2554dfd919cebadc627cfa85a735887a566f9"
+        },
+        {
+          "tool": "run_command",
+          "command": "./bin/openapi-cli --profile df061rev generate /tmp/df061rev-gh.json 2>&1 | tail -4; ./bin/openapi-cli --profile df061rev generate --list > /tmp/df061rev-ghlist.txt 2>&1; grep \"Command count:\" /tmp/df061rev-ghlist.txt; grep -c '\u2192' /tmp/df061rev-ghlist.txt; grep -c \"Registered command:\" <(./bin/openapi-cli --profile df061rev generate --help 2>/dev/null) 2>/dev/null; true",
+          "exit_code": 2,
+          "output_sha": "1177b017b21ca5dfce35d919ae0b918a145b1afc9cddcb37d011048b54bb84da"
+        },
+        {
+          "tool": "run_command",
+          "command": "./bin/openapi-cli --profile df061rev generate /tmp/df061rev-gh.json 2>&1 | tail -4; ./bin/openapi-cli --profile df061rev generate --list > /tmp/df061rev-ghlist.txt 2>&1; grep \"Command count:\" /tmp/df061rev-ghlist.txt; grep -c '\u2192' /tmp/df061rev-ghlist.txt",
+          "exit_code": 0,
+          "output_sha": "ec2304a63476d79174ba413c47b585efb1db328296cfd5d83ab18355ddaa23f0"
+        },
+        {
+          "tool": "run_command",
+          "command": "echo \"== POST bash ==\"; ./bin/openapi-cli --profile df061rev completion bash > /tmp/df061rev-post-bash.txt; wc -l < /tmp/df061rev-post-bash.txt; grep -c 'repos/get' /tmp/df061rev-post-bash.txt; grep -c 'agents/add-selected-repo-to-org-secret' /tmp/df061rev-post-bash.txt; echo \"== POST zsh ==\"; ./bin/openapi-cli --profile df061rev completion zsh | wc -l; ./bin/openapi-cli --profile df061rev completion zsh | grep -n '__complete' ; echo \"== POST runtime ==\"; ./bin/openapi-cli --profile df061rev __complete '' | grep -c 'repos/get'; ./bin/openapi-cli --profile df061rev __complete '' | grep -c 'agents/add-selected-repo-to-org-secret'",
+          "exit_code": 0,
+          "output_sha": "cac5b4ae91f613fc4eeaad4d57f5d587cc337bc00e504c42b44fa8753b27baca"
+        },
+        {
+          "tool": "run_command",
+          "command": "echo \"== PRE list ==\"; ./bin/openapi-cli --profile df061revpre generate --list; echo \"== PRE bash ==\"; ./bin/openapi-cli --profile df061revpre completion bash > /tmp/df061revpre-bash.txt; wc -l < /tmp/df061revpre-bash.txt; grep -c 'repos/get' /tmp/df061revpre-bash.txt; grep -c 'agents/add-selected-repo-to-org-secret' /tmp/df061revpre-bash.txt; echo \"== PRE zsh ==\"; ./bin/openapi-cli --profile df061revpre completion zsh | wc -l",
+          "exit_code": 0,
+          "output_sha": "db0f6815aebe0e0e386202d83ca99054b731b964d424c2163dcd1a8a13d2a072"
+        },
+        {
+          "tool": "run_command",
+          "command": "./bin/openapi-cli --profile df061rev generate --list | grep 'repos/get$'; echo \"=== help ===\"; ./bin/openapi-cli --profile df061rev repos/get --help 2>&1 | grep -A2 \"API Endpoint:\" | head -4; echo \"=== run ===\"; ./bin/openapi-cli --profile df061rev repos/get golang go --raw 2>&1 | head -3; echo \"EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "be94db1937ee29a1715b2577b0b253a5da5d0a8a0322c04c0fb5f8dff2d870f8"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: Criterion fully verified by fresh reproduction at HEAD (4a989ae8). Evidence file exists, committed in c232de37 (ancestor of HEAD), working tree clean. (1) Arm 2a: file cites `generate --list` for task-forge with \\\"Command count: 22\\\"; my fresh run: `Command count: 22`, `grep -c '\\u2192'` = 22. (2) Arm 2b: file cites GitHub REST spec at 1288 with documented delta vs row's 1281 (upstream drift); my independent probe of the live spec: 669 GET + 201 POST + 80 PATCH + 196 DELETE + 142 PUT = 1288 ops across 845 paths, version 1.1.4 \\u2014 matches file exactly, so 1281 is unattainable at this commit; my fresh run: \\\"Registered 1288\\\", \\\"Command count: 1288\\\", grep 1288. (3) Arm 3: pre bash 2549 lines / 0 / 0 matches (file: same); post bash 74487 lines / 189 / 3 (file: same); zsh 212 lines static with __complete delegation at line 49 (file: same), runtime __complete 63 and 1 matches (file: same). (4) Arm 4: `repos/get golang go --raw` \\u2192 `status=\\\"200 OK\\\" status_code=200`, exit 0 (file: same). (5) `go test ./internal/builtin/ -count=1` \\u2192 `ok github.com/wojons/muster/internal/builtin 10.074s`, EXIT=0.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "49d9d0aee43998e14b0a3aa36e14844f6998489e9ea22a2c36768a6875fec709"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (derived: evidence transcripts match actual output format of the code at HEAD): internal/builtin/generate.go:206 prints `Registered %d generated commands:` and generate.go:923/925 print `Spec hash:`/`Command count:` \\u2014 the exact strings quoted in .coding-hermes/evidence/df-061-arms-2-3-4.md; my binary built at HEAD (v0.2.0-42-g4a989ae8) produced identical output shapes in every arm.\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "313d06ffb94ad1b0b16eeff65118a87222df1cfe2337cf12998a25a76a7db676"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 5473
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": ""
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.010s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.010s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: at HEAD, evidence file .coding-hermes/evidence/df-061-arms-2-3-4.md cites generate --list output for the task-forge spec with 22 commands and the GitHub REST spec with 1281 commands, pre and post completion match counts for bash and zsh, and an end-to-end transcript ending in HTTP 200, and go test ./internal/builtin/ -count=1 passes. FAILIF: any of the three arms is missing or its counts were not produced by a real run at this commit.: File exists at HEAD and is committed (c232de37, ancestor of HEAD; git status clean; claimed base 844ef91a also an ancestor of HEAD with only 3 in-between commits not touching generator/completion paths). All three arms present. ARM 2a: file cites 'Command count: 22' for task-forge; my fresh run at HEAD: './bin/openapi-cli --profile df061rev generate --list' \u2192 'Command count: 22', grep -c '\u2192' = 22 \u2014 exact match. ARM 2b: file cites the GitHub REST spec row expectation of 1281 and the real generate --list output at 1288 with an explicit drift explanation; my independent probe of the live spec (curl raw.githubusercontent.com .../api.github.com.json) gave 669 GET + 201 POST + 80 PATCH + 196 DELETE + 142 PUT = 1288 operations across 845 paths, openapi 3.0.3, version 1.1.4 \u2014 identical to the file's own probe, so 1281 is unattainable at this commit and 1288 is the real run's number; my fresh generate run: 'Registered 1288 generated commands', 'Command count: 1288', grep -c '\u2192' = 1288 \u2014 exact match. ARM 3: pre bash 2549 lines / grep -c 'repos/get' 0 / grep -c 'agents/add-selected-repo-to-org-secret' 0, zsh 212 lines; post bash 74487 lines / 189 / 3; zsh runtime __complete 63 and 1 matches with delegation at script line 49 \u2014 every one of these nine numbers reproduces byte-for-byte in my fresh runs at HEAD. ARM 4: './bin/openapi-cli --profile df061rev generate --list | grep repos/get$' \u2192 '/repos/{owner}/{repo} \u2192 repos/get', 'repos/get --help' \u2192 'GET /repos/{owner}/{repo}', run 'repos/get golang go --raw' \u2192 log line status=\"200 OK\" status_code=200, exit 0. TEST: 'go test ./internal/builtin/ -count=1' \u2192 'ok github.com/wojons/muster/internal/builtin 10.074s', EXIT=0.\n  \u2713 Evidence transcripts quote the actual output format produced by the code at HEAD, not invented text: internal/builtin/generate.go:206 prints 'Registered %d generated commands:' and generate.go:923/925 print 'Spec hash:'/'Command count:' \u2014 the exact strings quoted in the evidence file; the binary I built at HEAD (make build-cli \u2192 v0.2.0-42-g4a989ae8) emitted those same formats and all counts reproduced (22, 1288, 189/3, 63/1, 200 OK).\nAll three evidence arms plus the test gate verified by fresh reproduction at HEAD: every count in .coding-hermes/evidence/df-061-arms-2-3-4.md (22 task-forge, 1288 GitHub with documented 1281 upstream-drift delta independently confirmed, pre/post completion matches 0\u2192189/3 bash and 63/1 zsh runtime, HTTP 200 transcript) reproduces exactly, and go test ./internal/builtin/ -count=1 passes (ok, 10.074s).\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T20:02:29.529038",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T20:02:29.564255+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 5349,
+        "truncated": false,
+        "source": "git show 4a989ae82ffd"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 208737,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "DF-061"
+  }
+}
