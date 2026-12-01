@@ -180,6 +180,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      # GITHUB_TOKEN defaults to read-only: without contents: write the token
+      # gets a 403 when softprops/action-gh-release creates the release and
+      # uploads dist/* assets (observed at tag run 46538216874).
+      contents: write
     steps:
       - uses: actions/checkout@v4
         with:
