@@ -1,0 +1,100 @@
+{
+  "tick_id": "muster-foreman-2026-12-01-12-58-27",
+  "wave_id": "muster-foreman-2026-12-01-12-58-27-w1",
+  "status": "complete",
+  "started_at": "2026-12-01T13:19Z",
+  "finished_at": "2026-12-01T14:25Z",
+  "base_sha": "e99dd9bca0ce59ebb43a023d07bf23df0dd76607",
+  "product_tip": "094c591a646bc2968b80313c858398c0de1f7e8f",
+  "board_closeout_commit": "12bd0c3e952f0b8d251d94ca987c872582cbbc4e",
+  "board_closeout_note": "12bd0c3e is a sibling PM tick (muster-pm-2026-12-01-13-43-13) commit; it swept this tick's five completed rows into its commit on the shared JSONL and disclosed the concurrent-writer attribution in its message. No row was reverted.",
+  "dispatch_path": "delegate_task subagents, one worktree per row",
+  "seat_substitution_reason": "CLI dispatch blocked: `hermes -z` and `hermes chat` both answer 'Gateway connection failed; no local fallback'; gateway.log shows session.create storage failures 'database is locked (in-process state.db writer mutex exceeded write patience)' at 03:54-08:10 local with loadavg ~19. Gateway restart is owner-gated and was NOT performed. Per project skill, delegate_task children are the dispatch path; children inherited the parent seat (deepseek-flash @ deepseek-foreman) because glm-5.3-flash/opencode-go could not be reached through the blocked gateway.",
+  "worker_model_requested": "glm-5.3-flash",
+  "worker_provider_requested": "opencode-go",
+  "worker_seat_used": "inherited parent seat via delegate_task (deepseek-flash/deepseek-foreman)",
+  "workers": [
+    {
+      "task": "DF-066",
+      "row_priority": "P2",
+      "worktree": "/home/kara/worktrees/muster-DF-066",
+      "branch": "wt/DF-066",
+      "worker_commit": "b0703186",
+      "integrated_commit": "b0703186",
+      "merge": "ff-merged e99dd9bc..b0703186",
+      "judge_history": ["9eb1c851 PASS at 094c591a (pass_class=judged, authoritative)", "efc770c4 PASS at 094c591a from task complete (pass_class=degraded: second-pass reviewer never reported)"],
+      "verdict_run": "9eb1c851",
+      "board_commit_hash": "094c591a646bc2968b80313c858398c0de1f7e8f",
+      "outcome": "closed",
+      "evidence": "CLITextfilePath() returns \"\" when both env vars unset; recordCLICompletion early-returns before lock/MkdirAll/temp file/warning; tests TestCLICompletionRecord_UnsetEnvPublishesNothing (cmd/openapi-cli/main_test.go:627) + TestCLITextfilePath_UnsetEnvOptsOut (internal/monitoring/textfile_test.go:119). Foreman spot-check: env-scrubbed `openapi-cli version` -> err_bytes=0, no .prom, /var/lib/node_exporter mtime unchanged (2026-11-04)."
+    },
+    {
+      "task": "QA-MUSTER-054",
+      "row_priority": "P3",
+      "worktree": "/home/kara/worktrees/muster-QA-MUSTER-054",
+      "branch": "wt/QA-MUSTER-054",
+      "worker_commit": "66b4c00b -> rebased e9d45337",
+      "integrated_commit": "e9d45337",
+      "merge": "rebased onto b0703186, ff-merged",
+      "judge_history": ["4765eed9 PASS at 094c591a (pass_class=judged, authoritative)", "86a637f1 PASS at 094c591a from task complete"],
+      "verdict_run": "4765eed9",
+      "board_commit_hash": "094c591a646bc2968b80313c858398c0de1f7e8f",
+      "outcome": "closed",
+      "evidence": "proxy.go XFF is added only when net.SplitHostPort(r.RemoteAddr) succeeds; unaddressable peers (\"@\", socket path, empty) get the header deleted, so a client-supplied XFF is stripped too. Tests TestProxyXForwardedFor + TestProxyXForwardedForUnaddressableRemoteAddrStripped (pkg/daemon/proxy_forwarded_test.go). Probe logs: /home/kara/.hermes/cache/scratch/QA-MUSTER-054-probe-{before,after}.log (unix: [] -> omitted; TCP: daemon addr appended). Doc: docs/guides/daemon-operations.md X-Forwarded-For section."
+    },
+    {
+      "task": "QA-MUSTER-042",
+      "row_priority": "P3",
+      "worktree": "/home/kara/worktrees/muster-QA-MUSTER-042",
+      "branch": "wt/QA-MUSTER-042",
+      "worker_commit": "8d09a1e7 -> rebased 91c9ce65",
+      "integrated_commit": "91c9ce65",
+      "merge": "rebased onto e9d45337, ff-merged",
+      "judge_history": ["5389b22e PASS at 094c591a (pass_class=judged, authoritative)"],
+      "verdict_run": "5389b22e",
+      "board_commit_hash": "12bd0c3e952f0b8d251d94ca987c872582cbbc4e",
+      "outcome": "closed",
+      "evidence": "workflow.star branches inside workflow(data); guard TestDslDemoScriptsRun (internal/builtin/dsl_test.go:1228) enumerates all demo/scripts/*.star through runDsl and was mutation-proven to fail on top-level if; starlark-dsl.md Example 5 output matches the real --verbose run; boardctl validate 0 errors / 274 pre-existing warnings. Foreman re-ran `dsl run` at tip: rc=0, Input/Output/Success; --verbose adds the four bindings."
+    },
+    {
+      "task": "REVIEW-MUSTER-26",
+      "row_priority": "P3",
+      "worktree": "none (foreman-direct, single file)",
+      "branch": "main",
+      "worker_commit": "n/a",
+      "integrated_commit": "094c591a",
+      "merge": "direct commit on main",
+      "judge_history": ["38775446 PASS at 094c591a (pass_class=judged, authoritative)"],
+      "verdict_run": "38775446",
+      "board_commit_hash": "12bd0c3e952f0b8d251d94ca987c872582cbbc4e",
+      "outcome": "closed",
+      "evidence": "specs/PROTOCOLS.md:3 header names the six landed adapters with PROTO ids; grep -c DRAFT -> 0 (exit 1)."
+    },
+    {
+      "task": "REVIEW-MUSTER-30",
+      "row_priority": "P3",
+      "worktree": "none (foreman-direct, same change as REVIEW-MUSTER-26)",
+      "branch": "main",
+      "worker_commit": "n/a",
+      "integrated_commit": "094c591a",
+      "merge": "direct commit on main",
+      "judge_history": ["733ac603 PASS at 094c591a (pass_class=judged, authoritative)"],
+      "verdict_run": "733ac603",
+      "board_commit_hash": "12bd0c3e952f0b8d251d94ca987c872582cbbc4e",
+      "outcome": "closed",
+      "evidence": "specs/PROTOCOLS.md:13 executive summary lists the landed adapters with PROTO ids; grep -n 'still absent' -> no match (exit 1)."
+    }
+  ],
+  "gates": {
+    "merged_tree": "go build ./... rc=0; go vet ./cmd/openapi-cli ./internal/monitoring ./pkg/daemon ./internal/builtin ./pkg/dsl rc=0; gofmt -l on the same dirs printed nothing; go test -short -count=1 ./cmd/openapi-cli/... ./internal/monitoring/... ./pkg/daemon/... ./internal/builtin/... ./pkg/dsl/... all ok; golangci-lint on the same packages: 0 issues",
+    "per_row": "DF-066: env-unset arm writes nothing, env-set arm writes exactly one 0644 record; QA-MUSTER-054: four-arm XFF probe (unix/tcp x with/without client XFF); QA-MUSTER-042: dsl run rc=0 + guard mutation proof; REVIEW-MUSTER-26/30: grep assertions"
+  },
+  "independence_note": "DF-066 (cmd/openapi-cli + internal/monitoring), QA-MUSTER-054 (pkg/daemon/proxy.go + docs/guides/daemon-operations.md), QA-MUSTER-042 (demo/scripts + internal/builtin test + docs/guides/starlark-dsl.md + README), REVIEW-MUSTER-26/30 (specs/PROTOCOLS.md). No shared files; all depends_on empty.",
+  "incident": "CLI worker dispatch unavailable all tick (gateway session.create state.db lock contention). Workers ran as delegate_task children on the inherited parent seat. Two rows (DF-066, QA-MUSTER-054) completed with pass_class=degraded on the task-complete re-grade (second-pass reviewer silent); their authoritative judge-stage verdicts (9eb1c851, 4765eed9) are clean PASS at the product tip.",
+  "concurrent_writer": "Sibling PM tick muster-pm-2026-12-01-13-43-13 committed 12bd0c3e on top of 094c591a during the closeout and swept this tick's five closed rows into its board commit (disclosed in its message). The three rows that hit the 'row references commit X but verdict graded Y' refusal were repointed to the graded tip 12bd0c3e (field-only update, product tip named in the note) and re-completed.",
+  "post_merge_ci": {
+    "observed_at": "2026-12-01T14:20Z",
+    "tip_at_observation": "094c591a646bc2968b80313c858398c0de1f7e8f",
+    "state": "runs queued/in_progress at observation on 094c591a; one completed success. No conclusion=failure observed on this tip. Prior tip e99dd9bc carried INT-CI-15 (demo leg hosted red) and INT-CI-16 (Docker Build stamp step red), both already filed as board rows."
+  }
+}

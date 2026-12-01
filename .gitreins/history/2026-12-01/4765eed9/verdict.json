@@ -1,0 +1,292 @@
+{
+  "task_id": "QA-MUSTER-054",
+  "task_title": "Proxied requests must not carry X-Forwarded-For @",
+  "task_criteria": [
+    "PROOF: go test ./pkg/daemon/... -count=1 passes at HEAD and pkg/daemon proxy code no longer emits a synthetic @ value in X-Forwarded-For for Unix-socket clients, with a test asserting the forwarded header set. FAILIF: a proxied request still carries X-Forwarded-For @ or a client-supplied X-Forwarded-For passes through unaltered."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "094c591a646bc2968b80313c858398c0de1f7e8f",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "dac900a8d93338e086535e4864ec8fa549ce6ee295c6b663b197e1771d14fc16",
+  "working_tree_dirty_path_count": 5,
+  "items": [
+    {
+      "criterion": "PROOF: go test ./pkg/daemon/... -count=1 passes at HEAD and pkg/daemon proxy code no longer emits a synthetic @ value in X-Forwarded-For for Unix-socket clients, with a test asserting the forwarded header set. FAILIF: a proxied request still carries X-Forwarded-For @ or a client-supplied X-Forwarded-For passes through unaltered.",
+      "status": "PASS",
+      "detail": "go test ./pkg/daemon/... -count=1 exit_code=0, output \"ok  github.com/wojons/muster/pkg/daemon\t0.431s\". Fix at pkg/daemon/proxy.go:824-835: XFF is only Add'ed when net.SplitHostPort(r.RemoteAddr) succeeds; otherwise (\"@\" pseudo-host, unix socket path, empty) proxyReq.Header.Del(\"X-Forwarded-For\") strips any client-supplied value \u2014 no synthetic @ emission. Test asserting the forwarded header set: pkg/daemon/proxy_forwarded_test.go:120 TestProxyXForwardedFor (unix arms assert Empty set; TCP arms assert daemon-observed addr appended and client value not unaltered) plus TestProxyXForwardedForUnaddressableRemoteAddrStripped (\":148\") pinning strip for RemoteAddr \"@\", socket path and empty. Live -v run shows both assertions exercising real values: \"PROBE arm=unix clientXFF=\\\"203.0.113.7\\\" received X-Forwarded-For set: []string(nil)\" and \"PROBE arm=tcp ... set: []string{\\\"203.0.113.7\\\", \\\"127.0.0.1:42770\\\"}\"; all TestProxyXForwardedFor* subtests PASS."
+    },
+    {
+      "criterion": "Derived: the XFF fix is reachable from the production entrypoint that serves unix-socket proxy clients",
+      "status": "PASS",
+      "detail": "cmd/daemon/main.go:268 and :271 build the production handler via daemon.NewProxyHandlerWithAuth / daemon.NewProxyHandler; all three constructors (proxy.go:659, :691, :710) set forwardedFor:true, and the strip guard lives in the single shared ServeHTTP XFF block (proxy.go:824), so every proxied request \u2014 including the unix-socket serving path this daemon binds \u2014 passes through the corrected code.",
+      "derived": true
+    },
+    {
+      "criterion": "Derived: documented X-Forwarded-For behaviour matches the shipped code (seam between docs and behaviour)",
+      "status": "PASS",
+      "detail": "docs/guides/daemon-operations.md:280-311 documents exactly the implemented semantics \u2014 unix-socket client: header omitted and client-supplied XFF stripped; TCP client: daemon-observed address appended so a client claim never passes through unaltered \u2014 matching proxy.go:807-835 and naming the asserting tests (TestXFFProbe / TestProxyXForwardedFor) that exist in proxy_forwarded_test.go.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.016s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n8:53AM INF scanned ~32788423 bytes (32.79 MB) in 1.74s\n8:53AM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.016s\nok  \tgithub.com/wojons/muster/cmd/daemon\t12.453s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t13.664s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.630s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.011s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t8.862s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.031s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.247s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.283s\nok  \tgithub.com/wojons/muster/internal/builtin\t10.410s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.222s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.018s\nok  \tgithub.com/wojons/muster/internal/version\t0.011s\nok  \tgithub.com/wojons/muster/packaging\t0.127s\nok  \tgithub.com/wojons/muster/pkg/auth\t7.530s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.267s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.396s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.016s\nok  \tgithub.com/wojons/muster/pkg/client\t5.268s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.482s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.449s\nok  \tgithub.com/wojons/muster/pkg/config\t0.035s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.447s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.009s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.003s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.325s\nok  \tgithub.com/wojons/muster/pkg/log\t0.004s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.035s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.006s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.197s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.006s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.431s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.220s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.314s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.513s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.938s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.020s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.457s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.056s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.117s\nok  \tgithub.com/wojons/muster/pkg/request\t17.900s\nok  \tgithub.com/wojons/muster/pkg/response\t0.005s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.068s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.233s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.004s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.009s\nok  \tgithub.com/wojons/muster/test/docker\t1.445s\nok  \tgithub.com/wojons/muster/test/e2e\t7.104s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.015s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.004s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.031s\nok  \tgithub.com/wojons/muster/test/production\t3.625s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.009s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: go test ./pkg/daemon/... -count=1 passes at HEAD and pkg/daemon proxy code no longer emits a synthetic @ value in X-Forwarded-For for Unix-socket clients, with a test asserting the forwarded header set. FAILIF: a proxied request still carries X-Forwarded-For @ or a client-supplied X-Forwarded-For passes through unaltered.: go test ./pkg/daemon/... -count=1 exit_code=0, output \"ok  github.com/wojons/muster/pkg/daemon\t0.431s\". Fix at pkg/daemon/proxy.go:824-835: XFF is only Add'ed when net.SplitHostPort(r.RemoteAddr) succeeds; otherwise (\"@\" pseudo-host, unix socket path, empty) proxyReq.Header.Del(\"X-Forwarded-For\") strips any client-supplied value \u2014 no synthetic @ emission. Test asserting the forwarded header set: pkg/daemon/proxy_forwarded_test.go:120 TestProxyXForwardedFor (unix arms assert Empty set; TCP arms assert daemon-observed addr appended and client value not unaltered) plus TestProxyXForwardedForUnaddressableRemoteAddrStripped (\":148\") pinning strip for RemoteAddr \"@\", socket path and empty. Live -v run shows both assertions exercising real values: \"PROBE arm=unix clientXFF=\\\"203.0.113.7\\\" received X-Forwarded-For set: []string(nil)\" and \"PROBE arm=tcp ... set: []string{\\\"203.0.113.7\\\", \\\"127.0.0.1:42770\\\"}\"; all TestProxyXForwardedFor* subtests PASS.\n  \u2713 Derived: the XFF fix is reachable from the production entrypoint that serves unix-socket proxy clients: cmd/daemon/main.go:268 and :271 build the production handler via daemon.NewProxyHandlerWithAuth / daemon.NewProxyHandler; all three constructors (proxy.go:659, :691, :710) set forwardedFor:true, and the strip guard lives in the single shared ServeHTTP XFF block (proxy.go:824), so every proxied request \u2014 including the unix-socket serving path this daemon binds \u2014 passes through the corrected code.\n  \u2713 Derived: documented X-Forwarded-For behaviour matches the shipped code (seam between docs and behaviour): docs/guides/daemon-operations.md:280-311 documents exactly the implemented semantics \u2014 unix-socket client: header omitted and client-supplied XFF stripped; TCP client: daemon-observed address appended so a client claim never passes through unaltered \u2014 matching proxy.go:807-835 and naming the asserting tests (TestXFFProbe / TestProxyXForwardedFor) that exist in proxy_forwarded_test.go.\nQA-MUSTER-054 is satisfied: the daemon's proxy no longer emits the \"@\" pseudo-host (proxy.go:824-835 strips XFF for unaddressable peers), a client-supplied XFF never passes through unaltered (appended on TCP, deleted on unix), fresh `go test ./pkg/daemon/... -count=1` passes with the header-set assertions in proxy_forwarded_test.go, and the production entrypoint (cmd/daemon/main.go:268-271) reaches the fixed code path.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: go test ./pkg/daemon/... -count=1 passes at HEAD and pkg/daemon proxy code no longer emits a synthetic @ value in X-Forwarded-For for Unix-socket clients, with a test asserting the forwarded header set. FAILIF: a proxied request still carries X-Forwarded-For @ or a client-supplied X-Forwarded-For passes through unaltered.: go test ./pkg/daemon/... -count=1 exit_code=0, output \"ok  github.com/wojons/muster/pkg/daemon\t0.431s\". Fix at pkg/daemon/proxy.go:824-835: XFF is only Add'ed when net.SplitHostPort(r.RemoteAddr) succeeds; otherwise (\"@\" pseudo-host, unix socket path, empty) proxyReq.Header.Del(\"X-Forwarded-For\") strips any client-supplied value \u2014 no synthetic @ emission. Test asserting the forwarded header set: pkg/daemon/proxy_forwarded_test.go:120 TestProxyXForwardedFor (unix arms assert Empty set; TCP arms assert daemon-observed addr appended and client value not unaltered) plus TestProxyXForwardedForUnaddressableRemoteAddrStripped (\":148\") pinning strip for RemoteAddr \"@\", socket path and empty. Live -v run shows both assertions exercising real values: \"PROBE arm=unix clientXFF=\\\"203.0.113.7\\\" received X-Forwarded-For set: []string(nil)\" and \"PROBE arm=tcp ... set: []string{\\\"203.0.113.7\\\", \\\"127.0.0.1:42770\\\"}\"; all TestProxyXForwardedFor* subtests PASS.\n  \u2713 Derived: the XFF fix is reachable from the production entrypoint that serves unix-socket proxy clients: cmd/daemon/main.go:268 and :271 build the production handler via daemon.NewProxyHandlerWithAuth / daemon.NewProxyHandler; all three constructors (proxy.go:659, :691, :710) set forwardedFor:true, and the strip guard lives in the single shared ServeHTTP XFF block (proxy.go:824), so every proxied request \u2014 including the unix-socket serving path this daemon binds \u2014 passes through the corrected code.\n  \u2713 Derived: documented X-Forwarded-For behaviour matches the shipped code (seam between docs and behaviour): docs/guides/daemon-operations.md:280-311 documents exactly the implemented semantics \u2014 unix-socket client: header omitted and client-supplied XFF stripped; TCP client: daemon-observed address appended so a client claim never passes through unaltered \u2014 matching proxy.go:807-835 and naming the asserting tests (TestXFFProbe / TestProxyXForwardedFor) that exist in proxy_forwarded_test.go.\nQA-MUSTER-054 is satisfied: the daemon's proxy no longer emits the \"@\" pseudo-host (proxy.go:824-835 strips XFF for unaddressable peers), a client-supplied XFF never passes through unaltered (appended on TCP, deleted on unix), fresh `go test ./pkg/daemon/... -count=1` passes with the header-set assertions in proxy_forwarded_test.go, and the production entrypoint (cmd/daemon/main.go:268-271) reaches the fixed code path.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: go test ./pkg/daemon/... -count=1 passes at HEAD and pkg/daemon proxy code no longer emits a synthetic @ value in X-Forwarded-For for Unix-socket clients, with a test asserting the forwarded header set. FAILIF: a proxied request still carries X-Forwarded-For @ or a client-supplied X-Forwarded-For passes through unaltered.",
+                "status": "PASS",
+                "detail": "go test ./pkg/daemon/... -count=1 exit_code=0, output \"ok  github.com/wojons/muster/pkg/daemon\t0.431s\". Fix at pkg/daemon/proxy.go:824-835: XFF is only Add'ed when net.SplitHostPort(r.RemoteAddr) succeeds; otherwise (\"@\" pseudo-host, unix socket path, empty) proxyReq.Header.Del(\"X-Forwarded-For\") strips any client-supplied value \u2014 no synthetic @ emission. Test asserting the forwarded header set: pkg/daemon/proxy_forwarded_test.go:120 TestProxyXForwardedFor (unix arms assert Empty set; TCP arms assert daemon-observed addr appended and client value not unaltered) plus TestProxyXForwardedForUnaddressableRemoteAddrStripped (\":148\") pinning strip for RemoteAddr \"@\", socket path and empty. Live -v run shows both assertions exercising real values: \"PROBE arm=unix clientXFF=\\\"203.0.113.7\\\" received X-Forwarded-For set: []string(nil)\" and \"PROBE arm=tcp ... set: []string{\\\"203.0.113.7\\\", \\\"127.0.0.1:42770\\\"}\"; all TestProxyXForwardedFor* subtests PASS.",
+                "resolution_probability": 0.16
+              },
+              {
+                "criterion": "Derived: the XFF fix is reachable from the production entrypoint that serves unix-socket proxy clients",
+                "status": "PASS",
+                "detail": "cmd/daemon/main.go:268 and :271 build the production handler via daemon.NewProxyHandlerWithAuth / daemon.NewProxyHandler; all three constructors (proxy.go:659, :691, :710) set forwardedFor:true, and the strip guard lives in the single shared ServeHTTP XFF block (proxy.go:824), so every proxied request \u2014 including the unix-socket serving path this daemon binds \u2014 passes through the corrected code.",
+                "derived": true
+              },
+              {
+                "criterion": "Derived: documented X-Forwarded-For behaviour matches the shipped code (seam between docs and behaviour)",
+                "status": "PASS",
+                "detail": "docs/guides/daemon-operations.md:280-311 documents exactly the implemented semantics \u2014 unix-socket client: header omitted and client-supplied XFF stripped; TCP client: daemon-observed address appended so a client claim never passes through unaltered \u2014 matching proxy.go:807-835 and naming the asserting tests (TestXFFProbe / TestProxyXForwardedFor) that exist in proxy_forwarded_test.go.",
+                "derived": true
+              }
+            ],
+            "summary": "QA-MUSTER-054 is satisfied: the daemon's proxy no longer emits the \"@\" pseudo-host (proxy.go:824-835 strips XFF for unaddressable peers), a client-supplied XFF never passes through unaltered (appended on TCP, deleted on unix), fresh `go test ./pkg/daemon/... -count=1` passes with the header-set assertions in proxy_forwarded_test.go, and the production entrypoint (cmd/daemon/main.go:268-271) reaches the fixed code path.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 6598
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 6598
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"QA-MUSTER-054\"}",
+          "exit_code": 0,
+          "output_sha": "f8e04d883024682578bc8439e23c5c24d892a0a5619c92058ea85b7664b75af7"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"X-Forwarded-For\"}",
+          "exit_code": 0,
+          "output_sha": "5fcabe79e89c0eaf91ea5c25bcf317d80c855492b549d4225823722422672f72"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls pkg/daemon/ && git log --oneline -5",
+          "exit_code": 0,
+          "output_sha": "e61a845055c94528bb0e14631348caaa816c227be5d0721570b5abb39a1fdd18"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 110, \"offset\": 760, \"path\": \"pkg/daemon/proxy.go\"}",
+          "exit_code": 0,
+          "output_sha": "d39a52eedea26768e51ce55442b081b8447b6d33cb5c559a6a07096e368dad90"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"pkg/daemon/proxy_forwarded_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "a12d6c2893f0b6b98c7268aa93a6874866a0001bed0ccae2e24060bf381a0f1e"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"pkg/daemon/*.go\", \"regex\": \"isHopHeader|forwardedFor\"}",
+          "exit_code": 0,
+          "output_sha": "0d76248687aafffbc08f7b277bbe59d89ad41d5decef106c3e685984915311ac"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"func NewProxyHandler\" -A 60 pkg/daemon/proxy.go | head -100",
+          "exit_code": 0,
+          "output_sha": "f708a9514008023bfa067173b12a570117aaf0cfe4a2a850b823d7b893215296"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"NewProxyHandler\" --include=\"*.go\" | grep -v \"_test.go\" | grep -v \"pkg/daemon/proxy.go\"",
+          "exit_code": 0,
+          "output_sha": "48a099bd09c0e1448f20325fa23c42bf9295de391f11f7309eb2aa7c8bf91ee7"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 270,320p docs/guides/daemon-operations.md && git show --stat e9d45337",
+          "exit_code": 0,
+          "output_sha": "d9d05d3ad637147ccc530712b2aa75f9c27aeb8642da17b2b0150145920d7e9a"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 240,300p cmd/daemon/main.go",
+          "exit_code": 0,
+          "output_sha": "2edf02aa9e36ab117d70e9cd0045d88773f73f6b47e04798e8aea1249bc1fcdc"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./pkg/daemon/... -count=1 -run 'TestXFFProbe|TestProxyXForwardedFor' -v 2>&1 | tail -40",
+          "exit_code": 0,
+          "output_sha": "423708d2898c9b296140a32e1f7a4d9db04fc622cb236b265650846e0ec8f4e4"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./pkg/daemon/... -count=1 2>&1 | tail -10",
+          "exit_code": 0,
+          "output_sha": "60cd8d8ee73f95910508fab8f75fe538e471f0e86b3d7cb1fd45d76b8b7680da"
+        },
+        {
+          "tool": "run_command",
+          "command": "go vet ./pkg/daemon/... && git status --porcelain | head -5",
+          "exit_code": 0,
+          "output_sha": "c60e291b0a0614c6fb83045d5eae6a56e76b1c6dff09b1b1814edef31c842c31"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: go test ./pkg/daemon/... -count=1 exit_code=0, \\\"ok github.com/wojons/muster/pkg/daemon 0.431s\\\". pkg/daemon/proxy.go:807-835: XFF append only under net.SplitHostPort success; unaddressable peers (\\\"@\\\") get proxyReq.Header.Del(\\\"X-Forwarded-For\\\") instead of Add. Live probe output: arm=unix clientXFF=\\\"203.0.113.7\\\" -> set []string(nil) (no \\\"@\\\"), arm=tcp -> {\\\"203.0.113.7\\\",\\\"127.0.0.1:42770\\\"} (append, not passthrough). Tests asserting the forwarded header set: pkg/daemon/proxy_forwarded_test.go:120 TestProxyXForwardedFor (4 subtests) and :148 TestProxyXForwardedForUnaddressableRemoteAddrStripped (\\\"@\\\"/socket-path/empty RemoteAddr).\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "385bc7269218314b8a78adadeb67e951f06c5b2ad04b250a224ce874804cb487"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Derived criteria considered:\\n- derived_0: Reachability \\u2014 the fix applies to the production proxy path used by unix-socket clients. VERIFIED: cmd/daemon/main.go:268/271 construct the handler via daemon.NewProxyHandlerWithAuth / NewProxyHandler from pkg/daemon, and the guard lives in the single shared ServeHTTP XFF block (proxy.go:824-835); all constructors set forwardedFor:true (proxy.go:659, 691, 710). Status: PASS.\\n- derived_1: Docs consistency \\u2014 documented behaviour matches code. VERIFIED: docs/guides/daemon-operations.md:280-311 documents omit+strip for unix clients and append semantics for TCP, matching proxy.go:807-835 exactly. Status: PASS.\\nOnly these two were needed; both PASS \\u2014 no derived FAIL.\\n\", \"key\": \"derived_summary\"}",
+          "exit_code": 0,
+          "output_sha": "e90081bdafe464479ef611cd6c39f952a13346e18b9a8a3ad8e3ea9e457f30e3"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 6598
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [
+      {
+        "severity": "low",
+        "file": "specs/PROTOCOLS.md",
+        "line": 5,
+        "detection": "document content changed but self-describing metadata lines ('Last Updated', 'Version') immediately adjacent to the edit were left untouched",
+        "detail": "The Status line (line 3) was rewritten from 'DRAFT \u2014 design only' to 'ADAPTERS LANDING' and the Executive Summary was substantially replaced, yet '**Last Updated**: 2026-09-26' and '**Version**: 1.1.0' remain unchanged, so the metadata no longer reflects this update.",
+        "category": "unknown",
+        "fingerprint": "34b56c4bdb9db7fba9c606b009b667296b37e7fdb8759164de021999f8c018ca",
+        "state": "ACTIVE",
+        "echo": "[low][unknown] specs/PROTOCOLS.md:5 \u2014 document content changed but self-describing metadata lines ('Last Updated', 'Version') immediately adjacent to the edit were left untouched\nThe Status line (line 3) was rewritten from 'DRAFT \u2014 design only' to 'ADAPTERS LANDING' and the Executive Summary was substantially replaced, yet '**Last Updated**: 2026-09-26' and '**Version**: 1.1.0' remain unchanged, so the metadata no longer reflects this update."
+      }
+    ],
+    "summary": "Documentation-only status update that is internally consistent (five adapters listed in both hunks, matching PROTO IDs and demo legs), with the only issue being the stale 'Last Updated'/'Version' metadata left unchanged beside the substantive edits.",
+    "review_state": {
+      "emitted": [
+        {
+          "severity": "low",
+          "file": "specs/PROTOCOLS.md",
+          "line": 5,
+          "detection": "document content changed but self-describing metadata lines ('Last Updated', 'Version') immediately adjacent to the edit were left untouched",
+          "detail": "The Status line (line 3) was rewritten from 'DRAFT \u2014 design only' to 'ADAPTERS LANDING' and the Executive Summary was substantially replaced, yet '**Last Updated**: 2026-09-26' and '**Version**: 1.1.0' remain unchanged, so the metadata no longer reflects this update.",
+          "category": "unknown",
+          "fingerprint": "34b56c4bdb9db7fba9c606b009b667296b37e7fdb8759164de021999f8c018ca",
+          "state": "ACTIVE",
+          "echo": "[low][unknown] specs/PROTOCOLS.md:5 \u2014 document content changed but self-describing metadata lines ('Last Updated', 'Version') immediately adjacent to the edit were left untouched\nThe Status line (line 3) was rewritten from 'DRAFT \u2014 design only' to 'ADAPTERS LANDING' and the Executive Summary was substantially replaced, yet '**Last Updated**: 2026-09-26' and '**Version**: 1.1.0' remain unchanged, so the metadata no longer reflects this update."
+        }
+      ],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.016s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.016s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: go test ./pkg/daemon/... -count=1 passes at HEAD and pkg/daemon proxy code no longer emits a synthetic @ value in X-Forwarded-For for Unix-socket clients, with a test asserting the forwarded header set. FAILIF: a proxied request still carries X-Forwarded-For @ or a client-supplied X-Forwarded-For passes through unaltered.: go test ./pkg/daemon/... -count=1 exit_code=0, output \"ok  github.com/wojons/muster/pkg/daemon\t0.431s\". Fix at pkg/daemon/proxy.go:824-835: XFF is only Add'ed when net.SplitHostPort(r.RemoteAddr) succeeds; otherwise (\"@\" pseudo-host, unix socket path, empty) proxyReq.Header.Del(\"X-Forwarded-For\") strips any client-supplied value \u2014 no synthetic @ emission. Test asserting the forwarded header set: pkg/daemon/proxy_forwarded_test.go:120 TestProxyXForwardedFor (unix arms assert Empty set; TCP arms assert daemon-observed addr appended and client value not unaltered) plus TestProxyXForwardedForUnaddressableRemoteAddrStripped (\":148\") pinning strip for RemoteAddr \"@\", socket path and empty. Live -v run shows both assertions exercising real values: \"PROBE arm=unix clientXFF=\\\"203.0.113.7\\\" received X-Forwarded-For set: []string(nil)\" and \"PROBE arm=tcp ... set: []string{\\\"203.0.113.7\\\", \\\"127.0.0.1:42770\\\"}\"; all TestProxyXForwardedFor* subtests PASS.\n  \u2713 Derived: the XFF fix is reachable from the production entrypoint that serves unix-socket proxy clients: cmd/daemon/main.go:268 and :271 build the production handler via daemon.NewProxyHandlerWithAuth / daemon.NewProxyHandler; all three constructors (proxy.go:659, :691, :710) set forwardedFor:true, and the strip guard lives in the single shared ServeHTTP XFF block (proxy.go:824), so every proxied request \u2014 including the unix-socket serving path this daemon binds \u2014 passes through the corrected code.\n  \u2713 Derived: documented X-Forwarded-For behaviour matches the shipped code (seam between docs and behaviour): docs/guides/daemon-operations.md:280-311 documents exactly the implemented semantics \u2014 unix-socket client: header omitted and client-supplied XFF stripped; TCP client: daemon-observed address appended so a client claim never passes through unaltered \u2014 matching proxy.go:807-835 and naming the asserting tests (TestXFFProbe / TestProxyXForwardedFor) that exist in proxy_forwarded_test.go.\nQA-MUSTER-054 is satisfied: the daemon's proxy no longer emits the \"@\" pseudo-host (proxy.go:824-835 strips XFF for unaddressable peers), a client-supplied XFF never passes through unaltered (appended on TCP, deleted on unix), fresh `go test ./pkg/daemon/... -count=1` passes with the header-set assertions in proxy_forwarded_test.go, and the production entrypoint (cmd/daemon/main.go:268-271) reaches the fixed code path.\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T13:55:11.599103",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T13:55:11.617461+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 4929,
+        "truncated": false,
+        "source": "git show 094c591a646b"
+      }
+    ],
+    "task_id": "QA-MUSTER-054"
+  }
+}

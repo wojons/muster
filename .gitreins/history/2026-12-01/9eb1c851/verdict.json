@@ -1,0 +1,364 @@
+{
+  "task_id": "DF-066",
+  "task_title": "CLI completion record opt-in (no default /var/lib/node_exporter writes)",
+  "task_criteria": [
+    "PROOF: go test ./internal/monitoring/... -count=1 passes at HEAD; when MUSTER_CLI_METRICS_PATH and MUSTER_TEXTFILE_DIR are unset the entrypoint performs no MkdirAll under /var/lib/node_exporter and writes no completion record, and a test covers the unset-env arm. FAILIF: an env-unset invocation still creates /var/lib/node_exporter or emits a per-invocation stderr warning."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "094c591a646bc2968b80313c858398c0de1f7e8f",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "dac900a8d93338e086535e4864ec8fa549ce6ee295c6b663b197e1771d14fc16",
+  "working_tree_dirty_path_count": 5,
+  "items": [
+    {
+      "criterion": "PROOF: go test ./internal/monitoring/... -count=1 passes at HEAD; when MUSTER_CLI_METRICS_PATH and MUSTER_TEXTFILE_DIR are unset the entrypoint performs no MkdirAll under /var/lib/node_exporter and writes no completion record, and a test covers the unset-env arm. FAILIF: an env-unset invocation still creates /var/lib/node_exporter or emits a per-invocation stderr warning.",
+      "status": "PASS",
+      "detail": "(1) Fresh run: `go test ./internal/monitoring/... -count=1` \u2192 exit_code=0, \"ok github.com/wojons/muster/internal/monitoring 0.152s\". (2) Opt-in rule: internal/monitoring/textfile.go:67-71 \u2014 CLITextfilePath() returns \"\" when neither env var is set; the /var/lib/node_exporter fallback (defaultTextfile, textfile.go:21) is only reachable via MCPTextfilePath() (textfile.go:44-52) consumed by cmd/mcp-server/main.go:308, not by the CLI. (3) Entrypoint: cmd/openapi-cli/main.go:175 calls recordCLICompletion at the single exit of run(); main.go:468-473 returns BEFORE any filesystem interaction when path==\"\" \u2014 before monitoring.AcquireTextfileLock (filelock.go:41 os.MkdirAll(dir), :43 OpenFile O_CREATE of the .lock sidecar), before loadCLITextfile, before the writer's MkdirAll (textfile.go:108). No stderr warning exists on this arm: the only warning sites (main.go:295 unparsable record, main.go:491 lock failure, main.go:503 write failure) are all downstream of the early return, so an env-unset invocation can create nothing and print nothing. (4) Unset-env test coverage, two levels: cmd/openapi-cli/main_test.go:627-681 TestCLICompletionRecord_UnsetEnvPublishesNothing sets both env vars to \"\" via t.Setenv, redirects cliCompletionWarnWriter to a buffer, drives the real entrypoint runWithArgs(t, \"version\"), asserts the warning buffer is empty and that /var/lib/node_exporter/textfile/muster_cli.prom plus its .lock sidecar were never created (or, if pre-existing on a dev host, untouched); it passed in this session (exit 0, executed as uid 1000 so the root-skip at main_test.go:629 did not trigger). Unit-level: internal/monitoring/textfile_test.go:119-125 TestCLITextfilePath_UnsetEnvOptsOut asserts CLITextfilePath()==\"\" with both vars empty; passed fresh. (5) The package TestMain (main_test.go:28-39) only sets MUSTER_CLI_METRICS_PATH when unset, so it cannot mask the arm; TestCLICompletionRecord_UnsetEnvPublishesNothing explicitly t.Setenv's both to \"\" inside the test. FAILIF arms both disproven: no MkdirAll under /var/lib/node_exporter (early return precedes every MkdirAll on the path) and no stderr warning (buffer asserted empty; all warn sites behind the return)."
+    },
+    {
+      "criterion": "DF-066 opt-in is scoped to the CLI record only \u2014 the MCP textfile default behavior is unregressed",
+      "status": "PASS",
+      "detail": "internal/monitoring/textfile.go:44-52 MCPTextfilePath() still falls back to defaultTextfile /var/lib/node_exporter/textfile/muster_mcp.prom (textfile.go:21) and cmd/mcp-server/main.go:308 consumes it unchanged. Fresh run of all MCP writer tests: TestMCPTextfilePath_EnvPrecedence, TestMCPTextfileWriter_AtomicPublish, TestMCPTextfileWriter_PublishedModeIsWorldReadable, TestMCPTextfileWriter_RepairsPreExisting0600Record, TestMCPTextfileWriter_TextfileModeOverride, TestMCPTextfileWriter_NilRegistry \u2014 6/6 PASS, ok internal/monitoring, exit_code=0.",
+      "derived": true
+    },
+    {
+      "criterion": "Opt-in arm still publishes end-to-end: configured collector path produces a valid record via atomic write and the DF-064 lock",
+      "status": "PASS",
+      "detail": "cmd/openapi-cli/main_test.go:549-586 TestCLICompletionRecord_AccumulatesAcrossInvocations (passed fresh, -count=1): sets MUSTER_CLI_METRICS_PATH, drives the real run() twice, asserts muster_cli_invocations_total{command=\"version\",status=\"success\"} 1, cross-invocation accumulation of the histogram, and empty filepath.Glob(*.tmp) proving atomic publish leaves no temp files. Lock machinery: TestAcquireTextfileLock_SerializesConcurrentWriters / _ReleaseAllowsReacquire / _FailureReturnsError all PASS in the same fresh run; completion_concurrency_test.go:50,89 sets MUSTER_CLI_METRICS_PATH before calling recordCLICompletion and passes.",
+      "derived": true
+    },
+    {
+      "criterion": "No consumer of CLITextfilePath treats the new \"\" return as a real path",
+      "status": "PASS",
+      "detail": "search_pattern for CLITextfilePath across *.go returned exactly: definition internal/monitoring/textfile.go:67; tests internal/monitoring/textfile_test.go:101,104,108,119,123 and cmd/openapi-cli/main_test.go:22,554; sole production consumer cmd/openapi-cli/main.go:468, which guards `if path == \"\" { return }` at main.go:469-473 before touching the filesystem. No other call sites exist.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.009s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n8:50AM INF scanned ~32788233 bytes (32.79 MB) in 2.37s\n8:50AM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.009s\nok  \tgithub.com/wojons/muster/cmd/daemon\t16.163s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t19.638s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.759s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.005s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t10.390s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.013s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.084s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.472s\nok  \tgithub.com/wojons/muster/internal/builtin\t10.554s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.400s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.006s\nok  \tgithub.com/wojons/muster/internal/version\t0.006s\nok  \tgithub.com/wojons/muster/packaging\t0.069s\nok  \tgithub.com/wojons/muster/pkg/auth\t8.493s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.263s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.394s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.004s\nok  \tgithub.com/wojons/muster/pkg/client\t5.400s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.601s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.450s\nok  \tgithub.com/wojons/muster/pkg/config\t0.062s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.519s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.017s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.007s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.377s\nok  \tgithub.com/wojons/muster/pkg/log\t0.004s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.069s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.029s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.231s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.019s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.553s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.454s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.468s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.628s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.982s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.035s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.461s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.067s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.119s\nok  \tgithub.com/wojons/muster/pkg/request\t17.779s\nok  \tgithub.com/wojons/muster/pkg/response\t0.004s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.070s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.259s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.005s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.008s\nok  \tgithub.com/wojons/muster/test/docker\t1.748s\nok  \tgithub.com/wojons/muster/test/e2e\t10.114s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.015s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.016s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.033s\nok  \tgithub.com/wojons/muster/test/production\t5.674s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.013s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: go test ./internal/monitoring/... -count=1 passes at HEAD; when MUSTER_CLI_METRICS_PATH and MUSTER_TEXTFILE_DIR are unset the entrypoint performs no MkdirAll under /var/lib/node_exporter and writes no completion record, and a test covers the unset-env arm. FAILIF: an env-unset invocation still creates /var/lib/node_exporter or emits a per-invocation stderr warning.: (1) Fresh run: `go test ./internal/monitoring/... -count=1` \u2192 exit_code=0, \"ok github.com/wojons/muster/internal/monitoring 0.152s\". (2) Opt-in rule: internal/monitoring/textfile.go:67-71 \u2014 CLITextfilePath() returns \"\" when neither env var is set; the /var/lib/node_exporter fallback (defaultTextfile, textfile.go:21) is only reachable via MCPTextfilePath() (textfile.go:44-52) consumed by cmd/mcp-server/main.go:308, not by the CLI. (3) Entrypoint: cmd/openapi-cli/main.go:175 calls recordCLICompletion at the single exit of run(); main.go:468-473 returns BEFORE any filesystem interaction when path==\"\" \u2014 before monitoring.AcquireTextfileLock (filelock.go:41 os.MkdirAll(dir), :43 OpenFile O_CREATE of the .lock sidecar), before loadCLITextfile, before the writer's MkdirAll (textfile.go:108). No stderr warning exists on this arm: the only warning sites (main.go:295 unparsable record, main.go:491 lock failure, main.go:503 write failure) are all downstream of the early return, so an env-unset invocation can create nothing and print nothing. (4) Unset-env test coverage, two levels: cmd/openapi-cli/main_test.go:627-681 TestCLICompletionRecord_UnsetEnvPublishesNothing sets both env vars to \"\" via t.Setenv, redirects cliCompletionWarnWriter to a buffer, drives the real entrypoint runWithArgs(t, \"version\"), asserts the warning buffer is empty and that /var/lib/node_exporter/textfile/muster_cli.prom plus its .lock sidecar were never created (or, if pre-existing on a dev host, untouched); it passed in this session (exit 0, executed as uid 1000 so the root-skip at main_test.go:629 did not trigger). Unit-level: internal/monitoring/textfile_test.go:119-125 TestCLITextfilePath_UnsetEnvOptsOut asserts CLITextfilePath()==\"\" with both vars empty; passed fresh. (5) The package TestMain (main_test.go:28-39) only sets MUSTER_CLI_METRICS_PATH when unset, so it cannot mask the arm; TestCLICompletionRecord_UnsetEnvPublishesNothing explicitly t.Setenv's both to \"\" inside the test. FAILIF arms both disproven: no MkdirAll under /var/lib/node_exporter (early return precedes every MkdirAll on the path) and no stderr warning (buffer asserted empty; all warn sites behind the return).\n  \u2713 DF-066 opt-in is scoped to the CLI record only \u2014 the MCP textfile default behavior is unregressed: internal/monitoring/textfile.go:44-52 MCPTextfilePath() still falls back to defaultTextfile /var/lib/node_exporter/textfile/muster_mcp.prom (textfile.go:21) and cmd/mcp-server/main.go:308 consumes it unchanged. Fresh run of all MCP writer tests: TestMCPTextfilePath_EnvPrecedence, TestMCPTextfileWriter_AtomicPublish, TestMCPTextfileWriter_PublishedModeIsWorldReadable, TestMCPTextfileWriter_RepairsPreExisting0600Record, TestMCPTextfileWriter_TextfileModeOverride, TestMCPTextfileWriter_NilRegistry \u2014 6/6 PASS, ok internal/monitoring, exit_code=0.\n  \u2713 Opt-in arm still publishes end-to-end: configured collector path produces a valid record via atomic write and the DF-064 lock: cmd/openapi-cli/main_test.go:549-586 TestCLICompletionRecord_AccumulatesAcrossInvocations (passed fresh, -count=1): sets MUSTER_CLI_METRICS_PATH, drives the real run() twice, asserts muster_cli_invocations_total{command=\"version\",status=\"success\"} 1, cross-invocation accumulation of the histogram, and empty filepath.Glob(*.tmp) proving atomic publish leaves no temp files. Lock machinery: TestAcquireTextfileLock_SerializesConcurrentWriters / _ReleaseAllowsReacquire / _FailureReturnsError all PASS in the same fresh run; completion_concurrency_test.go:50,89 sets MUSTER_CLI_METRICS_PATH before calling recordCLICompletion and passes.\n  \u2713 No consumer of CLITextfilePath treats the new \"\" return as a real path: search_pattern for CLITextfilePath across *.go returned exactly: definition internal/monitoring/textfile.go:67; tests internal/monitoring/textfile_test.go:101,104,108,119,123 and cmd/openapi-cli/main_test.go:22,554; sole production consumer cmd/openapi-cli/main.go:468, which guards `if path == \"\" { return }` at main.go:469-473 before touching the filesystem. No other call sites exist.\nDF-066 is fully delivered: CLITextfilePath() returns \"\" when both env vars are unset so the entrypoint's recordCLICompletion returns before any MkdirAll, lock sidecar, temp file, or stderr warning; go test ./internal/monitoring/... -count=1 passes fresh and two tests (integration TestCLICompletionRecord_UnsetEnvPublishesNothing, run non-root, and unit TestCLITextfilePath_UnsetEnvOptsOut) cover the unset-env arm, while the MCP default and opt-in publish path remain unregressed.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n\n\u2026 [3986 chars omitted \u2014 3 line(s)] \u2026\n  \u2713 No consumer of CLITextfilePath treats the new \"\" return as a real path: search_pattern for CLITextfilePath across *.go returned exactly: definition internal/monitoring/textfile.go:67; tests internal/monitoring/textfile_test.go:101,104,108,119,123 and cmd/openapi-cli/main_test.go:22,554; sole production consumer cmd/openapi-cli/main.go:468, which guards `if path == \"\" { return }` at main.go:469-473 before touching the filesystem. No other call sites exist.\nDF-066 is fully delivered: CLITextfilePath() returns \"\" when both env vars are unset so the entrypoint's recordCLICompletion returns before any MkdirAll, lock sidecar, temp file, or stderr warning; go test ./internal/monitoring/... -count=1 passes fresh and two tests (integration TestCLICompletionRecord_UnsetEnvPublishesNothing, run non-root, and unit TestCLITextfilePath_UnsetEnvOptsOut) cover the unset-env arm, while the MCP default and opt-in publish path remain unregressed.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: go test ./internal/monitoring/... -count=1 passes at HEAD; when MUSTER_CLI_METRICS_PATH and MUSTER_TEXTFILE_DIR are unset the entrypoint performs no MkdirAll under /var/lib/node_exporter and writes no completion record, and a test covers the unset-env arm. FAILIF: an env-unset invocation still creates /var/lib/node_exporter or emits a per-invocation stderr warning.",
+                "status": "PASS",
+                "detail": "(1) Fresh run: `go test ./internal/monitoring/... -count=1` \u2192 exit_code=0, \"ok github.com/wojons/muster/internal/monitoring 0.152s\". (2) Opt-in rule: internal/monitoring/textfile.go:67-71 \u2014 CLITextfilePath() returns \"\" when neither env var is set; the /var/lib/node_exporter fallback (defaultTextfile, textfile.go:21) is only reachable via MCPTextfilePath() (textfile.go:44-52) consumed by cmd/mcp-server/main.go:308, not by the CLI. (3) Entrypoint: cmd/openapi-cli/main.go:175 calls recordCLICompletion at the single exit of run(); main.go:468-473 returns BEFORE any filesystem interaction when path==\"\" \u2014 before monitoring.AcquireTextfileLock (filelock.go:41 os.MkdirAll(dir), :43 OpenFile O_CREATE of the .lock sidecar), before loadCLITextfile, before the writer's MkdirAll (textfile.go:108). No stderr warning exists on this arm: the only warning sites (main.go:295 unparsable record, main.go:491 lock failure, main.go:503 write failure) are all downstream of the early return, so an env-unset invocation can create nothing and print nothing. (4) Unset-env test coverage, two levels: cmd/openapi-cli/main_test.go:627-681 TestCLICompletionRecord_UnsetEnvPublishesNothing sets both env vars to \"\" via t.Setenv, redirects cliCompletionWarnWriter to a buffer, drives the real entrypoint runWithArgs(t, \"version\"), asserts the warning buffer is empty and that /var/lib/node_exporter/textfile/muster_cli.prom plus its .lock sidecar were never created (or, if pre-existing on a dev host, untouched); it passed in this session (exit 0, executed as uid 1000 so the root-skip at main_test.go:629 did not trigger). Unit-level: internal/monitoring/textfile_test.go:119-125 TestCLITextfilePath_UnsetEnvOptsOut asserts CLITextfilePath()==\"\" with both vars empty; passed fresh. (5) The package TestMain (main_test.go:28-39) only sets MUSTER_CLI_METRICS_PATH when unset, so it cannot mask the arm; TestCLICompletionRecord_UnsetEnvPublishesNothing explicitly t.Setenv's both to \"\" inside the test. FAILIF arms both disproven: no MkdirAll under /var/lib/node_exporter (early return precedes every MkdirAll on the path) and no stderr warning (buffer asserted empty; all warn sites behind the return).",
+                "resolution_probability": 0.37
+              },
+              {
+                "criterion": "DF-066 opt-in is scoped to the CLI record only \u2014 the MCP textfile default behavior is unregressed",
+                "status": "PASS",
+                "detail": "internal/monitoring/textfile.go:44-52 MCPTextfilePath() still falls back to defaultTextfile /var/lib/node_exporter/textfile/muster_mcp.prom (textfile.go:21) and cmd/mcp-server/main.go:308 consumes it unchanged. Fresh run of all MCP writer tests: TestMCPTextfilePath_EnvPrecedence, TestMCPTextfileWriter_AtomicPublish, TestMCPTextfileWriter_PublishedModeIsWorldReadable, TestMCPTextfileWriter_RepairsPreExisting0600Record, TestMCPTextfileWriter_TextfileModeOverride, TestMCPTextfileWriter_NilRegistry \u2014 6/6 PASS, ok internal/monitoring, exit_code=0.",
+                "derived": true
+              },
+              {
+                "criterion": "Opt-in arm still publishes end-to-end: configured collector path produces a valid record via atomic write and the DF-064 lock",
+                "status": "PASS",
+                "detail": "cmd/openapi-cli/main_test.go:549-586 TestCLICompletionRecord_AccumulatesAcrossInvocations (passed fresh, -count=1): sets MUSTER_CLI_METRICS_PATH, drives the real run() twice, asserts muster_cli_invocations_total{command=\"version\",status=\"success\"} 1, cross-invocation accumulation of the histogram, and empty filepath.Glob(*.tmp) proving atomic publish leaves no temp files. Lock machinery: TestAcquireTextfileLock_SerializesConcurrentWriters / _ReleaseAllowsReacquire / _FailureReturnsError all PASS in the same fresh run; completion_concurrency_test.go:50,89 sets MUSTER_CLI_METRICS_PATH before calling recordCLICompletion and passes.",
+                "derived": true
+              },
+              {
+                "criterion": "No consumer of CLITextfilePath treats the new \"\" return as a real path",
+                "status": "PASS",
+                "detail": "search_pattern for CLITextfilePath across *.go returned exactly: definition internal/monitoring/textfile.go:67; tests internal/monitoring/textfile_test.go:101,104,108,119,123 and cmd/openapi-cli/main_test.go:22,554; sole production consumer cmd/openapi-cli/main.go:468, which guards `if path == \"\" { return }` at main.go:469-473 before touching the filesystem. No other call sites exist.",
+                "derived": true
+              }
+            ],
+            "summary": "DF-066 is fully delivered: CLITextfilePath() returns \"\" when both env vars are unset so the entrypoint's recordCLICompletion returns before any MkdirAll, lock sidecar, temp file, or stderr warning; go test ./internal/monitoring/... -count=1 passes fresh and two tests (integration TestCLICompletionRecord_UnsetEnvPublishesNothing, run non-root, and unit TestCLITextfilePath_UnsetEnvOptsOut) cover the unset-env arm, while the MCP default and opt-in publish path remain unregressed.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 6594
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 6594
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"DF-066\"}",
+          "exit_code": 0,
+          "output_sha": "b48b52c6fda3fcd549c9b5a14c9185529ada42af5080db101700ce457066f852"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat .gitreins/config.yaml 2>/dev/null | head -50",
+          "exit_code": 0,
+          "output_sha": "94ff15b9f8f98a1047755beb9cf06df52cb1661a07a8609de9aedc5350476ae1"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls internal/monitoring/",
+          "exit_code": 0,
+          "output_sha": "642ba232df06fa99e01eb981e24f750b814614dd66a22bf54944ab48614e8754"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"MUSTER_CLI_METRICS_PATH|MUSTER_TEXTFILE_DIR\"}",
+          "exit_code": 0,
+          "output_sha": "a6b0668214eed5b4bc6bf4a5cdfc9c43e9430df43364cd16906abbb57cad3381"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/monitoring/textfile.go\"}",
+          "exit_code": 0,
+          "output_sha": "82a71a218209c36c359eab686b7ea66ec723c2d5ff657334c4a62f87f9445ace"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 220, \"offset\": 120, \"path\": \"cmd/openapi-cli/main.go\"}",
+          "exit_code": 0,
+          "output_sha": "44668505dbae91a4335e5c875877b8576d33d5426f3264eaea7c67d11a9e5db4"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 290, \"offset\": 220, \"path\": \"cmd/openapi-cli/main.go\"}",
+          "exit_code": 0,
+          "output_sha": "73a82d6a4ccc16bf422ca3eb292aeb9928a805c9828701b1e1cb95cffee82de4"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 120, \"path\": \"cmd/openapi-cli/main.go\"}",
+          "exit_code": 0,
+          "output_sha": "12c0bb99535cf6ce4a91e33f74cd14e641478c6d8ce7027ad527fab79eeb0465"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"cmd/openapi-cli/main_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "b85497a96f4152a30f0d9a95f4d76a3d14ea59dca6aad699eb5878360eb7ab25"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 200, \"offset\": 540, \"path\": \"cmd/openapi-cli/main_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "7f522a34576ff55fdd0520acc4eff26f977857ec5d3fd03df569debe15058094"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 80, \"offset\": 95, \"path\": \"internal/monitoring/textfile_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "eb4937035ac7dd40e7304f5b01c77822b2f510bf4cbb8788499827e2617f16cb"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"MkdirAll|node_exporter\"}",
+          "exit_code": 0,
+          "output_sha": "1682f6eb2093736ffd44482be98f1190288d96ebb2521f822a120cf027b80a6b"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"CLITextfilePath|recordCLICompletion|AcquireTextfileLock\"}",
+          "exit_code": 0,
+          "output_sha": "d598f602480b39746d4dfa1fb9e1e3f0f3da98c6c1bc41bda86c8429118aff20"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/monitoring/... -count=1 2>&1 | tail -5",
+          "exit_code": 0,
+          "output_sha": "06d291f24a096fd827f744cc482656cfdb47d85401d667bcee210c1fa82fe6fb"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./cmd/openapi-cli/ -count=1 -run 'TestCLICompletionRecord|TestCLITextfilePath|TestCLICommandLabel' -v 2>&1 | tail -30",
+          "exit_code": 0,
+          "output_sha": "651d16683c934be097407013df5f162fcc5c953ecfd0421fb2d351bf226fa684"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 120, \"offset\": 1, \"path\": \"internal/monitoring/filelock.go\"}",
+          "exit_code": 0,
+          "output_sha": "54c3f717379b907882529c546d005f9dcbe22d89cca46d327c46009db9147bf5"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"func runWithArgs\"}",
+          "exit_code": 0,
+          "output_sha": "3045c2ef1cf5137900c7f758ea513dbad6bebd99d44b2fd04737eaecce9214ce"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/monitoring/ -count=1 -run 'TestCLITextfilePath_UnsetEnvOptsOut|TestCLITextfilePath_EnvPrecedence' -v 2>&1 | tail -8; id -u",
+          "exit_code": 0,
+          "output_sha": "9fcf440b90d1bc20c7375af045d394d5c7d2c3b44f0b1e64029ed3c70dd177b2"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 30, \"offset\": 525, \"path\": \"cmd/openapi-cli/main_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "64fe0ef920b79d544df603cafb691cd588c7d72405097ff1ccefb36b1863bf9b"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: (a) `go test ./internal/monitoring/... -count=1` exit_code=0, \\\"ok github.com/wojons/muster/internal/monitoring 0.152s\\\" (fresh run in this session). (b) Opt-in rule at internal/monitoring/textfile.go:67-71 \\u2014 CLITextfilePath() returns \\\"\\\" when neither MUSTER_CLI_METRICS_PATH nor MUSTER_TEXTFILE_DIR is set (no defaultTextfile fallback; defaultTextfile at :21 is only reachable via MCPTextfilePath() :50-52, used by mcp-server). (c) Entrypoint: cmd/openapi-cli/main.go:175 recordCLICompletion is the single exit of run(); main.go:468-473 returns BEFORE any filesystem interaction when path==\\\"\\\" \\u2014 before AcquireTextfileLock (filelock.go:41 MkdirAll, :43 O_CREATE) and before loadCLITextfile/write. No stderr warning is emitted on this arm (the only warnings are at main.go:295 loadCLITextfile recover, main.go:491 lock failure, main.go:503 write failure \\u2014 all downstream of the early return). (d) Unset-env arm test #1: cmd/openapi-cli/main_test.go:627-681 TestCLICompletionRecord_UnsetEnvPublishesNothing sets both env vars \\\"\\\" via t.Setenv, captures cliCompletionWarnWriter, runs the real entrypoint runWithArgs(t,\\\"version\\\"), and asserts warned empty + default record & .lock sidecar never created. Passed in this session (non-root euid 1000). Test #2: internal/monitoring/textfile_test.go:119-125 TestCLITextfilePath_UnsetEnvOptsOut asserts CLITextfilePath()==\\\"\\\" with both env vars empty; passed.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "13d85dc2355612fc25328fdaeae25dd89e2e30bcf339e5e5ed5735e40e43c82f"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Derived criteria for DF-066:\\n- derived_0: Opt-in scope is CLI-only \\u2014 the MCP textfile default (/var/lib/node_exporter/textfile/muster_mcp.prom via MUSTER_MCP_METRICS_PATH/MUSTER_TEXTFILE_DIR) keeps its existing behavior, since DF-066 only changes the CLI completion record.\\n- derived_1: When a collector IS configured (opt-in arm), the end-to-end publish still works through the unchanged MCPTextfileWriter \\u2014 record written, atomic rename, no temp leftovers, 0644 mode, DF-064 lock still serialized.\\n- derived_2: No lingering caller of CLITextfilePath or the CLI completion path depends on the old non-empty default (no consumer treats \\\"\\\" as a real path or regresses on it).\", \"key\": \"derived_list\"}",
+          "exit_code": 0,
+          "output_sha": "15a4d876261d4900288d3c331637a67c2a9637a5d1efae0e6ebb40f16b4104c8"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"MCPTextfilePath\\\\(\\\\)\"}",
+          "exit_code": 0,
+          "output_sha": "2587c93a405e5d964af1c394bc424ca059c79cd7f2bcaae3f53cb858e2fb8d25"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 25, \"offset\": 298, \"path\": \"cmd/mcp-server/main.go\"}",
+          "exit_code": 0,
+          "output_sha": "4fae122aa93e0adbcd385cb71621b0605a7faf577ebff3e653d7b208baf2b988"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/monitoring/ -count=1 -run 'TestMCPTextfile|TestMCPTextfilePath' -v 2>&1 | grep -E '^(=== RUN|--- (PASS|FAIL)|PASS|FAIL|ok)' | head -25",
+          "exit_code": 0,
+          "output_sha": "0449ab4fa3e21078b96b728b102c8d0fa2abbe593d9ca4c0c1832bcb2f928d5d"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: MCP default unregressed \\u2014 internal/monitoring/textfile.go:44-52 MCPTextfilePath() still falls back to defaultTextfile /var/lib/node_exporter/textfile/muster_mcp.prom (:21), and cmd/mcp-server/main.go:308 consumes it unchanged. Fresh run of all TestMCPTextfile*/TestMCPTextfilePath tests: 6/6 PASS, ok github.com/wojons/muster/internal/monitoring (exit_code=0). DF-066's opt-in is correctly scoped to the CLI path only.\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "6797c75f25936762457d8121f20dbbe4d2572c21292a1a629b7ba6ecd969b77b"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: Opt-in publish arm works end-to-end \\u2014 cmd/openapi-cli/main_test.go:549-586 TestCLICompletionRecord_AccumulatesAcrossInvocations sets MUSTER_CLI_METRICS_PATH and drives the real run() twice, asserting muster_cli_invocations_total{command=\\\"version\\\",status=\\\"success\\\"} 1, duration histogram accumulation across the second (error) invocation, and NO temp-file leftovers after atomic publish (filepath.Glob *.tmp empty at :583-585). Passed fresh in this session with -count=1. Mode/atomicity machinery of the shared writer also covered: TestMCPTextfileWriter_PublishedModeIsWorldReadable (0644, DF-065) and TestAcquireTextfileLock_SerializesConcurrentWriters (DF-064 lock) all PASS in the same fresh run.\", \"key\": \"verified_derived_1\"}",
+          "exit_code": 0,
+          "output_sha": "4aa8e824b16edfc178163edcb29cf4e88ec23a29fc8e034160d955ab4c95c7da"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: No consumer of CLITextfilePath depends on a non-empty default \\u2014 search for CLITextfilePath across *.go returned only: internal/monitoring/textfile.go (def :67), internal/monitoring/textfile_test.go (:101,:104,:108,:119,:123), cmd/openapi-cli/main.go (:468 consumer with the explicit path==\\\"\\\" early return) and cmd/openapi-cli/main_test.go (:22 comment, :554 reader). cmd/openapi-cli/completion_concurrency_test.go:50,89 sets MUSTER_CLI_METRICS_PATH explicitly before calling recordCLICompletion, so the concurrent-writer test never exercises the \\\"\\\" arm. The only \\\"\\\"-sensitive call chain is recordCLICompletion \\u2192 (returns early) \\u2014 no caller treats \\\"\\\" as a real path.\", \"key\": \"verified_derived_2\"}",
+          "exit_code": 0,
+          "output_sha": "2d87a39b5356c91cadd2b5612d11b276541f0dc626a03ab77a1641f3d4a24d68"
+        },
+        {
+          "tool": "run_command",
+          "command": "go vet ./internal/monitoring/ ./cmd/openapi-cli/ 2>&1; echo \"vet exit: $?\"; go test ./cmd/openapi-cli/ -count=1 2>&1 | tail -3",
+          "exit_code": 0,
+          "output_sha": "7278d034241a17cc19316a8b57f80afa5b5ac6fa4692c6e32c0eb7f828a64d9b"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Extra hardening evidence recorded: (1) `go vet ./internal/monitoring/ ./cmd/openapi-cli/` exit 0. (2) Full package `go test ./cmd/openapi-cli/ -count=1` \\u2192 \\\"ok github.com/wojons/muster/cmd/openapi-cli 0.086s\\\". (3) TestCLICompletionRecord_UnsetEnvPublishesNothing ran as non-root (id -u = 1000), so the root-skip at main_test.go:629 did not trigger \\u2014 the stderr arm was genuinely exercised. (4) TestMain in cmd/openapi-cli/main_test.go:28-39 sets MUSTER_CLI_METRICS_PATH only if unset, so it cannot mask the unset-env arm inside that package.\", \"key\": \"extra_evidence\"}",
+          "exit_code": 0,
+          "output_sha": "de886493cf80e1f85f0dbfc45bbc24e3d78b4050df6466506a5beb05219eafd9"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 6594
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "The diff is a documentation-only status update to specs/PROTOCOLS.md whose claims (five adapters, transport stages, gate evidence) are internally consistent across the edited status line and executive summary, with no code, wiring, or test changes present to review.",
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.009s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.009s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: go test ./internal/monitoring/... -count=1 passes at HEAD; when MUSTER_CLI_METRICS_PATH and MUSTER_TEXTFILE_DIR are unset the entrypoint performs no MkdirAll under /var/lib/node_exporter and writes no completion record, and a test covers the unset-env arm. FAILIF: an env-unset invocation still creates /var/lib/node_exporter or emits a per-invocation stderr warning.: (1) Fresh run: `go test ./internal/monitoring/... -count=1` \u2192 exit_code=0, \"ok github.com/wojons/muster/internal/monitoring 0.152s\". (2) Opt-in rule: internal/monitoring/textfile.go:67-71 \u2014 CLITextfilePath() returns \"\" when neither env var is set; the /var/lib/node_exporter fallback (defaultTextfile, textfile.go:21) is only reachable via MCPTextfilePath() (textfile.go:44-52) consumed by cmd/mcp-server/main.go:308, not by the CLI. (3) Entrypoint: cmd/openapi-cli/main.go:175 calls recordCLICompletion at the single exit of run(); main.go:468-473 returns BEFORE any filesystem interaction when path==\"\" \u2014 before monitoring.AcquireTextfileLock (filelock.go:41 os.MkdirAll(dir), :43 OpenFile O_CREATE of the .lock sidecar), before loadCLITextfile, before the writer's MkdirAll (textfile.go:108). No stderr warning exists on this arm: the only warning sites (main.go:295 unparsable record, main.go:491 lock failure, main.go:503 write failure) are all downstream of the early return, so an env-unset invocation can create nothing and print nothing. (4) Unset-env test coverage, two levels: cmd/openapi-cli/main_test.go:627-681 TestCLICompletionRecord_UnsetEnvPublishesNothing sets both env vars to \"\" via t.Setenv, redirects cliCompletionWarnWriter to a buffer, drives the real entrypoint runWithArgs(t, \"version\"), asserts the warning buffer is empty and that /var/lib/node_exporter/textfile/muster_cli.prom plus its .lock sidecar were never created (or, if pre-existing on a dev host, untouched); it passed in this session (exit 0, executed as uid 1000 so the root-skip at main_test.go:629 did not trigger). Unit-level: internal/monitoring/textfile_test.go:119-125 TestCLITextfilePath_UnsetEnvOptsOut asserts CLITextfilePath()==\"\" with both vars empty; passed fresh. (5) The package TestMain (main_test.go:28-39) only sets MUSTER_CLI_METRICS_PATH when unset, so it cannot mask the arm; TestCLICompletionRecord_UnsetEnvPublishesNothing explicitly t.Setenv's both to \"\" inside the test. FAILIF arms both disproven: no MkdirAll under /var/lib/node_exporter (early return precedes every MkdirAll on the path) and no stderr warning (buffer asserted empty; all warn sites behind the return).\n  \u2713 DF-066 opt-in is scoped to the CLI record only \u2014 the MCP textfile default behavior is unregressed: internal/monitoring/textfile.go:44-52 MCPTextfilePath() still falls back to defaultTextfile /var/lib/node_exporter/textfile/muster_mcp.prom (textfile.go:21) and cmd/mcp-server/main.go:308 consumes it unchanged. Fresh run of all MCP writer tests: TestMCPTextfilePath_EnvPrecedence, TestMCPTextfileWriter_AtomicPublish, TestMCPTextfileWriter_PublishedModeIsWorldReadable, TestMCPTextfileWriter_RepairsPreExisting0600Record, TestMCPTextfileWriter_TextfileModeOverride, TestMCPTextfileWriter_NilRegistry \u2014 6/6 PASS, ok internal/monitoring, exit_code=0.\n  \u2713 Opt-in arm still publishes end-to-end: configured collector path produces a valid record via atomic write and the DF-064 lock: cmd/openapi-cli/main_test.go:549-586 TestCLICompletionRecord_AccumulatesAcrossInvocations (passed fresh, -count=1): sets MUSTER_CLI_METRICS_PATH, drives the real run() twice, asserts muster_cli_invocations_total{command=\"version\",status=\"success\"} 1, cross-invocation accumulation of the histogram, and empty filepath.Glob(*.tmp) proving atomic publish leaves no temp files. Lock machinery: TestAcquireTextfileLock_SerializesConcurrentWriters / _ReleaseAllowsReacquire / _FailureReturnsError all PASS in the same fresh run; completion_concurrency_test.go:50,89 sets MUSTER_CLI_METRICS_PATH before calling recordCLICompletion and passes.\n  \u2713 No consumer of CLITextfilePath treats the new \"\" return as a real path: search_pattern for CLITextfilePath across *.go returned exactly: definition internal/monitoring/textfile.go:67; tests internal/monitoring/textfile_test.go:101,104,108,119,123 and cmd/openapi-cli/main_test.go:22,554; sole production consumer cmd/openapi-cli/main.go:468, which guards `if path == \"\" { return }` at main.go:469-473 before touching the filesystem. No other call sites exist.\nDF-066 is fully delivered: CLITextfilePath() returns \"\" when both env vars are unset so the entrypoint's recordCLICompletion returns before any MkdirAll, lock sidecar, temp file, or stderr warning; go test ./internal/monitoring/... -count=1 passes fresh and two tests (integration TestCLICompletionRecord_UnsetEnvPublishesNothing, run non-root, and unit TestCLITextfilePath_UnsetEnvOptsOut) cover the unset-env arm, while the MCP default and opt-in publish path remain unregressed.\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T13:53:14.930109",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T13:53:14.950179+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 4929,
+        "truncated": false,
+        "source": "git show 094c591a646b"
+      }
+    ],
+    "task_id": "DF-066"
+  }
+}

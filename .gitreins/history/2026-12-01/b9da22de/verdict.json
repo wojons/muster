@@ -1,0 +1,320 @@
+{
+  "task_id": "QA-MUSTER-042",
+  "task_title": "Shipped demo/scripts/workflow.star compiles and is guarded by a test",
+  "task_criteria": [
+    "PROOF: a Go test in the repo enumerates every demo/scripts/*.star and asserts the DSL compile+run path exits 0, and that test passes at HEAD with go test -count=1; the shipped workflow.star branches inside a function so it compiles. FAILIF: no test executes the shipped .star examples, or demo/scripts/workflow.star still fails to compile."
+  ],
+  "passed": false,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "12bd0c3e952f0b8d251d94ca987c872582cbbc4e",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "8b1a954dd792daf78c810cb5d0d796be1659418a45d43ee9565d12c62bbd8c74",
+  "working_tree_dirty_path_count": 7,
+  "items": [
+    {
+      "criterion": "PROOF: a Go test in the repo enumerates every demo/scripts/*.star and asserts the DSL compile+run path exits 0, and that test passes at HEAD with go test -count=1; the shipped workflow.star branches inside a function so it compiles.",
+      "status": "PASS",
+      "detail": "(a) Enumeration: internal/builtin/dsl_test.go:1229 TestDslDemoScriptsRun os.ReadDir's repoRootDir/demo/scripts (dsl_test.go:1230-1231), keeps every non-dir '.star' entry (1244-1247) with no hardcoded list, and t.Fatalf's when zero scripts are found (1254-1256) so it cannot pass vacuously \u2014 it exercised all 4 shipped scripts (dsl-builtins.star, hello.star, transform.star, workflow.star) in the -v run. (b) Compile+run assertion: each script goes through runDsl(nil, []string{\"dsl\", <path>}, false) and any error fails the subtest (dsl_test.go:1293-1296); runDsl (internal/builtin/dsl.go:62-107) does ReadFile \u2192 Parse ('parse error') \u2192 Compile ('compile error') \u2192 Exec ('execution error'). (c) Passes at HEAD with -count=1: `go test -count=1 -run TestDslDemoScriptsRun -v ./internal/builtin/` exit 0 with '--- PASS: TestDslDemoScriptsRun/workflow.star' and 'ok github.com/wojons/muster/internal/builtin'; full package `go test -count=1 ./internal/builtin/` \u2192 'ok ... 9.713s'; the guard command from .gitreins/config.yaml (`go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security)`) showed zero FAIL lines including 'ok .../internal/builtin' (prior stage's suite-wide FAIL is not reproducible at HEAD). (d) workflow.star branches inside a function: the if/else lives in def workflow(data) at demo/scripts/workflow.star:15-22, invoked at :25, with a comment explaining Starlark forbids top-level if."
+    },
+    {
+      "criterion": "Guard drives the real user-facing compile+run path (the CLI entrypoint), not a parallel implementation",
+      "status": "PASS",
+      "detail": "internal/builtin/root.go:123 root.AddCommand(newDslCommand()); internal/builtin/dsl.go:55 RunE returns runDsl(cmd, args, verbose) \u2014 the exact function TestDslDemoScriptsRun calls (dsl_test.go:1294), so `dsl run workflow.star` and the test execute identical Parse/Compile/Exec code.",
+      "derived": true
+    },
+    {
+      "criterion": "Guard actually detects the historical defect (top-level if) rather than silently passing",
+      "status": "PASS",
+      "detail": "Negative control executed: replaced workflow.star with a top-level `if len(input_data) >= 3:` and ran `go test -count=1 -run TestDslDemoScriptsRun/workflow ./internal/builtin/` \u2192 exit 1, '--- FAIL: TestDslDemoScriptsRun/workflow.star ... compile error: ...workflow.star:5:1: if statement not within a function'; then restored the file and verified with `git diff --exit-code demo/scripts/workflow.star` \u2192 'workflow.star RESTORED-IDENTICAL'.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": false,
+      "any_failed": true,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2717 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.004s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n9:18AM INF scanned ~32798395 bytes (32.80 MB) in 2.08s\n9:18AM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": false,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.004s\nMuster Daemon dev (unknown)\n\nUsage: openapi-daemon [start|stop|status|restart|reload|proxy] [flags]\n\nCommands:\n  start    Start the daemon process\n  stop     Stop the daemon process\n  status   Show daemon status\n  restart  Restart the daemon process\n  reload   Reload the daemon process\n  proxy    Start as HTTP proxy on Unix socket\n\nOptions:\n  --backend-url <url>     Backend URL for proxy\n  --socket-path <path>    Path for Unix domain socket (default: /tmp/muster-daemon.sock)\n  --metrics-addr <addr>   Loopback address for the /metrics listener (default: 127.0.0.1:9110)\n\n[INFO] test arg1 arg2\n[WARN] %s %v test=arg1\n[ERROR] test error code\nUsage: muster-daemon [start|stop|status|restart|reload|proxy] [flags]\n\nCommands:\n  start\n  stop\n  status\n  restart\n  reload\n  proxy\n\nFlags:\n  -backend-auth-type string\n    \tCredential type for the injected upstream credential: bearer (Authorization: Bearer) or api-key (X-API-Key) (default \"bearer\")\n  -backend-token-file string\n    \tPath to a file holding the upstream credential the daemon injects on every proxied request (env: MUSTER_BACKEND_TOKEN_FILE)\n  -backend-url string\n    \tBackend URL for proxy mode\n  -client-token-file string\n    \tPath to a file holding the token socket clients must present \u2014 required when --backend-token-file is set (env: MUSTER_DAEMON_CLIENT_TOKEN_FILE)\n  -foreground start\n    \tRun start in the foreground instead of daemonizing (default: daemonize)\n  -metrics-addr string\n    \tLoopback address for the Prometheus /metrics listener, which serves only /metrics (default \"127.0.0.1:9110\")\n  -pid-file string\n    \tPath for PID file (default: /tmp/openapi-cli.sock.pid)\n  -socket-path string\n    \tPath for Unix domain socket (default \"/tmp/openapi-cli.sock\")\n  -version\n    \tPrint version information and exit\n  -wasm-plugin string\n    \tPath to WASM plugin for response transformation\nUsage: muster-daemon [start|stop|status|restart|reload|proxy] [flags]\n\nCommands:\n  start\n  stop\n  status\n  restart\n  reload\n  proxy\n\nFlags:\n  -backend-auth-type string\n    \tCredential type for the injected upstream credential: bearer (Authorization: Bearer) or api-key (X-API-Key) (default \"bearer\")\n  -backend-token-file string\n\n\u2026 [8519 chars omitted \u2014 207 line(s)] \u2026\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.006s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.225s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.004s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.588s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.286s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.345s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.561s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.962s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.028s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.461s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.061s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.126s\nok  \tgithub.com/wojons/muster/pkg/request\t17.900s\nok  \tgithub.com/wojons/muster/pkg/response\t0.004s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.067s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.251s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.005s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.009s\nok  \tgithub.com/wojons/muster/test/docker\t1.600s\nok  \tgithub.com/wojons/muster/test/e2e\t7.355s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.017s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.006s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.037s\nok  \tgithub.com/wojons/muster/test/production\t3.907s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.008s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\nFAIL\n",
+          "error": "",
+          "data": {
+            "exit_code": 1
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": false,
+      "any_failed": true,
+      "summary": "COMPLETE\n  \u2713 PROOF: a Go test in the repo enumerates every demo/scripts/*.star and asserts the DSL compile+run path exits 0, and that test passes at HEAD with go test -count=1; the shipped workflow.star branches inside a function so it compiles.: (a) Enumeration: internal/builtin/dsl_test.go:1229 TestDslDemoScriptsRun os.ReadDir's repoRootDir/demo/scripts (dsl_test.go:1230-1231), keeps every non-dir '.star' entry (1244-1247) with no hardcoded list, and t.Fatalf's when zero scripts are found (1254-1256) so it cannot pass vacuously \u2014 it exercised all 4 shipped scripts (dsl-builtins.star, hello.star, transform.star, workflow.star) in the -v run. (b) Compile+run assertion: each script goes through runDsl(nil, []string{\"dsl\", <path>}, false) and any error fails the subtest (dsl_test.go:1293-1296); runDsl (internal/builtin/dsl.go:62-107) does ReadFile \u2192 Parse ('parse error') \u2192 Compile ('compile error') \u2192 Exec ('execution error'). (c) Passes at HEAD with -count=1: `go test -count=1 -run TestDslDemoScriptsRun -v ./internal/builtin/` exit 0 with '--- PASS: TestDslDemoScriptsRun/workflow.star' and 'ok github.com/wojons/muster/internal/builtin'; full package `go test -count=1 ./internal/builtin/` \u2192 'ok ... 9.713s'; the guard command from .gitreins/config.yaml (`go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security)`) showed zero FAIL lines including 'ok .../internal/builtin' (prior stage's suite-wide FAIL is not reproducible at HEAD). (d) workflow.star branches inside a function: the if/else lives in def workflow(data) at demo/scripts/workflow.star:15-22, invoked at :25, with a comment explaining Starlark forbids top-level if.\n  \u2713 Guard drives the real user-facing compile+run path (the CLI entrypoint), not a parallel implementation: internal/builtin/root.go:123 root.AddCommand(newDslCommand()); internal/builtin/dsl.go:55 RunE returns runDsl(cmd, args, verbose) \u2014 the exact function TestDslDemoScriptsRun calls (dsl_test.go:1294), so `dsl run workflow.star` and the test execute identical Parse/Compile/Exec code.\n  \u2713 Guard actually detects the historical defect (top-level if) rather than silently passing: Negative control executed: replaced workflow.star with a top-level `if len(input_data) >= 3:` and ran `go test -count=1 -run TestDslDemoScriptsRun/workflow ./internal/builtin/` \u2192 exit 1, '--- FAIL: TestDslDemoScriptsRun/workflow.star ... compile error: ...workflow.star:5:1: if statement not within a function'; then restored the file and verified with `git diff --exit-code demo/scripts/workflow.star` \u2192 'workflow.star RESTORED-IDENTICAL'.\n  \u2717 Coverage FAILED \u2014 ungraded: PROOF: a Go test in the repo enumerates every demo/scripts/*.star and asserts the DSL compile+run path exits 0, and that test passes at HEAD with go test -count=1; the shipped workflow.star branches inside a function so it compiles. FAILIF: no test executes the shipped .star examples, or demo/scripts/workflow.star still fails to compile.\nTestDslDemoScriptsRun (internal/builtin/dsl_test.go:1229) enumerates all four shipped demo/scripts/*.star through runDsl \u2014 the real CLI compile+run path \u2014 passes at HEAD with go test -count=1, and workflow.star branches inside def workflow(), proven by a negative control where a top-level if fails the test with 'if statement not within a function'.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": false,
+          "output": "COMPLETE\n  \u2713 PROOF: a Go test in the repo enumerates every demo/scripts/*.star and asserts the DSL compile+run path exits 0, and that test passes at HEAD with go test -count=1; the shipped workflow.star branches inside a function so it compiles.: (a) Enumeration: internal/builtin/dsl_test.go:1229 TestDslDemoScriptsRun os.ReadDir's repoRootDir/demo/scripts (dsl_test.go:1230-1231), keeps every non-dir '.star' entry (1244-1247) with no hardcoded list, and t.Fatalf's when zero scripts are found (1254-1256) so it cannot pass vacuously \u2014 it exercised all 4 shipped scripts (dsl-builtins.star, hello.star, transform.star, workflow.star) in the -v run. (b) Compile+run assertion: each script goes through runDsl(nil, []string{\"dsl\", <path>}, false) and any error fails the subtest (dsl_test.go:1293-1296); runDsl (internal/builtin/dsl.go:62-107) does ReadFile \u2192 Parse ('parse error') \u2192 Compile ('compile error') \u2192 Exec ('execution error'). (c) Passes at HEAD with -count=1: `go test -count=1 -run TestDslDemoScriptsRun -v ./internal/builtin/` exit 0 with '--- PASS: TestDslDemoScriptsRun/workflow.star' and 'ok github.com/wojons/muster/internal/builtin'; full package `go test -count=1 ./internal/builtin/` \u2192 'ok ... 9.713s'; the guard command from .gitreins/config.yaml (`go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security)`) showed zero FAIL lines including 'ok .../internal/builtin' (prior stage's suite-wide FAIL is not reproducible at HEAD). (d) workflow.star branches inside a function: the if/else lives in def workflow(data) at demo/scripts/workflow.star:15-22, invoked at :25, with a comment explaining Starlark forbids top-level if.\n  \u2713 Guard drives the real user-facing compile+run path (the CLI entrypoint), not a parallel implementation: internal/builtin/root.go:123 root.AddCommand(newDslCommand()); internal/builtin/dsl.go:55 RunE returns runDsl(cmd, args, verbose) \u2014 the exact function TestDslDemoScriptsRun calls (dsl_test.go:1294), so `dsl run workflow.star` and the test execute identical Parse/Compile/Exec code.\n  \u2713 Guard actually detects the historical defect (top-level if) rather than silently passing: Negative control executed: replaced workflow.star with a top-level `if len(input_data) >= 3:` and ran `go test -count=1 -run TestDslDemoScriptsRun/workflow ./internal/builtin/` \u2192 exit 1, '--- FAIL: TestDslDemoScriptsRun/workflow.star ... compile error: ...workflow.star:5:1: if statement not within a function'; then restored the file and verified with `git diff --exit-code demo/scripts/workflow.star` \u2192 'workflow.star RESTORED-IDENTICAL'.\n  \u2717 Coverage FAILED \u2014 ungraded: PROOF: a Go test in the repo enumerates every demo/scripts/*.star and asserts the DSL compile+run path exits 0, and that test passes at HEAD with go test -count=1; the shipped workflow.star branches inside a function so it compiles. FAILIF: no test executes the shipped .star examples, or demo/scripts/workflow.star still fails to compile.\nTestDslDemoScriptsRun (internal/builtin/dsl_test.go:1229) enumerates all four shipped demo/scripts/*.star through runDsl \u2014 the real CLI compile+run path \u2014 passes at HEAD with go test -count=1, and workflow.star branches inside def workflow(), proven by a negative control where a top-level if fails the test with 'if statement not within a function'.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: a Go test in the repo enumerates every demo/scripts/*.star and asserts the DSL compile+run path exits 0, and that test passes at HEAD with go test -count=1; the shipped workflow.star branches inside a function so it compiles.",
+                "status": "PASS",
+                "detail": "(a) Enumeration: internal/builtin/dsl_test.go:1229 TestDslDemoScriptsRun os.ReadDir's repoRootDir/demo/scripts (dsl_test.go:1230-1231), keeps every non-dir '.star' entry (1244-1247) with no hardcoded list, and t.Fatalf's when zero scripts are found (1254-1256) so it cannot pass vacuously \u2014 it exercised all 4 shipped scripts (dsl-builtins.star, hello.star, transform.star, workflow.star) in the -v run. (b) Compile+run assertion: each script goes through runDsl(nil, []string{\"dsl\", <path>}, false) and any error fails the subtest (dsl_test.go:1293-1296); runDsl (internal/builtin/dsl.go:62-107) does ReadFile \u2192 Parse ('parse error') \u2192 Compile ('compile error') \u2192 Exec ('execution error'). (c) Passes at HEAD with -count=1: `go test -count=1 -run TestDslDemoScriptsRun -v ./internal/builtin/` exit 0 with '--- PASS: TestDslDemoScriptsRun/workflow.star' and 'ok github.com/wojons/muster/internal/builtin'; full package `go test -count=1 ./internal/builtin/` \u2192 'ok ... 9.713s'; the guard command from .gitreins/config.yaml (`go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security)`) showed zero FAIL lines including 'ok .../internal/builtin' (prior stage's suite-wide FAIL is not reproducible at HEAD). (d) workflow.star branches inside a function: the if/else lives in def workflow(data) at demo/scripts/workflow.star:15-22, invoked at :25, with a comment explaining Starlark forbids top-level if."
+              },
+              {
+                "criterion": "Guard drives the real user-facing compile+run path (the CLI entrypoint), not a parallel implementation",
+                "status": "PASS",
+                "detail": "internal/builtin/root.go:123 root.AddCommand(newDslCommand()); internal/builtin/dsl.go:55 RunE returns runDsl(cmd, args, verbose) \u2014 the exact function TestDslDemoScriptsRun calls (dsl_test.go:1294), so `dsl run workflow.star` and the test execute identical Parse/Compile/Exec code.",
+                "derived": true
+              },
+              {
+                "criterion": "Guard actually detects the historical defect (top-level if) rather than silently passing",
+                "status": "PASS",
+                "detail": "Negative control executed: replaced workflow.star with a top-level `if len(input_data) >= 3:` and ran `go test -count=1 -run TestDslDemoScriptsRun/workflow ./internal/builtin/` \u2192 exit 1, '--- FAIL: TestDslDemoScriptsRun/workflow.star ... compile error: ...workflow.star:5:1: if statement not within a function'; then restored the file and verified with `git diff --exit-code demo/scripts/workflow.star` \u2192 'workflow.star RESTORED-IDENTICAL'.",
+                "derived": true
+              }
+            ],
+            "summary": "TestDslDemoScriptsRun (internal/builtin/dsl_test.go:1229) enumerates all four shipped demo/scripts/*.star through runDsl \u2014 the real CLI compile+run path \u2014 passes at HEAD with go test -count=1, and workflow.star branches inside def workflow(), proven by a negative control where a top-level if fails the test with 'if statement not within a function'.",
+            "ungraded_criteria": [
+              "PROOF: a Go test in the repo enumerates every demo/scripts/*.star and asserts the DSL compile+run path exits 0, and that test passes at HEAD with go test -count=1; the shipped workflow.star branches inside a function so it compiles. FAILIF: no test executes the shipped .star examples, or demo/scripts/workflow.star still fails to compile."
+            ],
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 5741
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "ungraded_criteria": [
+        "PROOF: a Go test in the repo enumerates every demo/scripts/*.star and asserts the DSL compile+run path exits 0, and that test passes at HEAD with go test -count=1; the shipped workflow.star branches inside a function so it compiles. FAILIF: no test executes the shipped .star examples, or demo/scripts/workflow.star still fails to compile."
+      ],
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 5741
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"QA-MUSTER-042\"}",
+          "exit_code": 0,
+          "output_sha": "5fa0850a9e95dd2432d2690a23d5b11451b787249bf49ad87b7fa0ca002a70ad"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Task QA-MUSTER-042: verify (1) a Go test enumerates every demo/scripts/*.star and asserts DSL compile+run exits 0, passing at HEAD with go test -count=1; (2) shipped demo/scripts/workflow.star branches inside a function so it compiles.\", \"key\": \"plan\"}",
+          "exit_code": 0,
+          "output_sha": "2e1bdd3b09cf899ea6b940552f8f63029fd127f9256e221f45c0b47830520b23"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls -la demo/scripts/ 2>/dev/null; echo ---; grep -rn \"demo/scripts\" --include=\"*.go\" -l . | head -20",
+          "exit_code": 0,
+          "output_sha": "af8dc63b28f7d6de15f4c303a281652184a4b956f36ea8a878fd2fc8a63c40df"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat .gitreins/config.yaml 2>/dev/null | head -50",
+          "exit_code": 0,
+          "output_sha": "b030f146d1b7ed5046be7988a5431f4e62d6cdc1cf8a4d2119c628cd685661c5"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/builtin/dsl_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "c708b62b8073f93c0afdfe1d31a5c09db7337b11676a49b0357cc9ee29fb4d0b"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"demo/scripts/workflow.star\"}",
+          "exit_code": 0,
+          "output_sha": "a550ee746203329f37214383e9b4aa7ab44d2b591ee923265c449195d4baf8c2"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"demo/scripts|demoScript|DemoScripts|\\\\.star`|glob.*star\"}",
+          "exit_code": 0,
+          "output_sha": "559b6781925276edf4c20bb848754660d338522d0de08f1b1df63f6fbde0d567"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 330, \"offset\": 400, \"path\": \"internal/builtin/dsl_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "628d132264aeaeddb0f9565241a003889160f4c74ad6e68969db834130f887b4"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 130, \"offset\": 1195, \"path\": \"internal/builtin/dsl_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "c21e83d3d2d0708009c23a1940ef1c29c1f9c18dc83d7e75d5c82a75b490c884"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"runDsl\" internal/builtin/*.go | grep -v _test | head -20",
+          "exit_code": 0,
+          "output_sha": "f5a4edabc43c084ee225863b0bdb6d8f8be3e67b55ea9bd8461217a6bf2a3147"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 140, \"offset\": 1, \"path\": \"internal/builtin/dsl.go\"}",
+          "exit_code": 0,
+          "output_sha": "ded7c4e2a2e158f3fba729362e317b3fe706da5ecd3ca1e73280e6946fa0d68e"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"repoRootDir\"}",
+          "exit_code": 0,
+          "output_sha": "aaf763e482319b1a1037d6ffeac99bc2acfe7a19a6ddc0db7c79ea6e63f8c102"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"func repoRootDir\" -A 20 internal/builtin/ | head -40",
+          "exit_code": 0,
+          "output_sha": "23f02e31a579eee2ec79e6c9412d4297e065437456864a343e0db3c9edd50c8c"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test -count=1 -run 'TestDslDemoScriptsRun' -v ./internal/builtin/ 2>&1 | tail -40",
+          "exit_code": 0,
+          "output_sha": "5d30fb8d5b8dc057193fb431a558be58e4b83c1315986678f5750f6cea04041e"
+        },
+        {
+          "tool": "run_command",
+          "command": "git stash list | head -3; cp demo/scripts/workflow.star /tmp/workflow.star.bak && printf '# Multi-step Workflow Script\\n\\ninput_data = \"hello world\"\\nprint(\"Input:\", input_data)\\nif len(input_data) >= 3:\\n    print(\"Output:\", input_data.upper())\\nelse:\\n    print(\"Error: Data validation failed\")\\n' > demo/scripts/workflow.star && go test -count=1 -run 'TestDslDemoScriptsRun/workflow' ./internal/builtin/ 2>&1 | tail -12; cp /tmp/workflow.star.bak demo/scripts/workflow.star; git diff --stat",
+          "exit_code": 0,
+          "output_sha": "438c4cd060172b7a057bc5ad72cddaa435bc93961778c35506f16f06af68df44"
+        },
+        {
+          "tool": "run_command",
+          "command": "git diff --exit-code demo/scripts/workflow.star && echo \"workflow.star RESTORED-IDENTICAL\"; grep -rn \"newDslCommand\" --include=\"*.go\" . | grep -v _test",
+          "exit_code": 0,
+          "output_sha": "e96a8673f94088c01f4b572c637bc6d38b2386b5f8d31b98644d4cc81352a660"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test -count=1 ./internal/builtin/ 2>&1 | tail -5",
+          "exit_code": 0,
+          "output_sha": "8efea4273e1ecd6889ab500f93f7aac2b86524c6c37c2a178b84a0081f2997a5"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 590 go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security) 2>&1 | grep -E \"^(FAIL|--- FAIL|ok.*builtin)\" | head -20; echo \"exit=$?\"",
+          "exit_code": 0,
+          "output_sha": "35b3831cc89832fcd874b480591743950e641940158e5b0a835961f691627859"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"verified_0: PASS \\u2014 Given criterion. (a) Test exists & enumerates: internal/builtin/dsl_test.go:1229 TestDslDemoScriptsRun reads repoRootDir/demo/scripts via os.ReadDir (1230-1231), collects every non-dir entry with .star suffix (1244-1247) \\u2014 no hardcoded list \\u2014 and t.Fatalf's if zero scripts found (1254-1256), so it cannot pass vacuously. (b) Asserts DSL compile+run: each script runs through runDsl(nil, []string{\\\"dsl\\\", path}, false) and any error fails the subtest (1293-1296); runDsl (internal/builtin/dsl.go:62) does ReadFile \\u2192 Parse \\u2192 Compile \\u2192 Exec with 'parse error'/'compile error'/'execution error' wrapping. (c) Passes at HEAD with -count=1: `go test -count=1 -run TestDslDemoScriptsRun -v ./internal/builtin/` exit 0, '--- PASS: TestDslDemoScriptsRun/workflow.star', 'ok github.com/wojons/muster/internal/builtin'; full package `go test -count=1 ./internal/builtin/` \\u2192 ok 9.713s; guard-command filtered suite `go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security)` shows zero FAIL lines and ok .../internal/builtin (prior stage's suite-wide FAIL not reproducible at HEAD). (d) workflow.star branches in a function: def workflow(data) holds the if/else (demo/scripts/workflow.star:15-22), called at :25; negative control \\u2014 replacing workflow.star with a top-level `if` made the test FAIL with 'compile error: workflow.star:5:1: if statement not within a function'; file restored, `git diff --exit-code demo/scripts/workflow.star` \\u2192 RESTORED-IDENTICAL.\\n\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "10053073eb2ec86f76d7fb1fbc0af812d217f015eff4c292847543477eab92ef"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"derived_0 = Guard drives the real user-facing compile+run path, not a parallel implementation. PASS \\u2014 test invokes runDsl (dsl_test.go:1294) which is exactly what the CLI command runs: internal/builtin/root.go:123 root.AddCommand(newDslCommand()); dsl.go:55 RunE returns runDsl(cmd, args, verbose). `openapi-cli dsl run <file.star>` and the test exercise identical Parse/Compile/Exec code.\\nderived_1 = Guard actually detects the historical defect (top-level if) rather than silently passing. PASS \\u2014 executed negative control: `printf` top-level-if workflow.star \\u2192 `go test -count=1 -run TestDslDemoScriptsRun/workflow ./internal/builtin/` exit 1, output '--- FAIL: TestDslDemoScriptsRun/workflow.star ... compile error: workflow.star:5:1: if statement not within a function'; restored file verified byte-identical via git diff --exit-code.\\n\", \"key\": \"verified_derived\"}",
+          "exit_code": 0,
+          "output_sha": "90b1911906d377c7ccff262662ba3267b9406d60211a91a0b617ef50a8e55994"
+        }
+      ]
+    }
+  },
+  "ungraded_criteria": [
+    "PROOF: a Go test in the repo enumerates every demo/scripts/*.star and asserts the DSL compile+run path exits 0, and that test passes at HEAD with go test -count=1; the shipped workflow.star branches inside a function so it compiles. FAILIF: no test executes the shipped .star examples, or demo/scripts/workflow.star still fails to compile."
+  ],
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 5741
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": ""
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": false,
+    "any_failed": true,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2717 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.004s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: FAIL\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2717 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.004s\n\nStage tier2: FAIL\n  COMPLETE\n  \u2713 PROOF: a Go test in the repo enumerates every demo/scripts/*.star and asserts the DSL compile+run path exits 0, and that test passes at HEAD with go test -count=1; the shipped workflow.star branches inside a function so it compiles.: (a) Enumeration: internal/builtin/dsl_test.go:1229 TestDslDemoScriptsRun os.ReadDir's repoRootDir/demo/scripts (dsl_test.go:1230-1231), keeps every non-dir '.star' entry (1244-1247) with no hardcoded list, and t.Fatalf's when zero scripts are found (1254-1256) so it cannot pass vacuously \u2014 it exercised all 4 shipped scripts (dsl-builtins.star, hello.star, transform.star, workflow.star) in the -v run. (b) Compile+run assertion: each script goes through runDsl(nil, []string{\"dsl\", <path>}, false) and any error fails the subtest (dsl_test.go:1293-1296); runDsl (internal/builtin/dsl.go:62-107) does ReadFile \u2192 Parse ('parse error') \u2192 Compile ('compile error') \u2192 Exec ('execution error'). (c) Passes at HEAD with -count=1: `go test -count=1 -run TestDslDemoScriptsRun -v ./internal/builtin/` exit 0 with '--- PASS: TestDslDemoScriptsRun/workflow.star' and 'ok github.com/wojons/muster/internal/builtin'; full package `go test -count=1 ./internal/builtin/` \u2192 'ok ... 9.713s'; the guard command from .gitreins/config.yaml (`go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security)`) showed zero FAIL lines including 'ok .../internal/builtin' (prior stage's suite-wide FAIL is not reproducible at HEAD). (d) workflow.star branches inside a function: the if/else lives in def workflow(data) at demo/scripts/workflow.star:15-22, invoked at :25, with a comment explaining Starlark forbids top-level if.\n  \u2713 Guard drives the real user-facing compile+run path (the CLI entrypoint), not a parallel implementation: internal/builtin/root.go:123 root.AddCommand(newDslCommand()); internal/builtin/dsl.go:55 RunE returns runDsl(cmd, args, verbose) \u2014 the exact function TestDslDemoScriptsRun calls (dsl_test.go:1294), so `dsl run workflow.star` and the test execute identical Parse/Compile/Exec code.\n  \u2713 Guard actually detects the historical defect (top-level if) rather than silently passing: Negative control executed: replaced workflow.star with a top-level `if len(input_data) >= 3:` and ran `go test -count=1 -run TestDslDemoScriptsRun/workflow ./internal/builtin/` \u2192 exit 1, '--- FAIL: TestDslDemoScriptsRun/workflow.star ... compile error: ...workflow.star:5:1: if statement not within a function'; then restored the file and verified with `git diff --exit-code demo/scripts/workflow.star` \u2192 'workflow.star RESTORED-IDENTICAL'.\n  \u2717 Coverage FAILED \u2014 ungraded: PROOF: a Go test in the repo enumerates every demo/scripts/*.star and asserts the DSL compile+run path exits 0, and that test passes at HEAD with go test -count=1; the shipped workflow.star branches inside a function so it compiles. FAILIF: no test executes the shipped .star examples, or demo/scripts/workflow.star still fails to compile.\nTestDslDemoScriptsRun (internal/builtin/dsl_test.go:1229) enumerates all four shipped demo/scripts/*.star through runDsl \u2014 the real CLI compile+run path \u2014 passes at HEAD with go test -count=1, and workflow.star branches inside def workflow(), proven by a negative control where a top-level if fails the test with 'if statement not within a function'.\n\nOverall: FAIL \u2717",
+  "evaluated_at": "2026-12-01T14:22:19.329702",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T14:22:19.395880+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 201022,
+        "truncated": false,
+        "source": "git show 12bd0c3e952f"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 92401,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "QA-MUSTER-042"
+  }
+}
