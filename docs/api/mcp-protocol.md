@@ -124,12 +124,80 @@ OpenAPI CLI automatically generates MCP tools from your OpenAPI specification. E
 
 #### Tool Naming Convention
 
-Tools are named using the pattern: `<tag>_<operationId>` or `<path>_<method>` if no operationId.
+MCP tool names are derived from each operation's `operationId`, or from the
+HTTP method + path when the spec omits one. The rule below is what the code
+in `pkg/mcp/registry.go` (`assignToolNames`) actually implements:
 
-Examples:
-- `pet_find` - GET /pet
-- `pet_add` - POST /pet
-- `store_inventory` - GET /store/inventory
+1. **With an `operationId`** — the tool name is the `operationId` **verbatim**
+   (e.g. `listPets`). It is not kebab-cased or snake-cased, and it carries
+   **no tag prefix**: tags are decoration only, so a `pets`-tagged
+   `listPets` operation is served as `listPets`, never `pets_listPets`.
+2. **Without an `operationId`** — the tool name is the sanitized
+   `<method>_<path>` stem: the lowercased HTTP method plus the path with `/`
+   replaced by `_` (e.g. `GET /projects/{project_id}/tasks` →
+   `get_projects_project_id_tasks`; the `{`/`}` template delimiters are
+   dropped).
+3. **Sanitization (both cases)** — every character outside
+   `[a-zA-Z0-9_-]` becomes `_`, `{`/`}` are removed, and the result is
+   truncated to 128 characters. When sanitization changed the name, the
+   pre-sanitization name stays recoverable from the tool's
+   `muster/tool-name-template` annotation in `tools/list`.
+4. **Collisions** — if sanitization maps two operations onto one name, every
+   member of the colliding group takes a deterministic `_<method>_<path>`
+   suffix (residual identical method+path pairs get a `_2`-style ordinal), so
+   names never depend on map iteration order.
+
+Examples (the first two from the shipped demo spec
+`demo/openapi-specs/petstore.yaml`, which tags every operation `pets`; the
+third from a spec that omits `operationId`):
+
+- `listPets` — GET /pets (operationId verbatim; **not** `pets_listPets`)
+- `getPet` — GET /pets/{petId}
+- `get_projects_project_id_tasks` — GET /projects/{project_id}/tasks with no
+  operationId (sanitized `<method>_<path>` stem)
+
+##### CLI ↔ MCP Name Mapping
+
+The CLI and the MCP server derive the **same stem** for an operation but
+spell it differently:
+
+- **With an `operationId`** — the MCP tool name is the operationId verbatim;
+  the CLI command is the same stem **kebab-cased** (`normalizeOperationID` in
+  `pkg/generator/generator.go`): a `-` is inserted before each uppercase
+  letter and the result is lowercased. Case transform only — no characters
+  are added or removed.
+- **Without an `operationId`** the two surfaces genuinely diverge, and the
+  divergence is documented here rather than renamed: MCP keeps the full
+  sanitized `<method>_<path>` stem (rule 2), while the CLI builds a
+  CRUD-verb command from the path's non-parameter segments (`crudName`) —
+  parameter segments are dropped and segments are singularized.
+
+Mapping table for the shipped demo spec `demo/openapi-specs/petstore.yaml`
+(the `generate` command's persisted store exposes the leaf commands at the
+top level — `openapi-cli <command>` — while the in-memory generation tree
+groups them under the spec's `pets` tag):
+
+| operationId | Method + path | MCP tool name (`tools/list`) | CLI command | Transform |
+| --- | --- | --- | --- | --- |
+| `listPets` | GET /pets | `listPets` | `openapi-cli list-pets` | kebab-case of the same stem |
+| `createPet` | POST /pets | `createPet` | `openapi-cli create-pet` | kebab-case of the same stem |
+| `getPet` | GET /pets/{petId} | `getPet` | `openapi-cli get-pet` | kebab-case of the same stem |
+| `updatePet` | PUT /pets/{petId} | `updatePet` | `openapi-cli update-pet` | kebab-case of the same stem |
+| `deletePet` | DELETE /pets/{petId} | `deletePet` | `openapi-cli delete-pet` | kebab-case of the same stem |
+
+For a spec that omits `operationId`, the same operation spells its stem
+differently on each surface:
+
+| Operation | MCP tool name | CLI command | Note |
+| --- | --- | --- | --- |
+| GET /tasks/{task_id}, no operationId | `get_tasks_task_id` | `get-task` | documented divergence: MCP = sanitized `<method>_<path>` stem; CLI = CRUD verb + singularized segments, `{task_id}` dropped |
+
+**Name preservation**: no shipped tool or command name is renamed by this
+documentation, so no alias is needed today. If a future change ever renames
+a generated name, the previous name must keep working via an alias; on the
+MCP side the `muster/tool-name-template` annotation already preserves the
+pre-sanitization name on every tool object, which is the recovery hook a
+client-side alias would build on.
 
 #### Tool Schema
 
@@ -137,15 +205,14 @@ Each tool provides full JSON Schema for input validation:
 
 ```json
 {
-  "name": "pet_findById",
-  "description": "Find pet by ID. Returns a single pet.",
+  "name": "getPet",
+  "description": "Get a specific pet",
   "inputSchema": {
     "type": "object",
     "properties": {
       "petId": {
-        "type": "integer",
-        "description": "ID of pet to return",
-        "minimum": 1,
+        "type": "string",
+        "description": "ID of the pet to retrieve",
         "required": true
       }
     },
@@ -176,23 +243,23 @@ List all available tools (API endpoints).
   "result": {
     "tools": [
       {
-        "name": "pet_add",
-        "description": "Add a new pet to the store",
+        "name": "createPet",
+        "description": "Create a new pet",
         "inputSchema": {
           "type": "object",
           "properties": {
             "name": {"type": "string"},
-            "status": {"type": "string", "enum": ["available", "pending", "sold"]}
+            "species": {"type": "string", "enum": ["dog", "cat", "bird", "fish"]}
           }
         }
       },
       {
-        "name": "pet_findById",
-        "description": "Find pet by ID",
+        "name": "getPet",
+        "description": "Get a specific pet",
         "inputSchema": {
           "type": "object",
           "properties": {
-            "petId": {"type": "integer"}
+            "petId": {"type": "string"}
           }
         }
       }
@@ -212,9 +279,9 @@ Execute an API endpoint tool.
   "method": "tools/call",
   "id": 1,
   "params": {
-    "name": "pet_findById",
+    "name": "getPet",
     "arguments": {
-      "petId": 1
+      "petId": "1"
     }
   }
 }
@@ -467,18 +534,13 @@ Graceful shutdown:
 
 ### Custom Tool Generation
 
-Control tool naming and descriptions:
-
-```yaml
-mcp:
-  tools:
-    naming:
-      style: operation_id  # operation_id or path_method
-      prefix: ""          # Optional prefix
-    descriptions:
-      include_parameters: true
-      include_response: true
-```
+Tool naming is **not configurable** at this revision: the server and CLI
+always apply the fixed rule from [Tool Naming
+Convention](#tool-naming-convention). No config file is read by
+`openapi-mcp` (see [Command-line Flags](#command-line-flags) for the complete,
+short flag set), and there is no `mcp.tools.naming.style`/`prefix` option —
+any earlier documentation showing such a YAML block described a scheme no
+code path implements.
 
 ### Resource Filtering
 
@@ -535,8 +597,8 @@ mcp:
   "jsonrpc": "2.0",
   "method": "tools/call",
   "params": {
-    "name": "pet_findById",
-    "arguments": {"petId": 1}
+    "name": "getPet",
+    "arguments": {"petId": "1"}
   },
   "id": 3
 }
