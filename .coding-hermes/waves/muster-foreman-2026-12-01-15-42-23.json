@@ -1,0 +1,27 @@
+{
+  "tick_id": "muster-foreman-2026-12-01-15-42-23",
+  "wave_id": "muster-foreman-2026-12-01-15-42-23-w1",
+  "status": "dispatching",
+  "started_at": "2026-12-01T16:07Z",
+  "finished_at": null,
+  "base_sha": "902994435a520cf83dca1adccf65e64bf3f2c6b7",
+  "product_tip": null,
+  "board_closeout_commit": null,
+  "dispatch_path": "delegate_task subagents, one worktree per row",
+  "seat_substitution_reason": "CLI dispatch blocked mid-tick: bare `hermes -z` probe answered OK at 2026-12-01T16:04Z, then both forms answered 'Gateway connection failed; no local fallback' / 'Gateway did not answer session.create' at 16:07-16:18Z. gateway.log shows session.create storage failures 'database is locked (in-process state.db writer mutex exceeded write patience)' recurring all day, latest 11:33 local. Gateway restart is owner-gated and was NOT performed. Per project skill, delegate_task children are the dispatch path; children inherit the parent seat (mimo-v2.6-flash @ api_server custom) because glm-5.3-flash/opencode-go could not be reached through the blocked gateway.",
+  "plan_review": "plan-unreviewed: both COS reviewer spawns (16:07Z with --skills, 16:13Z inline-rules retry) failed with 'Error: Gateway connection failed; no local fallback'; asked at 16:07Z; plan executed as drafted per Step 0.5 fallback.",
+  "worker_model_requested": "glm-5.3-flash",
+  "worker_provider_requested": "opencode-go",
+  "worker_seat_used": "inherited parent seat via delegate_task (mimo-v2.6-flash @ custom api_server)",
+  "workers": [
+    {"task": "INT-CI-16", "row_priority": "P2", "worktree": "/home/kara/worktrees/muster-INT-CI-16", "branch": "wt/INT-CI-16", "brief": "/home/kara/.hermes/cache/scratch/muster-2026-12-01-15-42-23/a1/brief-INT-CI-16.txt", "worker_commit": null, "integrated_commit": null, "merge": null, "verdict_run": null, "board_commit_hash": null, "outcome": "in_progress", "evidence": null},
+    {"task": "DF-060", "row_priority": "P3", "worktree": "/home/kara/worktrees/muster-DF-060", "branch": "wt/DF-060", "brief": "/home/kara/.hermes/cache/scratch/muster-2026-12-01-15-42-23/a1/brief-DF-060.txt", "worker_commit": null, "integrated_commit": null, "merge": null, "verdict_run": null, "board_commit_hash": null, "outcome": "in_progress", "evidence": null},
+    {"task": "DF-067", "row_priority": "P3", "worktree": "/home/kara/worktrees/muster-DF-067", "branch": "wt/DF-067", "brief": "/home/kara/.hermes/cache/scratch/muster-2026-12-01-15-42-23/a1/brief-DF-067.txt", "worker_commit": null, "integrated_commit": null, "merge": null, "verdict_run": null, "board_commit_hash": null, "outcome": "in_progress", "evidence": null},
+    {"task": "REVIEW-MUSTER-16", "row_priority": "P3", "worktree": "/home/kara/worktrees/muster-REVIEW-MUSTER-16", "branch": "wt/REVIEW-MUSTER-16", "brief": "/home/kara/.hermes/cache/scratch/muster-2026-12-01-15-42-23/a1/brief-REVIEW-MUSTER-16.txt", "worker_commit": null, "integrated_commit": null, "merge": null, "verdict_run": null, "board_commit_hash": null, "outcome": "in_progress", "evidence": null},
+    {"task": "REVIEW-MUSTER-25", "row_priority": "P3", "worktree": "/home/kara/worktrees/muster-REVIEW-MUSTER-25", "branch": "wt/REVIEW-MUSTER-25", "brief": "/home/kara/.hermes/cache/scratch/muster-2026-12-01-15-42-23/a1/brief-REVIEW-MUSTER-25.txt", "worker_commit": null, "integrated_commit": null, "merge": null, "verdict_run": null, "board_commit_hash": null, "outcome": "in_progress", "evidence": null}
+  ],
+  "gates": {"merged_tree": null, "per_row": null},
+  "independence_note": "Seams: INT-CI-16=.dockerignore; DF-060=internal/builtin/{generate,config}*.go + new df060 tests; DF-067=docs/ new operator section + docs/guides/commands.md link + README.md line; REVIEW-MUSTER-16=docs/api/mcp-protocol.md (+ optional pkg/mcp test, fenced out of internal/builtin and docs/guides and README); REVIEW-MUSTER-25=internal/builtin/{protocol,inventory}*.go + new rm25 tests. No depends_on edges on any row; no shared files.",
+  "not_dispatched": "REVIEW-MUSTER-27 + DF-061 are evidence-only closeouts needing foreman row-narrowing/notes rather than worker commits; QA-MUSTER-025/025-R2-R2/033/047/048/049/051/056/059/060 fix lives in ~/.hermes/scripts/bunker-qa.sh (qa-foreman lane, not this repo); RELEASE-021/027/028 + DF-063 owner-gated/releng/ops; QA-MUSTER-064 and remaining P4/P5 rows below this tranche (closeout window budget: 5 judges at prior-wave norm).",
+  "residue_disposition": "untracked .gitreins/review-state.json + .lock = prior-tick judge residue (producer exited; newest history 3649b79c REVIEW-MUSTER-15 PASS @1205f3c0); gitignored in commit 90299443 (pushed, parity 0/0)."
+}
