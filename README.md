@@ -418,7 +418,7 @@ pkg/                 # 23 public packages (importable)
   cache/             # Multi-tier caching
   rate/              # Token bucket rate limiter
   auth/              # OAuth2, mTLS, bearer tokens
-  ...                # 6 more package directories
+  ...                # 12 more package directories
 internal/            # Private utilities
 demo/                # Self-contained demo (5 services, 16 scripts)
 specs/               # 228 specification files
