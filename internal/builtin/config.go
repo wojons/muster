@@ -38,6 +38,12 @@ func newConfigCommand(cfg *config.Config, root *cobra.Command) *cobra.Command {
 			if sel.Name != "" {
 				fmt.Printf("Active Profile: %s (source: %s)\n", sel.Name, sel.Source)
 			}
+			// DF-060: report the on-disk location of the generated command
+			// store for the ACTIVE profile. This is the real location the
+			// CLI reads and writes (per-profile under profiles/<profile>/,
+			// legacy global path without one) — unlike a generic data-dir
+			// default, which may not exist at all.
+			fmt.Printf("Command Store: %s\n", resolveStoreForProfile(cfg, sel.Name))
 			return nil
 		},
 	})

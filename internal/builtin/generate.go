@@ -45,14 +45,26 @@ Use --list to inspect the current persisted store, or --clear to remove it.`,
 			return cobra.ExactArgs(1)(cmd, args)
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
+			// DF-060: resolve the active profile the same way every other
+			// profile-aware command does (flag > MUSTER_PROFILE > persisted
+			// default_profile) and namespace the command store by it.
+			var activeProfile string
+			{
+				p, perr := ensureStoreProfileName(config.ResolveProfile(cmd, cfg).Name)
+				if perr != nil {
+					return perr
+				}
+				activeProfile = p
+			}
+
 			// --list: show current persisted store info
 			if listStore {
-				return listPersistedStore(cfg)
+				return listPersistedStore(cfg, activeProfile)
 			}
 
 			// --clear: remove the persisted store
 			if clearStore {
-				return clearPersistedStore(cfg)
+				return clearPersistedStore(cfg, activeProfile)
 			}
 
 			specPath := args[0]
@@ -168,11 +180,11 @@ Use --list to inspect the current persisted store, or --clear to remove it.`,
 			}
 
 			// Warn if overwriting a store with a different spec_hash
-			if err := warnOnOverwrite(metadata, cfg); err != nil {
+			if err := warnOnOverwrite(metadata, cfg, activeProfile); err != nil {
 				return err
 			}
 
-			if err := persistCommands(metadata, cfg); err != nil {
+			if err := persistCommands(metadata, cfg, activeProfile); err != nil {
 				return fmt.Errorf("persist commands: %w", err)
 			}
 			fmt.Printf("✓ Commands persisted to storage\n")
@@ -853,48 +865,63 @@ func computeSpecHash(data []byte) string {
 	return fmt.Sprintf("%x", hash)[:16]
 }
 
-// persistCommands saves command metadata to storage.
-// The output path is taken from cfg.PersistedCommandsPath when set, so
-// tests can redirect writes to a temp directory. When unset, it falls
-// back to the default XDG data directory used in production.
-func persistCommands(metadata *cmdstore.StoredData, cfg *config.Config) error {
-	dataPath := resolvePersistedCommandsPath(cfg)
+// persistCommands saves command metadata to storage for the given
+// (canonicalized) profile. An empty profile writes the legacy profile-less
+// store. The output path is taken from cfg.PersistedCommandsPath when set, so
+// tests can redirect writes to a temp directory; otherwise it follows the
+// per-profile namespacing contract (DF-060).
+func persistCommands(metadata *cmdstore.StoredData, cfg *config.Config, profile string) error {
+	dataPath := resolveStoreForProfile(cfg, profile)
 	store := cmdstore.NewCommandStore(dataPath)
 	return store.Save(metadata)
 }
 
-// warnOnOverwrite checks the existing persisted store and prints a warning
-// if it contains commands from a different spec (different spec_hash).
-func warnOnOverwrite(metadata *cmdstore.StoredData, cfg *config.Config) error {
-	dataPath := resolvePersistedCommandsPath(cfg)
+// warnOnOverwrite checks the existing persisted store for the given
+// (canonicalized) profile and prints a warning if it contains commands from
+// a different spec (different spec_hash). The warning names the profile
+// whose commands are being replaced (DF-060); profile-less overwrites keep
+// the historical wording.
+func warnOnOverwrite(metadata *cmdstore.StoredData, cfg *config.Config, profile string) error {
+	dataPath := resolveStoreForProfile(cfg, profile)
 	store := cmdstore.NewCommandStore(dataPath)
 	existing := store.List()
 	if existing == nil || existing.SpecHash == "" {
 		return nil
 	}
 	if existing.SpecHash != metadata.SpecHash {
-		fmt.Fprintf(os.Stderr, "Warning: overwriting persisted commands from a different spec (existing hash: %s, new hash: %s)\n",
-			existing.SpecHash, metadata.SpecHash)
+		if profile != "" {
+			fmt.Fprintf(os.Stderr, "Warning: overwriting persisted commands from a different spec for profile %q (existing hash: %s, new hash: %s)\n",
+				profile, existing.SpecHash, metadata.SpecHash)
+		} else {
+			fmt.Fprintf(os.Stderr, "Warning: overwriting persisted commands from a different spec (existing hash: %s, new hash: %s)\n",
+				existing.SpecHash, metadata.SpecHash)
+		}
 	}
 	return nil
 }
 
-// listPersistedStore prints the current persisted store info, followed by the
-// full command listing grouped by HTTP method (DF-061): the listing is the
-// discovery surface the generate hint points at, so a user can find a
-// generated command's name without guessing.
-func listPersistedStore(cfg *config.Config) error {
-	dataPath := resolvePersistedCommandsPath(cfg)
+// listPersistedStore prints the current persisted store info — including the
+// profile it belongs to (DF-060) — followed by the full command listing
+// grouped by HTTP method (DF-061): the listing is the discovery surface the
+// generate hint points at, so a user can find a generated command's name
+// without guessing.
+func listPersistedStore(cfg *config.Config, profile string) error {
+	dataPath := resolveStoreForProfile(cfg, profile)
 	store := cmdstore.NewCommandStore(dataPath)
 	sd := store.List()
+	profileDisplay := profile
+	if profile == "" {
+		profileDisplay = "(none — legacy profile-less store)"
+	}
+	fmt.Printf("Profile:      %s\n", profileDisplay)
+	fmt.Printf("Store path:   %s\n", dataPath)
 	if sd == nil || len(sd.Commands) == 0 {
 		fmt.Println("No persisted commands found.")
 		return nil
 	}
-	fmt.Printf("Store path:    %s\n", dataPath)
-	fmt.Printf("Spec path:     %s\n", sd.SpecPath)
-	fmt.Printf("Spec hash:     %s\n", sd.SpecHash)
-	fmt.Printf("Generated at:  %s\n", sd.GeneratedAt.Format(time.RFC3339))
+	fmt.Printf("Spec path:    %s\n", sd.SpecPath)
+	fmt.Printf("Spec hash:    %s\n", sd.SpecHash)
+	fmt.Printf("Generated at: %s\n", sd.GeneratedAt.Format(time.RFC3339))
 	fmt.Printf("Command count: %d\n", len(sd.Commands))
 	fmt.Print(renderCommandListing(sd))
 	return nil
@@ -986,27 +1013,164 @@ func flattenLeafCommands(commands []*cobra.Command) []*cobra.Command {
 	return leaves
 }
 
-// clearPersistedStore removes the persisted store file.
-func clearPersistedStore(cfg *config.Config) error {
-	dataPath := resolvePersistedCommandsPath(cfg)
+// clearPersistedStore removes the persisted store file for the given
+// (canonicalized) profile. An empty profile clears the legacy profile-less
+// store; a profile's clear never touches another profile's — or the legacy —
+// commands.
+func clearPersistedStore(cfg *config.Config, profile string) error {
+	dataPath := resolveStoreForProfile(cfg, profile)
 	store := cmdstore.NewCommandStore(dataPath)
 	if err := store.Clear(); err != nil {
 		return fmt.Errorf("clear store: %w", err)
 	}
-	fmt.Println("Persisted command store cleared.")
+	fmt.Printf("Persisted command store cleared.\n")
 	return nil
 }
 
-// resolvePersistedCommandsPath returns the on-disk path used to store
-// generated command metadata. Honours cfg.PersistedCommandsPath when set,
-// otherwise falls back to $XDG_DATA_HOME/openapi-cli/commands.json.
-func resolvePersistedCommandsPath(cfg *config.Config) string {
+// defaultStoreDataDir returns the XDG data directory that hosts the
+// openapi-cli command store: $XDG_DATA_HOME, falling back to
+// $HOME/.local/share.
+func defaultStoreDataDir() string {
+	if dataDir := os.Getenv("XDG_DATA_HOME"); dataDir != "" {
+		return dataDir
+	}
+	return filepath.Join(os.Getenv("HOME"), ".local", "share")
+}
+
+// legacyStorePath returns the historical, profile-less store location:
+// $XDG_DATA_HOME/openapi-cli/commands.json. Profile-less invocations keep
+// using it (DF-060): their behavior is unchanged, and any legacy store left
+// at this path stays theirs — nothing migrates or deletes it.
+func legacyStorePath(dataDir string) string {
+	return filepath.Join(dataDir, "openapi-cli", "commands.json")
+}
+
+// profileStorePath returns the per-profile store location (DF-060 contract
+// option (a)): $XDG_DATA_HOME/openapi-cli/profiles/<profile>/commands.json.
+// Namespacing the store per profile lets two APIs generated under two
+// profiles coexist instead of the second generate deleting the first
+// profile's commands.
+func profileStorePath(dataDir, profile string) string {
+	return filepath.Join(dataDir, "openapi-cli", "profiles", profile, "commands.json")
+}
+
+// isValidStoreProfileName reports whether name is filesystem-safe for the
+// per-profile store path. Profile names come from flags, env vars and the
+// config file — none of which are pre-validated here — so the store path
+// never embeds values that could traverse directories or collide with the
+// layout itself.
+func isValidStoreProfileName(name string) bool {
+	if name == "" || len(name) > 64 {
+		return false
+	}
+	for i, r := range name {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '-', r == '_':
+		default:
+			return false
+		}
+		// A name must start with an alphanumeric character, not '-' or '_'.
+		if i == 0 && (r == '-' || r == '_') {
+			return false
+		}
+	}
+	return true
+}
+
+// ensureStoreProfileName canonicalizes a resolved profile name for store
+// use: trimmed and lowercased (matching the configuration loader's
+// case-insensitive profile keys). An empty name is allowed — it selects the
+// legacy profile-less store. Any non-empty name that is not
+// filesystem-safe is an error for commands that WRITE the store; read-only
+// callers resolve through resolveStoreForProfile instead, which falls back
+// to the legacy path so a bad value can never crash startup.
+func ensureStoreProfileName(profile string) (string, error) {
+	profile = strings.ToLower(strings.TrimSpace(profile))
+	if profile == "" {
+		return "", nil
+	}
+	if !isValidStoreProfileName(profile) {
+		return "", fmt.Errorf("invalid profile name %q for the command store: profile names must be lowercase letters, digits, '-' or '_' and at most 64 characters", profile)
+	}
+	return profile, nil
+}
+
+// resolveStoreForProfile returns the on-disk path used to store generated
+// command metadata for the given profile (already canonicalized). Honours
+// cfg.PersistedCommandsPath when set. Otherwise: a valid non-empty profile
+// selects the per-profile store profiles/<profile>/commands.json; no profile
+// (or an unusable profile name in read-only contexts) selects the legacy
+// global store, so profile-less behavior is bit-for-bit unchanged.
+func resolveStoreForProfile(cfg *config.Config, profile string) string {
 	if cfg != nil && cfg.PersistedCommandsPath != "" {
 		return cfg.PersistedCommandsPath
 	}
-	dataDir := os.Getenv("XDG_DATA_HOME")
-	if dataDir == "" {
-		dataDir = filepath.Join(os.Getenv("HOME"), ".local", "share")
+	profile = strings.ToLower(strings.TrimSpace(profile))
+	if isValidStoreProfileName(profile) {
+		return profileStorePath(defaultStoreDataDir(), profile)
 	}
-	return filepath.Join(dataDir, "openapi-cli", "commands.json")
+	return legacyStorePath(defaultStoreDataDir())
+}
+
+// profileFlagFromArgv scans os.Args for an explicitly set --profile flag and
+// returns its value. It handles both --profile pa and --profile=pa, stops at
+// the "--" end-of-flags separator, and reports ok=false when the flag is not
+// present. The returned value is NOT validated or lowercased — callers do
+// that. The scan can misattribute in pathological invocations (a flag that
+// consumes "--profile" as its value); the executed-command paths use
+// config.ResolveProfile on the parsed flag set instead, which is exact.
+func profileFlagFromArgv() (value string, ok bool) {
+	args := os.Args[1:]
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		if arg == "--" {
+			break
+		}
+		if arg == "--"+config.ProfileFlagName {
+			if i+1 < len(args) && !strings.HasPrefix(args[i+1], "-") {
+				return args[i+1], true
+			}
+			return "", true
+		}
+		if prefix := "--" + config.ProfileFlagName + "="; strings.HasPrefix(arg, prefix) {
+			return strings.TrimPrefix(arg, prefix), true
+		}
+	}
+	return "", false
+}
+
+// resolveActiveStoreProfile mirrors the profile resolution order of
+// config.ResolveProfile (--profile flag > MUSTER_PROFILE > persisted
+// default_profile) for callers that have no executed *cobra.Command yet:
+// the construction-time persisted-command loader reads os.Args directly.
+func resolveActiveStoreProfile(cfg *config.Config) string {
+	if value, ok := profileFlagFromArgv(); ok {
+		if name := strings.ToLower(strings.TrimSpace(value)); name != "" {
+			return name
+		}
+	}
+	if name := strings.ToLower(strings.TrimSpace(os.Getenv(config.ProfileEnvVar))); name != "" {
+		return name
+	}
+	if cfg != nil {
+		if name := strings.ToLower(strings.TrimSpace(cfg.DefaultProfile)); name != "" {
+			return name
+		}
+	}
+	return ""
+}
+
+// resolvePersistedCommandsPath returns the on-disk path used to store
+// generated command metadata, resolving the active profile the same way
+// config.ResolveProfile does. Honours cfg.PersistedCommandsPath when set,
+// otherwise: with an active profile the path is $XDG_DATA_HOME/openapi-cli/
+// profiles/<profile>/commands.json (DF-060); without one it is the legacy
+// $XDG_DATA_HOME/openapi-cli/commands.json.
+//
+// The legacy store is NOT migrated: it stays exactly where it is and
+// continues to belong to profile-less invocations; each profile owns its own
+// file (or an empty one until it generates), so no profile's generate can
+// delete another profile's — or the legacy — commands.
+func resolvePersistedCommandsPath(cfg *config.Config) string {
+	return resolveStoreForProfile(cfg, resolveActiveStoreProfile(cfg))
 }

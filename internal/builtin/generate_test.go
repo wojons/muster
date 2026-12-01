@@ -1122,7 +1122,7 @@ func TestWarnOnOverwrite(t *testing.T) {
 		cfg := &config.Config{PersistedCommandsPath: storePath}
 		metadata := &cmdstore.StoredData{SpecHash: "newhash"}
 
-		err := warnOnOverwrite(metadata, cfg)
+		err := warnOnOverwrite(metadata, cfg, "")
 		assert.NoError(t, err)
 	})
 
@@ -1139,7 +1139,7 @@ func TestWarnOnOverwrite(t *testing.T) {
 		})
 
 		metadata := &cmdstore.StoredData{SpecHash: "abc"}
-		err := warnOnOverwrite(metadata, cfg)
+		err := warnOnOverwrite(metadata, cfg, "")
 		assert.NoError(t, err)
 	})
 }
@@ -1150,7 +1150,7 @@ func TestListPersistedStore(t *testing.T) {
 		storePath := filepath.Join(tmpDir, "commands.json")
 		cfg := &config.Config{PersistedCommandsPath: storePath}
 
-		err := listPersistedStore(cfg)
+		err := listPersistedStore(cfg, "")
 		assert.NoError(t, err)
 	})
 }
@@ -1170,7 +1170,7 @@ func TestClearPersistedStore(t *testing.T) {
 		_, err := os.Stat(storePath)
 		require.NoError(t, err)
 
-		err = clearPersistedStore(cfg)
+		err = clearPersistedStore(cfg, "")
 		assert.NoError(t, err)
 
 		_, err = os.Stat(storePath)
