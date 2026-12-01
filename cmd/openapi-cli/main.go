@@ -165,9 +165,13 @@ func run() error {
 	// CLI completion record (OBS-MUSTER-5): every invocation — successful or
 	// not — increments muster_cli_invocations_total and observes
 	// muster_cli_duration_seconds, then the accumulated record is published
-	// atomically to the node_exporter textfile directory. Recording at the
-	// single exit of run() covers every os.Exit path in main(): the write has
-	// already happened by the time main() exits on an error status.
+	// atomically to the configured node_exporter textfile. The publish is
+	// opt-in (DF-066): with both MUSTER_CLI_METRICS_PATH and
+	// MUSTER_TEXTFILE_DIR unset no collector is configured and recordCLICompletion
+	// returns before touching the filesystem — no directory creation, no temp
+	// file, no stderr warning. Recording at the single exit of run() covers
+	// every os.Exit path in main(): the write has already happened by the
+	// time main() exits on an error status.
 	recordCLICompletion(rootCmd, os.Args[1:], err, time.Since(completionStart))
 
 	return err
@@ -443,9 +447,14 @@ func cliCommandLabel(root *cobra.Command, args []string) string {
 }
 
 // recordCLICompletion folds this invocation into the completion record and
-// publishes it atomically to the configured node_exporter textfile. A failed
-// write is a warning, never an error: losing observability output must not
-// change the command's exit code.
+// publishes it atomically to the configured node_exporter textfile. The
+// record is opt-in (DF-066): when no collector is configured — both
+// MUSTER_CLI_METRICS_PATH and MUSTER_TEXTFILE_DIR unset, so CLITextfilePath
+// returns "" — it returns before any filesystem interaction: no MkdirAll, no
+// lock sidecar, no temp file, and no stderr warning. A stock host therefore
+// never gains /var/lib/node_exporter and non-root users never see a
+// per-invocation warning. A failed write is a warning, never an error: losing
+// observability output must not change the command's exit code.
 //
 // The read-merge-rename cycle is serialized across processes with an advisory
 // lock on the textfile's .lock sidecar (DF-064): without it, concurrent
@@ -456,13 +465,20 @@ func cliCommandLabel(root *cobra.Command, args []string) string {
 // per process (the single exit of run()), so that at-most-once warning holds
 // for the command's lifetime.
 func recordCLICompletion(root *cobra.Command, args []string, cmdErr error, duration time.Duration) {
+	path := monitoring.CLITextfilePath()
+	if path == "" {
+		// Opt-out (DF-066): no collector is configured. Return before ANY
+		// filesystem interaction — even the advisory lock would create a
+		// .lock sidecar (and MkdirAll its directory), and loadCLITextfile
+		// could warn about a record that must never exist here.
+		return
+	}
+
 	status := "success"
 	if cmdErr != nil {
 		status = "error"
 	}
 	command := cliCommandLabel(root, args)
-
-	path := monitoring.CLITextfilePath()
 
 	release, err := monitoring.AcquireTextfileLock(path)
 	if err != nil {

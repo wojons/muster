@@ -110,6 +110,20 @@ func TestCLITextfilePath_EnvPrecedence(t *testing.T) {
 	}
 }
 
+// TestCLITextfilePath_UnsetEnvOptsOut pins the DF-066 opt-in rule: with both
+// MUSTER_CLI_METRICS_PATH and MUSTER_TEXTFILE_DIR unset, the CLI completion
+// record has NO default destination — an empty path means "publish nothing",
+// never the /var/lib/node_exporter/textfile default. t.Setenv(x, "") sets the
+// variable to the empty string, which every guard treats exactly like unset
+// (`!= ""` before use), so this exercises the production decision path.
+func TestCLITextfilePath_UnsetEnvOptsOut(t *testing.T) {
+	t.Setenv(cliTextfilePathEnv, "")
+	t.Setenv(textfileDirEnv, "")
+	if got := CLITextfilePath(); got != "" {
+		t.Fatalf("CLITextfilePath with both env vars unset = %q, want \"\" (opt-out)", got)
+	}
+}
+
 func TestMCPTextfileWriter_NilRegistry(t *testing.T) {
 	writer := NewMCPTextfileWriter(nil, filepath.Join(t.TempDir(), "metrics.prom"))
 	if err := writer.Write(); err == nil {

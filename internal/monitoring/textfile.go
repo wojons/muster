@@ -19,7 +19,6 @@ const (
 	textfileDirEnv     = "MUSTER_TEXTFILE_DIR"
 	textfileModeEnv    = "MUSTER_TEXTFILE_MODE"
 	defaultTextfile    = "/var/lib/node_exporter/textfile/muster_mcp.prom"
-	defaultCLITextfile = "/var/lib/node_exporter/textfile/muster_cli.prom"
 )
 
 // defaultTextfileMode makes published records readable by the textfile
@@ -53,9 +52,18 @@ func MCPTextfilePath() string {
 }
 
 // CLITextfilePath returns the configured node_exporter textfile path for the
-// openapi-cli completion record (OBS-MUSTER-5). It mirrors MCPTextfilePath:
-// an exact path override wins, otherwise the shared collector directory is
-// used with the CLI's own file name.
+// openapi-cli completion record (OBS-MUSTER-5). An exact path override wins;
+// otherwise the shared collector directory is used with the CLI's own file
+// name.
+//
+// Unlike the MCP record, the CLI completion record is OPT-IN (DF-066): when
+// neither MUSTER_CLI_METRICS_PATH nor MUSTER_TEXTFILE_DIR is set it returns
+// "", meaning "no collector configured — publish nothing". The CLI is a
+// short-lived process that runs on every host (CI, developer laptops,
+// containers), so it must not default to /var/lib/node_exporter/textfile:
+// a stock host would see root silently create that directory and non-root
+// users see a stderr warning on EVERY invocation. Callers treat "" as a
+// no-op and skip the publish entirely.
 func CLITextfilePath() string {
 	if path := os.Getenv(cliTextfilePathEnv); path != "" {
 		return path
@@ -63,7 +71,7 @@ func CLITextfilePath() string {
 	if dir := os.Getenv(textfileDirEnv); dir != "" {
 		return filepath.Join(dir, "muster_cli.prom")
 	}
-	return defaultCLITextfile
+	return ""
 }
 
 // MCPTextfileWriter atomically publishes one explicit Prometheus registry.

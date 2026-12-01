@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -17,10 +18,13 @@ import (
 )
 
 // TestMain redirects the CLI completion record away from the host's live
-// node_exporter textfile directory: run() publishes muster_cli.prom to
-// monitoring.CLITextfilePath() on EVERY invocation, and without this default
-// the test run would write into /var/lib/node_exporter/textfile. Individual
-// tests still override it with t.Setenv for hermetic assertions.
+// node_exporter textfile directory: whenever a collector is configured, run()
+// publishes muster_cli.prom to monitoring.CLITextfilePath(). Since DF-066 an
+// unconfigured environment publishes nothing at all, so this default is only
+// a hermeticity net for tests that call run() without their own t.Setenv —
+// without it such a run with an explicit path unset would fall back to
+// whatever the surrounding environment provides. Individual tests still
+// override it with t.Setenv for hermetic assertions.
 func TestMain(m *testing.M) {
 	dir, err := os.MkdirTemp("", "openapi-cli-test-textfile")
 	if err == nil {
@@ -609,6 +613,58 @@ func TestCLICompletionRecord_DifferentBucketLayoutStartsFresh(t *testing.T) {
 		"the counter must accumulate across the bucket-layout change:\n%s", text)
 	require.Contains(t, text, `muster_cli_duration_seconds_count{command="version",status="success"} 1`,
 		"an incompatible histogram must start fresh, not merge into a lie:\n%s", text)
+}
+
+// TestCLICompletionRecord_UnsetEnvPublishesNothing is the DF-066 acceptance
+// arm (a): with both MUSTER_CLI_METRICS_PATH and MUSTER_TEXTFILE_DIR unset,
+// running the entrypoint publishes nothing — no record, no lock sidecar, no
+// directory creation, and no stderr warning. This is exactly the situation a
+// non-root user on a stock host is in: the old default pointed at the
+// non-writable /var/lib/node_exporter/textfile, so EVERY invocation printed a
+// warning, and root silently created the directory. t.Setenv(x, "") makes the
+// production guards behave as if the variables were unset (they check
+// `!= ""` before use).
+func TestCLICompletionRecord_UnsetEnvPublishesNothing(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("running as root: the non-root symptom (an unwritable /var/lib/node_exporter default) cannot be reproduced; the filesystem assertions below hold either way, but the env-unset stderr arm is only meaningful under a non-writable default")
+	}
+	t.Setenv("MUSTER_CLI_METRICS_PATH", "")
+	t.Setenv("MUSTER_TEXTFILE_DIR", "")
+
+	// Capture the completion-path warnings that used to hit stderr on every
+	// single invocation on a stock host.
+	var warned bytes.Buffer
+	origWriter := cliCompletionWarnWriter
+	t.Cleanup(func() { cliCompletionWarnWriter = origWriter })
+	cliCompletionWarnWriter = &warned
+
+	// The hard-coded default the old code fell back to, plus its DF-064 lock
+	// sidecar: neither may appear.
+	defaultRecord := "/var/lib/node_exporter/textfile/muster_cli.prom"
+	before, beforeErr := os.Stat(defaultRecord)
+
+	require.NoError(t, runWithArgs(t, "version"))
+
+	require.Empty(t, warned.String(),
+		"an env-unset run must not warn about the completion record on stderr (this was the every-invocation symptom on a stock non-root host):\n%s", warned.String())
+
+	// Filesystem check: the run must not have created or touched the default.
+	if beforeErr != nil {
+		// Stock host: the default directory does not exist and must stay
+		// absent — no MkdirAll of /var/lib/node_exporter, no record, no
+		// lock sidecar.
+		_, afterErr := os.Stat(defaultRecord)
+		require.Error(t, afterErr, "an env-unset run must not create %s", defaultRecord)
+		_, lockErr := os.Stat(defaultRecord + ".lock")
+		require.Error(t, lockErr, "an env-unset run must not create the lock sidecar %s.lock", defaultRecord)
+	} else {
+		// Developer host with a real collector at the default path: the
+		// pre-existing record must be untouched (no write, no rename over it).
+		after, err := os.Stat(defaultRecord)
+		require.NoError(t, err)
+		require.Equal(t, before.ModTime(), after.ModTime(),
+			"an env-unset run must not modify the pre-existing default record %s", defaultRecord)
+	}
 }
 
 // TestCLICommandLabel pins the label rule: the command label is the
