@@ -112,14 +112,17 @@ func TestRM25_Inventory_RuntimeError_NoUsageBlock(t *testing.T) {
 // TestRM25_DataPlane_Request_RuntimeError_Unchanged pins the other half of
 // the row: data-plane behavior is unchanged. The `request` verb already
 // printed the error alone; it must keep doing so — same one-line shape, no
-// usage block, error text intact.
+// usage block, error text intact. The dial-error wording is OS-specific
+// (Windows: "connectex: ... actively refused it"), so pin the endpoint the
+// error must name and the retry wrapper, not the platform's message.
 func TestRM25_DataPlane_Request_RuntimeError_Unchanged(t *testing.T) {
 	execErr, out, errOut := runRM25CLI(t, rm25TestConfig(t),
 		"request", "GET", "http://127.0.0.1:1")
 
 	require.Error(t, execErr)
 	assert.NotEmpty(t, execErr.Error())
-	assert.Contains(t, execErr.Error(), "connection refused")
+	assert.Contains(t, execErr.Error(), "127.0.0.1:1")
+	assert.Contains(t, execErr.Error(), "request failed after")
 
 	assert.NotContains(t, out, "Usage:")
 	assert.NotContains(t, errOut, "Usage:")

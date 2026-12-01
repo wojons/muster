@@ -49,7 +49,9 @@ func readMCPProtocolDoc(t *testing.T) string {
 	if err != nil {
 		t.Fatalf("read %s: %v", mcpProtocolDocPath, err)
 	}
-	return string(data)
+	// Windows checkouts may carry CRLF line endings (git autocrlf); the rule
+	// needles span newlines, so normalize before matching on every OS.
+	return strings.ReplaceAll(string(data), "\r\n", "\n")
 }
 
 // kebabCaseCLIName mirrors pkg/generator's normalizeOperationID, the CLI-side
