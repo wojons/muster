@@ -89,6 +89,9 @@ _storage/
 .gitreins/config.yaml.v*-bak
 .gitreins/history/
 .gitreins/usage.jsonl
+# gitreins review/evaluator tool state (regenerated every judge/review run; drift law)
+.gitreins/review-state.json
+.gitreins/review-state.lock
 
 # Demo Python virtualenv
 demo/.venv/
