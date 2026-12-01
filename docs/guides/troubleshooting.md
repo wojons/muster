@@ -347,7 +347,7 @@ Error: x509: certificate signed by unknown authority
 3. **Attach the stored credential to the request with --auth**:
    ```bash
    openapi-cli request GET https://api.example.com/tasks --auth myapi
-   openapi-cli openapi-cli <resource> <operation> --auth myapi
+   openapi-cli <resource> <operation> --auth myapi
    ```
 
    `bearer` credentials are sent as `Authorization: Bearer <secret>`;

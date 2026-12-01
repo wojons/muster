@@ -43,7 +43,7 @@ basic, oauth2). Secrets live in the OS keychain; metadata is kept in config.
 Use a stored credential on any request with --auth:
 
   openapi-cli request GET https://api.example.com/tasks --auth myapi
-  openapi-cli openapi-cli <resource> <op> --auth myapi
+  openapi-cli <resource> <op> --auth myapi
 
 bearer credentials attach as 'Authorization: Bearer TOKEN', api-key
 credentials as 'X-API-Key: KEY', and oauth2 credentials drive the
