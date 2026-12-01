@@ -65,6 +65,8 @@
 !pkg/auth/keychain_secret_service_linux.go
 !pkg/auth/credential.go
 !pkg/auth/credential_meta.go
+!pkg/auth/oauth2_credential.go
+!pkg/auth/oauth2_client_credentials.go
 !internal/platform/linux/keyring_secret_service.go
 !internal/platform/linux/credential.go
 **/service-account*.json
