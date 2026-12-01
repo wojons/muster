@@ -1,0 +1,281 @@
+{
+  "task_id": "DOC-19",
+  "task_title": "Configuration and troubleshooting doc phantom config verbs",
+  "task_criteria": [
+    "PROOF: at HEAD, docs/guides/configuration.md and docs/guides/troubleshooting.md no longer instruct the nonexistent commands config set, config unset or config reset as working commands, and instead describe the real configuration mechanism, verified by grep returning zero matches for those phantom verbs as instructions. FAILIF: a documented command still exits as a silent no-op or unknown command."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "92fce166eef0992b4e073a639b7a12011fdaf3be",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "1b6beb7595ca35a3c0c4d47f08e2abcb293fbfd645b6c19a79a9e08d30887bf5",
+  "working_tree_dirty_path_count": 1,
+  "items": [
+    {
+      "criterion": "PROOF: at HEAD, docs/guides/configuration.md and docs/guides/troubleshooting.md no longer instruct the nonexistent commands config set, config unset or config reset as working commands, and instead describe the real configuration mechanism, verified by grep returning zero matches for those phantom verbs as instructions. FAILIF: a documented command still exits as a silent no-op or unknown command.",
+      "status": "PASS",
+      "detail": "grep -rn -E 'config (set|unset|reset)' docs/guides/configuration.md docs/guides/troubleshooting.md at HEAD returned exit_code 1 (zero matches); a wider near-context regex (config within 10 chars of set/unset/reset, both directions) over both .md files and over docs/_build/guides/configuration.html + troubleshooting.html also found no phantom-verb instructions (exit 1). The only remaining mentions are explicit negations: configuration.md:151 'There is no `set` verb under `config`', configuration.md:181 'there are no `unset`/`reset` verbs under `config`', troubleshooting.md Connection-Timeout and 429 sections ('There is no `set` verb under `config` \u2014 the knob is the MUSTER_HTTP_TIMEOUT / MUSTER_MAX_RETRIES variable'). The docs instead describe the real mechanism: configuration.md:7-23 merge priority (/etc/muster/config.yaml -> ~/.config/muster/config.yaml -> .muster.yaml -> $MUSTER_CONFIG -> ~/.muster/config.yaml -> MUSTER_* env -> flags), :149-176 'Set a Configuration Value' instructs editing the YAML file or exporting MUSTER_* or `config profile create --set key=value`, :178-190 'Unset' instructs deleting the key / `unset VAR`. The described commands exist: internal/builtin/config.go registers `config` with only `show` (line 23) and `profile` (line 63; create/list/show/switch/delete) and no set/unset/reset subcommand; pkg/config/types.go:214-226 lists exactly the documented file priority order. No documented command remains a silent no-op or unknown command."
+    },
+    {
+      "criterion": "The real configuration mechanism the docs now describe actually exists in the CLI (config show / config profile subcommands registered; cited config file locations match the loader's source list)",
+      "status": "PASS",
+      "detail": "internal/builtin/config.go:20-62: `config` command carries only `show` (RunE prints Config Dir/Cache Dir/Data Dir/Version/Default/Active Profile/Command Store) and `profile` via newProfileCommand (:63-154) exposing create/list/show/switch/delete \u2014 grep across *.go for `config set|config unset|config reset` subcommand registrations found none, so the replacement instructions point at working commands. pkg/config/types.go:214-226 lists the sources exactly as configuration.md documents: /etc/muster/config.yaml (Priority 1), $HOME/.config/muster/config.yaml (2), $PWD/.muster.yaml (3), $MUSTER_CONFIG (4), $HOME/.muster/config.yaml (5). Cross-checks: `config profile create --set` exists (internal/builtin/config.go:158 profileSetFlag=\"set\", :161 builder), and troubleshooting.md's 'Profile Not Found ... prints the name and exits 0' matches config.go:111-115 which prints 'Profile %s not found' and returns nil.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.011s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n4:19PM INF scanned ~32848974 bytes (32.85 MB) in 1.27s\n4:19PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.011s\nok  \tgithub.com/wojons/muster/cmd/daemon\t15.118s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t17.164s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.190s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.005s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t9.863s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.040s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.137s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.093s\nok  \tgithub.com/wojons/muster/internal/builtin\t11.157s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.171s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.004s\nok  \tgithub.com/wojons/muster/internal/version\t0.010s\nok  \tgithub.com/wojons/muster/packaging\t0.094s\nok  \tgithub.com/wojons/muster/pkg/auth\t7.094s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.261s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.389s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.004s\nok  \tgithub.com/wojons/muster/pkg/client\t5.260s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.477s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.450s\nok  \tgithub.com/wojons/muster/pkg/config\t0.034s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.449s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.011s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.005s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.281s\nok  \tgithub.com/wojons/muster/pkg/log\t0.005s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.114s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.005s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.210s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.004s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.384s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.257s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.332s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.501s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.957s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.022s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.456s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.058s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.116s\nok  \tgithub.com/wojons/muster/pkg/request\t17.791s\nok  \tgithub.com/wojons/muster/pkg/response\t0.004s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.066s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.225s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.004s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.005s\nok  \tgithub.com/wojons/muster/test/docker\t1.206s\nok  \tgithub.com/wojons/muster/test/e2e\t7.769s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.019s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.004s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.028s\nok  \tgithub.com/wojons/muster/test/production\t4.436s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.006s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: at HEAD, docs/guides/configuration.md and docs/guides/troubleshooting.md no longer instruct the nonexistent commands config set, config unset or config reset as working commands, and instead describe the real configuration mechanism, verified by grep returning zero matches for those phantom verbs as instructions. FAILIF: a documented command still exits as a silent no-op or unknown command.: grep -rn -E 'config (set|unset|reset)' docs/guides/configuration.md docs/guides/troubleshooting.md at HEAD returned exit_code 1 (zero matches); a wider near-context regex (config within 10 chars of set/unset/reset, both directions) over both .md files and over docs/_build/guides/configuration.html + troubleshooting.html also found no phantom-verb instructions (exit 1). The only remaining mentions are explicit negations: configuration.md:151 'There is no `set` verb under `config`', configuration.md:181 'there are no `unset`/`reset` verbs under `config`', troubleshooting.md Connection-Timeout and 429 sections ('There is no `set` verb under `config` \u2014 the knob is the MUSTER_HTTP_TIMEOUT / MUSTER_MAX_RETRIES variable'). The docs instead describe the real mechanism: configuration.md:7-23 merge priority (/etc/muster/config.yaml -> ~/.config/muster/config.yaml -> .muster.yaml -> $MUSTER_CONFIG -> ~/.muster/config.yaml -> MUSTER_* env -> flags), :149-176 'Set a Configuration Value' instructs editing the YAML file or exporting MUSTER_* or `config profile create --set key=value`, :178-190 'Unset' instructs deleting the key / `unset VAR`. The described commands exist: internal/builtin/config.go registers `config` with only `show` (line 23) and `profile` (line 63; create/list/show/switch/delete) and no set/unset/reset subcommand; pkg/config/types.go:214-226 lists exactly the documented file priority order. No documented command remains a silent no-op or unknown command.\n  \u2713 The real configuration mechanism the docs now describe actually exists in the CLI (config show / config profile subcommands registered; cited config file locations match the loader's source list): internal/builtin/config.go:20-62: `config` command carries only `show` (RunE prints Config Dir/Cache Dir/Data Dir/Version/Default/Active Profile/Command Store) and `profile` via newProfileCommand (:63-154) exposing create/list/show/switch/delete \u2014 grep across *.go for `config set|config unset|config reset` subcommand registrations found none, so the replacement instructions point at working commands. pkg/config/types.go:214-226 lists the sources exactly as configuration.md documents: /etc/muster/config.yaml (Priority 1), $HOME/.config/muster/config.yaml (2), $PWD/.muster.yaml (3), $MUSTER_CONFIG (4), $HOME/.muster/config.yaml (5). Cross-checks: `config profile create --set` exists (internal/builtin/config.go:158 profileSetFlag=\"set\", :161 builder), and troubleshooting.md's 'Profile Not Found ... prints the name and exits 0' matches config.go:111-115 which prints 'Profile %s not found' and returns nil.\nBoth guides at HEAD contain zero instructions for the phantom config set/unset/reset verbs (grep exit 1, including the built HTML), describe the real YAML-file/MUSTER_*-env/config-profile mechanism, and every command the replacement text cites is registered in the CLI, so the criterion passes.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: at HEAD, docs/guides/configuration.md and docs/guides/troubleshooting.md no longer instruct the nonexistent commands config set, config unset or config reset as working commands, and instead describe the real configuration mechanism, verified by grep returning zero matches for those phantom verbs as instructions. FAILIF: a documented command still exits as a silent no-op or unknown command.: grep -rn -E 'config (set|unset|reset)' docs/guides/configuration.md docs/guides/troubleshooting.md at HEAD returned exit_code 1 (zero matches); a wider near-context regex (config within 10 chars of set/unset/reset, both directions) over both .md files and over docs/_build/guides/configuration.html + troubleshooting.html also found no phantom-verb instructions (exit 1). The only remaining mentions are explicit negations: configuration.md:151 'There is no `set` verb under `config`', configuration.md:181 'there are no `unset`/`reset` verbs under `config`', troubleshooting.md Connection-Timeout and 429 sections ('There is no `set` verb under `config` \u2014 the knob is the MUSTER_HTTP_TIMEOUT / MUSTER_MAX_RETRIES variable'). The docs instead describe the real mechanism: configuration.md:7-23 merge priority (/etc/muster/config.yaml -> ~/.config/muster/config.yaml -> .muster.yaml -> $MUSTER_CONFIG -> ~/.muster/config.yaml -> MUSTER_* env -> flags), :149-176 'Set a Configuration Value' instructs editing the YAML file or exporting MUSTER_* or `config profile create --set key=value`, :178-190 'Unset' instructs deleting the key / `unset VAR`. The described commands exist: internal/builtin/config.go registers `config` with only `show` (line 23) and `profile` (line 63; create/list/show/switch/delete) and no set/unset/reset subcommand; pkg/config/types.go:214-226 lists exactly the documented file priority order. No documented command remains a silent no-op or unknown command.\n  \u2713 The real configuration mechanism the docs now describe actually exists in the CLI (config show / config profile subcommands registered; cited config file locations match the loader's source list): internal/builtin/config.go:20-62: `config` command carries only `show` (RunE prints Config Dir/Cache Dir/Data Dir/Version/Default/Active Profile/Command Store) and `profile` via newProfileCommand (:63-154) exposing create/list/show/switch/delete \u2014 grep across *.go for `config set|config unset|config reset` subcommand registrations found none, so the replacement instructions point at working commands. pkg/config/types.go:214-226 lists the sources exactly as configuration.md documents: /etc/muster/config.yaml (Priority 1), $HOME/.config/muster/config.yaml (2), $PWD/.muster.yaml (3), $MUSTER_CONFIG (4), $HOME/.muster/config.yaml (5). Cross-checks: `config profile create --set` exists (internal/builtin/config.go:158 profileSetFlag=\"set\", :161 builder), and troubleshooting.md's 'Profile Not Found ... prints the name and exits 0' matches config.go:111-115 which prints 'Profile %s not found' and returns nil.\nBoth guides at HEAD contain zero instructions for the phantom config set/unset/reset verbs (grep exit 1, including the built HTML), describe the real YAML-file/MUSTER_*-env/config-profile mechanism, and every command the replacement text cites is registered in the CLI, so the criterion passes.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: at HEAD, docs/guides/configuration.md and docs/guides/troubleshooting.md no longer instruct the nonexistent commands config set, config unset or config reset as working commands, and instead describe the real configuration mechanism, verified by grep returning zero matches for those phantom verbs as instructions. FAILIF: a documented command still exits as a silent no-op or unknown command.",
+                "status": "PASS",
+                "detail": "grep -rn -E 'config (set|unset|reset)' docs/guides/configuration.md docs/guides/troubleshooting.md at HEAD returned exit_code 1 (zero matches); a wider near-context regex (config within 10 chars of set/unset/reset, both directions) over both .md files and over docs/_build/guides/configuration.html + troubleshooting.html also found no phantom-verb instructions (exit 1). The only remaining mentions are explicit negations: configuration.md:151 'There is no `set` verb under `config`', configuration.md:181 'there are no `unset`/`reset` verbs under `config`', troubleshooting.md Connection-Timeout and 429 sections ('There is no `set` verb under `config` \u2014 the knob is the MUSTER_HTTP_TIMEOUT / MUSTER_MAX_RETRIES variable'). The docs instead describe the real mechanism: configuration.md:7-23 merge priority (/etc/muster/config.yaml -> ~/.config/muster/config.yaml -> .muster.yaml -> $MUSTER_CONFIG -> ~/.muster/config.yaml -> MUSTER_* env -> flags), :149-176 'Set a Configuration Value' instructs editing the YAML file or exporting MUSTER_* or `config profile create --set key=value`, :178-190 'Unset' instructs deleting the key / `unset VAR`. The described commands exist: internal/builtin/config.go registers `config` with only `show` (line 23) and `profile` (line 63; create/list/show/switch/delete) and no set/unset/reset subcommand; pkg/config/types.go:214-226 lists exactly the documented file priority order. No documented command remains a silent no-op or unknown command."
+              },
+              {
+                "criterion": "The real configuration mechanism the docs now describe actually exists in the CLI (config show / config profile subcommands registered; cited config file locations match the loader's source list)",
+                "status": "PASS",
+                "detail": "internal/builtin/config.go:20-62: `config` command carries only `show` (RunE prints Config Dir/Cache Dir/Data Dir/Version/Default/Active Profile/Command Store) and `profile` via newProfileCommand (:63-154) exposing create/list/show/switch/delete \u2014 grep across *.go for `config set|config unset|config reset` subcommand registrations found none, so the replacement instructions point at working commands. pkg/config/types.go:214-226 lists the sources exactly as configuration.md documents: /etc/muster/config.yaml (Priority 1), $HOME/.config/muster/config.yaml (2), $PWD/.muster.yaml (3), $MUSTER_CONFIG (4), $HOME/.muster/config.yaml (5). Cross-checks: `config profile create --set` exists (internal/builtin/config.go:158 profileSetFlag=\"set\", :161 builder), and troubleshooting.md's 'Profile Not Found ... prints the name and exits 0' matches config.go:111-115 which prints 'Profile %s not found' and returns nil.",
+                "derived": true
+              }
+            ],
+            "summary": "Both guides at HEAD contain zero instructions for the phantom config set/unset/reset verbs (grep exit 1, including the built HTML), describe the real YAML-file/MUSTER_*-env/config-profile mechanism, and every command the replacement text cites is registered in the CLI, so the criterion passes.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 6084
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 6084
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"DOC-19\"}",
+          "exit_code": 0,
+          "output_sha": "1bd39a410c25b006da611ce32095326e6129c6a1ce797686b014bf7da50920d0"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"docs/guides/configuration.md\"}",
+          "exit_code": 0,
+          "output_sha": "2ad66913d10944822b9e2cc2c082e5b863daad9a8135dcb7cb26aced67dac3b9"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"offset\": 400, \"path\": \"docs/guides/configuration.md\"}",
+          "exit_code": 0,
+          "output_sha": "357e8e759edae7ca8f7e8c69a216bff1edf46e69c1ed7a71a842e644942ed1b0"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"docs/guides/troubleshooting.md\"}",
+          "exit_code": 0,
+          "output_sha": "c04371991a4fb11c45d718e0ca5f7892369fdf1d57369e9e9e034a3f910e8164"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"offset\": 400, \"path\": \"docs/guides/troubleshooting.md\"}",
+          "exit_code": 0,
+          "output_sha": "aed27a40e76b626dc5c6c7ec8ce46b34ece3b8c4b36bc5482fad4d0648d22dcd"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn -E \"config (set|unset|reset)\" docs/guides/configuration.md docs/guides/troubleshooting.md; echo \"exit=$?\"",
+          "exit_code": 0,
+          "output_sha": "33008d3f119e03893b881b7174e45dba72af2b579739f7002804806ed76c88e5"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rni -E \"\\bconfig\\b.{0,10}\\b(set|unset|reset)\\b|\\b(set|unset|reset)\\b.{0,10}\\bconfig\\b\" docs/guides/configuration.md docs/guides/troubleshooting.md | head -50",
+          "exit_code": 0,
+          "output_sha": "9a06d90e7aa9d824ace6a1fde9c366e80eff88fb125f993d0ca528a7de0036bc"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rniE \"config['\\\"\\` ]+(set|unset|reset)['\\\"\\` ]\" docs/guides/configuration.md docs/guides/troubleshooting.md ; echo \"md-exit=$?\" ; grep -rniE \"config (set|unset|reset)\" docs/_build/guides/configuration.html docs/_build/guides/troubleshooting.html ; echo \"html-exit=$?\"",
+          "exit_code": 0,
+          "output_sha": "95b57b30fa7bf53e2537c20c8a13d4b84ea415db7cff1a418896f38b8059be9d"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rniE \"(set|unset|reset)\" docs/guides/configuration.md docs/guides/troubleshooting.md | grep -iE \"config|verb\" | head -30",
+          "exit_code": 0,
+          "output_sha": "996d80aa2c3b394e337a9de950f5a93dac87efc59ebadec22789ae9c42197c12"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"config (show|profile)\"}",
+          "exit_code": 0,
+          "output_sha": "03d3f480ff8cc3e37b360dca5aa40e4aa7b4b3fe8d056dd9450b44b7e87c1585"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"muster/config\\\\.yaml|\\\\.muster\\\\.yaml|MUSTER_CONFIG\"}",
+          "exit_code": 0,
+          "output_sha": "a0401f12300f4ae2e3c5e49de6502c6ed8a9037c27697028edba254c5437d486"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 170, \"path\": \"internal/builtin/config.go\"}",
+          "exit_code": 0,
+          "output_sha": "a9b7417017c88a31d5b0c3d314fb89f858d4b611fc5f9f46df05ca88d7709c45"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"DOC-19 evidence log\\n- grep -rnE \\\"config (set|unset|reset)\\\" on docs/guides/configuration.md + troubleshooting.md: exit 1 (zero matches) \\u2014 the three phantom verbs appear nowhere as instructions.\\n- Wider regex (`config` near set/unset/reset) on both md files and on docs/_build/guides/{configuration,troubleshooting}.html: zero matches for phantom-verb phrasing; only \\\"no `set` verb under `config`\\\" style negatives remain.\\n- Real mechanism described: configuration.md lines 7-23 (merge priority: /etc/muster/config.yaml, ~/.config/muster/config.yaml, .muster.yaml, $MUSTER_CONFIG, ~/.muster/config.yaml, env vars, flags), lines 149-186 (Set/Unset a Configuration Value sections instruct YAML file edits + MUSTER_* env vars + config profile create --set), troubleshooting.md lines ~380-400 (timeout knob = MUSTER_HTTP_TIMEOUT; retries = MUSTER_MAX_RETRIES / max_retries key).\\n- Mechanism exists in code: internal/builtin/config.go \\u2014 `config` command has only `show` and `profile` subcommands (create/list/show/switch/delete); no set/unset/reset verbs. Config file locations confirmed by pkg/config/types.go:214-226 (priority list matches the doc).\\n- Docs truth check (other claims): config profile create --set exists (internal/builtin/config.go:161, profileSetFlag \\\"set\\\" at :158); profile show not-found prints \\\"Profile 'x' not found\\\" and exits 0 (config.go:111-115) \\u2014 matches troubleshooting.md \\\"Profile Not Found\\\" claim.\\n\", \"key\": \"evidence\"}",
+          "exit_code": 0,
+          "output_sha": "950f2de80fff7aa2c9d0ddbbc9ab1bcb9c03135c0a08e3ff9d53fac5714d1f59"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"DOC-19 derived criteria (proposed BEFORE grading)\\nderived_0: The \\\"real configuration mechanism\\\" the two docs describe actually exists in the code \\u2014 i.e. `config show` and `config profile ...` subcommands are registered on the CLI, and the config file locations the docs cite are the ones the loader reads. (Checkable: internal/builtin/config.go registers show + profile create/list/show/switch/delete; pkg/config/types.go lists /etc/muster/config.yaml, ~/.config/muster/config.yaml, $PWD/.muster.yaml, $MUSTER_CONFIG, ~/.muster/config.yaml.)\\n\", \"key\": \"derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "0495676b8c5e08cc11cadd8ffa71d8bb5a0a9566baac2a23a6600361762d8157"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (verified_derived_0): The real mechanism described in both docs exists and is registered: internal/builtin/config.go:20-62 attaches `config` with subcommands `show` (line 23) and `profile` (line 63 -> newProfileCommand), which exposes create/list/show/switch/delete \\u2014 and NO set/unset/reset subcommand exists anywhere under config. pkg/config/types.go:214-226 lists exactly the file priority order configuration.md lines 7-23 documents (/etc/muster/config.yaml P1, ~/.config/muster/config.yaml P2, $PWD/.muster.yaml P3, $MUSTER_CONFIG P4, ~/.muster/config.yaml P5). So the replacement instructions point at commands that actually work; nothing documented is a silent no-op or unknown command.\\n\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "a9439375fc86a76ecde38b2e1b0450e87d06332572b1595dfbb4953e61998e93"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log --oneline -3 -- docs/guides/configuration.md docs/guides/troubleshooting.md && git status --porcelain docs/guides/ | head",
+          "exit_code": 0,
+          "output_sha": "286dfe5d16b45e71bef23aef8633fccd8522a082d516ef17d5bfe885302e0df6"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -nE \"config set|config unset|config reset\" docs/_build/guides/configuration.html docs/_build/guides/troubleshooting.html ; echo \"html-phantom-exit=$?\" ; grep -c \"no \\`set\\` verb under \\`config\\`\" docs/guides/configuration.md docs/guides/troubleshooting.md",
+          "exit_code": 0,
+          "output_sha": "8e6fb7a29cbb34d70e5b2398df8d2bb78cb8728e8e1de99a98d382cdc9a6f620"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (verified_0): criterion 1 of DOC-19.\\nEvidence:\\n1. grep -rn -E \\\"config (set|unset|reset)\\\" docs/guides/configuration.md docs/guides/troubleshooting.md at HEAD -> exit_code 1, zero matches. Wider near-context regex (`config` within 10 chars of set/unset/reset, both directions) also returned nothing instructive; only negative statements remain: configuration.md:151 \\\"There is no `set` verb under `config`\\\", :181 \\\"there are no `unset`/`reset` verbs under `config`\\\", and troubleshooting.md repeats the same negation in its Connection Timeout and 429 sections (\\\"There is no `set` verb under `config` \\u2014 the knob is the MUSTER_HTTP_TIMEOUT environment variable\\\"). docs/_build/guides/configuration.html and troubleshooting.html likewise have zero `config set|unset|reset` matches (exit 1).\\n2. Real mechanism documented instead: configuration.md:7-23 documents the merge priority (system /etc/muster/config.yaml -> user ~/.config/muster/config.yaml -> project .muster.yaml -> $MUSTER_CONFIG extra file -> legacy ~/.muster/config.yaml -> MUSTER_* env vars -> CLI flags, later wins); the \\\"Set a Configuration Value\\\" section (:149-176) instructs writing the key to the YAML file or exporting the matching MUSTER_* variable, or using `config profile create --set key=value`; the \\\"Unset\\\" section (:178-190) instructs deleting the key / `unset VAR`.\\n3. The described mechanism is real: internal/builtin/config.go registers `config` with only `show` (:23) and `profile` (:63; create/list/show/switch/delete) \\u2014 no set/unset/reset subcommand exists; file locations at pkg/config/types.go:214-226 match the doc verbatim. No documented command remains a silent no-op or unknown command.\\n\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "f11a9a4edc0be366293fae74f50ac5a3553695ee4657cb9f90b8471d2938f2cf"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 6084
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "The diff is metadata-only board bookkeeping in .coding-hermes/board/tasks.jsonl \u2014 it re-points REVIEW-MUSTER-19 and DF-068 commit_hash to tip a9bddc4f with matching updated_at timestamps, preserved JSON key order/escaping, and an appended foreman_note that discloses the re-point mechanism (--repoint-commit), retains the original graded sha 4a989ae8 in the audit trail, and explains ci_result=SKIP pending the board-commit run \u2014 no code, wiring, tests, or docs are touched and no internal inconsistency is evidenced, so no findings are reported.",
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.011s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.011s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: at HEAD, docs/guides/configuration.md and docs/guides/troubleshooting.md no longer instruct the nonexistent commands config set, config unset or config reset as working commands, and instead describe the real configuration mechanism, verified by grep returning zero matches for those phantom verbs as instructions. FAILIF: a documented command still exits as a silent no-op or unknown command.: grep -rn -E 'config (set|unset|reset)' docs/guides/configuration.md docs/guides/troubleshooting.md at HEAD returned exit_code 1 (zero matches); a wider near-context regex (config within 10 chars of set/unset/reset, both directions) over both .md files and over docs/_build/guides/configuration.html + troubleshooting.html also found no phantom-verb instructions (exit 1). The only remaining mentions are explicit negations: configuration.md:151 'There is no `set` verb under `config`', configuration.md:181 'there are no `unset`/`reset` verbs under `config`', troubleshooting.md Connection-Timeout and 429 sections ('There is no `set` verb under `config` \u2014 the knob is the MUSTER_HTTP_TIMEOUT / MUSTER_MAX_RETRIES variable'). The docs instead describe the real mechanism: configuration.md:7-23 merge priority (/etc/muster/config.yaml -> ~/.config/muster/config.yaml -> .muster.yaml -> $MUSTER_CONFIG -> ~/.muster/config.yaml -> MUSTER_* env -> flags), :149-176 'Set a Configuration Value' instructs editing the YAML file or exporting MUSTER_* or `config profile create --set key=value`, :178-190 'Unset' instructs deleting the key / `unset VAR`. The described commands exist: internal/builtin/config.go registers `config` with only `show` (line 23) and `profile` (line 63; create/list/show/switch/delete) and no set/unset/reset subcommand; pkg/config/types.go:214-226 lists exactly the documented file priority order. No documented command remains a silent no-op or unknown command.\n  \u2713 The real configuration mechanism the docs now describe actually exists in the CLI (config show / config profile subcommands registered; cited config file locations match the loader's source list): internal/builtin/config.go:20-62: `config` command carries only `show` (RunE prints Config Dir/Cache Dir/Data Dir/Version/Default/Active Profile/Command Store) and `profile` via newProfileCommand (:63-154) exposing create/list/show/switch/delete \u2014 grep across *.go for `config set|config unset|config reset` subcommand registrations found none, so the replacement instructions point at working commands. pkg/config/types.go:214-226 lists the sources exactly as configuration.md documents: /etc/muster/config.yaml (Priority 1), $HOME/.config/muster/config.yaml (2), $PWD/.muster.yaml (3), $MUSTER_CONFIG (4), $HOME/.muster/config.yaml (5). Cross-checks: `config profile create --set` exists (internal/builtin/config.go:158 profileSetFlag=\"set\", :161 builder), and troubleshooting.md's 'Profile Not Found ... prints the name and exits 0' matches config.go:111-115 which prints 'Profile %s not found' and returns nil.\nBoth guides at HEAD contain zero instructions for the phantom config set/unset/reset verbs (grep exit 1, including the built HTML), describe the real YAML-file/MUSTER_*-env/config-profile mechanism, and every command the replacement text cites is registered in the CLI, so the criterion passes.\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T21:21:00.576381",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T21:21:00.612159+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 236431,
+        "truncated": false,
+        "source": "git show 92fce166eef0"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 47860,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "DOC-19"
+  }
+}
