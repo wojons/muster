@@ -63,10 +63,30 @@ After generation, the spec's operations become available as CLI commands
 **What's happening**: The generator parses the OpenAPI spec and creates Cobra
 commands for each API operation. These are persisted so they survive restarts.
 
-**Managing the store**: Use `openapi-cli generate --list` to inspect the current
-store (spec path, hash, generated at, command count) and `openapi-cli generate --clear`
-to remove it. If you generate from a different spec, the CLI warns before
-overwriting the existing store.
+**Managing the store**: Use `openapi-cli generate --list` to enumerate the
+current store. It prints the store metadata (profile, store path, spec path,
+hash, generated at, command count) followed by every persisted command,
+grouped by HTTP method, one `path → command name` line per operation:
+
+```text
+Commands (4):
+  GET:
+    /pets                                    → list-pets
+    /pets/{petId}                            → get-pet-by-id
+  POST:
+    /pets                                    → create-pet
+  DELETE:
+    /pets/{petId}                            → delete-pet-by-id
+```
+
+`openapi-cli generate --clear` removes the store. If you generate from a
+different spec, the CLI warns before overwriting the existing store.
+
+**Shell completion**: generated command names complete like built-in commands.
+Load the completion script once (`openapi-cli completion bash`, or
+`zsh`/`fish`/`powershell`) and the persisted names above — `list-pets`,
+`create-pet`, ... — are offered by tab completion, because persisted commands
+are registered as regular subcommands on every invocation.
 
 ## Step 4: Make Your First API Request
 

@@ -57,7 +57,7 @@ openapi-cli generate [<spec-path-or-url>] [flags]
 
 **Options**:
 - `-u, --base-url <url>` - Base URL for the API (e.g., `https://api.example.com`). Takes precedence over the `servers[0]` URL declared in the spec; when it displaces one, `generate` prints which server it overrode.
-- `--list` - List the current persisted command store (spec path, hash, generated at, command count)
+- `--list` - Enumerate the persisted command store: it prints the store metadata (profile, store path, spec path, hash, generated at, command count) and then every persisted command, grouped by HTTP method, one `path → command name` line per operation — so you can find a generated command's name without guessing
 - `--clear` - Remove the persisted command store
 
 **Examples**:
@@ -68,6 +68,33 @@ openapi-cli generate openapi.yaml --base-url https://api.example.com/v1
 openapi-cli generate --list
 openapi-cli generate --clear
 ```
+
+**`--list` output**: after generating from a petstore spec with `GET /pets`,
+`POST /pets`, `GET /pets/{petId}` and `DELETE /pets/{petId}` operations, the
+enumeration groups the persisted commands by method (GET, POST, PUT, DELETE,
+...), sorted by path within each group:
+
+```text
+$ openapi-cli generate --list
+Profile:      (none — legacy profile-less store)
+Store path:   ~/.local/share/openapi-cli/commands.json
+Spec path:    petstore.yaml
+Spec hash:    863b4ec8ed0892c6
+Generated at: 2026-12-01T14:17:21-05:00
+Command count: 4
+Commands (4):
+  GET:
+    /pets                                    → list-pets
+    /pets/{petId}                            → get-pet-by-id
+  POST:
+    /pets                                    → create-pet
+  DELETE:
+    /pets/{petId}                            → delete-pet-by-id
+```
+
+The `Profile:` line shows the active profile (or the legacy profile-less
+store); with an empty store the metadata block is followed by
+`No persisted commands found.` instead of a listing.
 
 **Overwrite warning**: If you run `generate` with a different spec than the one
 currently persisted, the CLI prints a warning to stderr before overwriting the
@@ -801,6 +828,15 @@ openapi-cli completion bash > /etc/bash_completion.d/openapi-cli
 openapi-cli completion zsh > "${fpath[1]}/_openapi-cli"
 openapi-cli completion fish > ~/.config/fish/completions/openapi-cli.fish
 ```
+
+Generated commands complete too: persisted commands are loaded from the
+command store and registered as regular subcommands on every invocation, so
+their names are offered by tab completion alongside the built-in commands in
+all four shells — bash bakes a `commands+=(...)` entry and a dedicated
+completion function for each persisted command into the script, while the
+zsh/fish/powershell scripts resolve names at runtime through the CLI's
+`__complete` command. After generating from a petstore spec, `list-pets`,
+`create-pet`, `get-pet-by-id` and `delete-pet-by-id` all complete.
 
 ### `help`
 
