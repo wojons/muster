@@ -24,6 +24,11 @@ import (
 // authServiceName is the keychain service identifier for CLI credentials.
 const authServiceName = "muster-cli"
 
+// newAuthKeychain is the keychain constructor seam for the auth commands
+// (package-level var so tests can stub it without touching the platform
+// keychain; production always uses auth.NewKeychain).
+var newAuthKeychain = auth.NewKeychain
+
 // newAuthCommand creates the auth management command with add/list/remove
 // subcommands per the built-in commands spec.
 func newAuthCommand(cfg *config.Config) *cobra.Command {
@@ -33,18 +38,24 @@ func newAuthCommand(cfg *config.Config) *cobra.Command {
 		Long: `Manage authentication credentials stored in the system keychain.
 
 Credentials are keyed by name and stored with a type (api-key, bearer,
-basic). Secrets live in the OS keychain; metadata is kept in config.
+basic, oauth2). Secrets live in the OS keychain; metadata is kept in config.
 
 Use a stored credential on any request with --auth:
 
   openapi-cli request GET https://api.example.com/tasks --auth myapi
   openapi-cli openapi-cli <resource> <op> --auth myapi
 
-bearer credentials attach as 'Authorization: Bearer <secret>', api-key
-credentials as 'X-API-Key: <secret>'.`,
+bearer credentials attach as 'Authorization: Bearer TOKEN', api-key
+credentials as 'X-API-Key: KEY', and oauth2 credentials drive the
+client-credentials grant: the token is minted automatically from the
+stored token URL and client credentials and sent as an Authorization
+header, re-minted whenever it has expired (and retried once with a
+fresh token if the API answers 401).`,
 	}
 
 	// auth add --name <name> --type <type> [--value <secret>]
+	//          [--token-url <url> --client-id <id> --client-secret <secret>
+	//           [--scope <scope>]...] (oauth2)
 	addCmd := &cobra.Command{
 		Use:   "add",
 		Short: "Store a credential",
@@ -57,8 +68,22 @@ credentials as 'X-API-Key: <secret>'.`,
 				return fmt.Errorf("--name is required")
 			}
 			if credType == "" {
-				return fmt.Errorf("--type is required (api-key, bearer, basic)")
+				return fmt.Errorf("--type is required (api-key, bearer, basic, oauth2)")
 			}
+
+			kc, err := newAuthKeychain()
+			if err != nil {
+				return fmt.Errorf("init keychain: %w", err)
+			}
+
+			if credType == "oauth2" {
+				tokenURL, _ := cmd.Flags().GetString("token-url")
+				clientID, _ := cmd.Flags().GetString("client-id")
+				clientSecret, _ := cmd.Flags().GetString("client-secret")
+				scopes, _ := cmd.Flags().GetStringSlice("scope")
+				return addOAuth2Credential(cfg, kc, name, tokenURL, clientID, clientSecret, value, scopes)
+			}
+
 			if value == "" {
 				// Prompt for the secret (hidden) so it never lands in shell history.
 				fmt.Print("Secret: ")
@@ -69,10 +94,6 @@ credentials as 'X-API-Key: <secret>'.`,
 				value = strings.TrimSpace(line)
 			}
 
-			kc, err := auth.NewKeychain()
-			if err != nil {
-				return fmt.Errorf("init keychain: %w", err)
-			}
 			if err := kc.Set(authServiceName, name, value); err != nil {
 				return fmt.Errorf("store credential: %w", err)
 			}
@@ -84,8 +105,12 @@ credentials as 'X-API-Key: <secret>'.`,
 		},
 	}
 	addCmd.Flags().String("name", "", "Credential name")
-	addCmd.Flags().String("type", "", "Credential type (api-key, bearer, basic)")
+	addCmd.Flags().String("type", "", "Credential type (api-key, bearer, basic, oauth2)")
 	addCmd.Flags().String("value", "", "Secret value (prompted if omitted)")
+	addCmd.Flags().String("token-url", "", "OAuth2 token endpoint URL (oauth2 only)")
+	addCmd.Flags().String("client-id", "", "OAuth2 client ID (oauth2 only)")
+	addCmd.Flags().String("client-secret", "", "OAuth2 client secret, stored in the keychain (oauth2 only; prompted if omitted)")
+	addCmd.Flags().StringSlice("scope", []string{}, "OAuth2 scope, repeatable (oauth2 only)")
 	cmd.AddCommand(addCmd)
 
 	// auth list
@@ -116,7 +141,7 @@ credentials as 'X-API-Key: <secret>'.`,
 		Short: "Remove a credential",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			kc, err := auth.NewKeychain()
+			kc, err := newAuthKeychain()
 			if err != nil {
 				return fmt.Errorf("init keychain: %w", err)
 			}
@@ -126,6 +151,12 @@ credentials as 'X-API-Key: <secret>'.`,
 			if err := removeCredentialMeta(cfg, args[0]); err != nil {
 				return err
 			}
+			// Clean the oauth2 grant config when present; a missing entry
+			// is not an error so removing api-key/bearer/basic credentials
+			// keeps working unchanged.
+			if err := auth.DeleteOAuth2CredentialConfig(credentialConfigDir(cfg), args[0]); err != nil {
+				return fmt.Errorf("remove oauth2 config: %w", err)
+			}
 			fmt.Printf("Removed credential %q\n", args[0])
 			return nil
 		},
@@ -134,6 +165,62 @@ credentials as 'X-API-Key: <secret>'.`,
 	cmd.AddCommand(newAuthMTLSCommand(cfg))
 
 	return cmd
+}
+
+// ── auth add --type oauth2 ───────────────────────────────────────────────
+
+// addOAuth2Credential stores an OAuth2 client-credentials credential:
+// the client secret goes to the keychain under the same service/name pair
+// every other credential type uses, the type is recorded in
+// credentials.json, and the non-secret grant configuration (token URL,
+// client ID, repeatable scopes) is recorded in oauth2_credentials.json —
+// the config credential resolution later drives to mint Authorization
+// headers for --auth on request, generated and reloaded commands. An
+// empty --client-secret falls back to --value, then to a hidden prompt,
+// matching how the other types obtain their secret.
+func addOAuth2Credential(cfg *config.Config, kc auth.Keychain, name, tokenURL, clientID, clientSecret, value string, scopes []string) error {
+	if tokenURL == "" {
+		return fmt.Errorf("--token-url is required for --type oauth2")
+	}
+	if clientID == "" {
+		return fmt.Errorf("--client-id is required for --type oauth2")
+	}
+	if clientSecret == "" {
+		clientSecret = value
+	}
+	if clientSecret == "" {
+		// Prompt (hidden) so the secret never lands in shell history.
+		fmt.Print("Client secret: ")
+		line, err := bufio.NewReader(os.Stdin).ReadString('\n')
+		if err != nil {
+			return fmt.Errorf("read client secret: %w", err)
+		}
+		clientSecret = strings.TrimSpace(line)
+	}
+
+	// Validate against the same constructor credential resolution drives
+	// (auth.ClientCredentialsFlow): a config that cannot build the flow
+	// here would fail in every generated command resolving this credential.
+	if _, err := auth.NewClientCredentialsFlow(clientID, clientSecret, tokenURL, scopes); err != nil {
+		return err
+	}
+
+	if err := kc.Set(authServiceName, name, clientSecret); err != nil {
+		return fmt.Errorf("store credential: %w", err)
+	}
+	if err := storeCredentialMeta(cfg, name, "oauth2"); err != nil {
+		return err
+	}
+	if err := auth.SaveOAuth2CredentialConfig(credentialConfigDir(cfg), name, auth.OAuth2CredentialConfig{
+		TokenURL: tokenURL,
+		ClientID: clientID,
+		Scopes:   scopes,
+		Grant:    "client_credentials",
+	}); err != nil {
+		return fmt.Errorf("store oauth2 config: %w", err)
+	}
+	fmt.Printf("Stored credential %q (type: oauth2, grant: client_credentials)\n", name)
+	return nil
 }
 
 // ── auth mtls ────────────────────────────────────────────────────────────
@@ -342,6 +429,13 @@ func credentialMetaPath(cfg *config.Config) string {
 	}
 	dir, _ := os.UserConfigDir()
 	return dir + "/muster/" + auth.CredentialMetaFileName
+}
+
+// credentialConfigDir returns the directory credential metadata lives in
+// (the CLI config dir), derived from credentialMetaPath so the oauth2
+// grant config shares its layout.
+func credentialConfigDir(cfg *config.Config) string {
+	return filepath.Dir(credentialMetaPath(cfg))
 }
 
 // loadCredentialMeta reads the name→type map from disk.

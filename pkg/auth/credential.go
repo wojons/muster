@@ -122,6 +122,13 @@ func ResolveCredentialHeaderFrom(kc Keychain, dir, name string) (CredentialHeade
 	}
 
 	credType := LoadCredentialType(dir, name)
+	// OAuth2 credentials are not static secrets: the keychain entry holds
+	// the client secret and the header is produced by minting a token via
+	// the stored client-credentials config, so resolution hands off to the
+	// dedicated path before the static-secret formatting below.
+	if credType == "oauth2" {
+		return ResolveOAuth2Credential(kc, dir, name)
+	}
 	header := credentialHeaderName(credType)
 	value := credentialHeaderValue(credType, secret)
 	return CredentialHeader{
