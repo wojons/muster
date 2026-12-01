@@ -69,5 +69,21 @@
   },
   "independence_note": "RM-14 (pkg/auth + internal/builtin auth), PROTO-023 (demo/**), DF-065 (internal/monitoring + one doc) — disjoint seams, all depends_on=[] on the board.",
   "deferrals": "DF-066 deferred: shares internal/monitoring/textfile.go seam with DF-065. HARNESS/QA rows (QA-MUSTER-025*, 033, 047-051, 056, 059, 060), RELEASE-021/027/028 and DF-063 route outside this lane (qa-foreman / releng / owner). PERF-002/INT-CI-14 strand branch dispositions recorded above; reaping left to worktree-hygiene.",
-  "incident": "GATEWAY/INFERENCE OUTAGE 2026-12-01 morning: hermes chat session.create unanswered; z.ai tier-2 judge 429s (glm-5.3-flash) forced pass_class=degraded on two rows and one INCOMPLETE re-grade. Lane worked around via morph subagents; judge retry/wait not owner-gated but a gateway restart is owner-gated and was NOT performed."
+  "incident": "GATEWAY/INFERENCE OUTAGE 2026-12-01 morning: hermes chat session.create unanswered; z.ai tier-2 judge 429s (glm-5.3-flash) forced pass_class=degraded on two rows and one INCOMPLETE re-grade. Lane worked around via morph subagents; judge retry/wait not owner-gated but a gateway restart is owner-gated and was NOT performed.",
+  "post_merge_ci": {
+    "observed_at": "2026-12-01T12:30Z",
+    "tip_at_observation": "dc65c6a291da680c5a1209ee046b23d78f027b37",
+    "green": ["Build (run 46639225888) success"],
+    "red": [
+      "CI (run 46639225826): Demo step Passed 34 / Failed 1 — 23-asyncapi-kafka.sh ✗ in hosted CI while green in a clean local clone; run-all suppresses leg output so no reason was recorded. Filed INT-CI-15; fix-forward 39a6c804 makes the leg write its failure to GITHUB_STEP_SUMMARY.",
+      "Cross-Platform Tests (run 46639225890): windows-latest — TestMCPTextfileWriter_PublishedModeIsWorldReadable + _TextfileModeOverride (textfile_test.go:127/:182, mode 666 vs 644) and TestOAuth2CredentialConfigRoundTrip (oauth2_credential_test.go:60, perms 666). All one class: POSIX mode asserts on Windows. FIXED FORWARD in 39a6c804 with skipOnWindowsForPosixModes() / runtime.GOOS guard; local linux tests re-run ok; GOOS=windows vet typechecks the new test code.",
+      "Docker Build (run 46639225911): buildx 'Build and push' failed in the version-stamp RUN step (STAMP_COMMIT/STAMP_DATE/STAMP_GO). Wave diff touches no Dockerfile/deployment file; green at pre-wave 83ee1df9. Filed INT-CI-16."
+    ]
+  },
+  "fix_forward": {
+    "commit": "39a6c804",
+    "scope": "test-only Windows guards (internal/monitoring/textfile_test.go, pkg/auth/oauth2_credential_test.go) + demo leg failure visibility (demo/demos/23-asyncapi-kafka.sh)",
+    "note": "Product commits remain dc65c6a2; rows stay bound to that graded tip per TR-251. Fix-forward affects test portability and CI diagnostics only."
+  },
+  "rows_filed": ["INT-CI-15 (demo leg hosted red)", "INT-CI-16 (Docker Build stamp-step red)"]
 }
