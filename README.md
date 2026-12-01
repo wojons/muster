@@ -19,6 +19,8 @@ Muster reads an OpenAPI specification and generates executable commands — no c
 
 Three deployment modes, one codebase. CLI for humans, MCP for AI agents, daemon for infrastructure. WASM for extensibility, Starlark for scripting. Import the Go packages directly for programmatic use.
 
+> 🔍 Observability: `openapi-cli` can opt in to recording `muster_cli_invocations_total` and `muster_cli_duration_seconds` into a node_exporter textfile — see [docs/guides/cli-completion-record.md](docs/guides/cli-completion-record.md).
+
 > 📖 New here? The [Integration Guide](docs/integration-guide.md) has a runnable example for every surface — CLI, MCP, daemon, Go library, Docker, WASM, and Starlark — with real commands and outputs.
 
 ## Prerequisites

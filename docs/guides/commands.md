@@ -987,6 +987,7 @@ openapi-cli:
 
 - [Full Documentation](../guides/) - All guides
 - [Installation](../guides/installation.md) - Install guide
+- [CLI Completion Record](cli-completion-record.md) - Opt-in `muster_cli_*` Prometheus textfile for `openapi-cli` invocations (env vars, paths, permissions)
 - [Quickstart](../guides/quickstart.md) - Get started
 - [Configuration](../guides/configuration.md) - Config options
 - [API Reference](../api/) - API docs
