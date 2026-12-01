@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"sync"
 	"time"
 
@@ -16,9 +17,28 @@ const (
 	mcpTextfilePathEnv = "MUSTER_MCP_METRICS_PATH"
 	cliTextfilePathEnv = "MUSTER_CLI_METRICS_PATH"
 	textfileDirEnv     = "MUSTER_TEXTFILE_DIR"
+	textfileModeEnv    = "MUSTER_TEXTFILE_MODE"
 	defaultTextfile    = "/var/lib/node_exporter/textfile/muster_mcp.prom"
 	defaultCLITextfile = "/var/lib/node_exporter/textfile/muster_cli.prom"
 )
+
+// defaultTextfileMode makes published records readable by the textfile
+// collector: node_exporter typically runs as a different uid than the muster
+// binaries, so a 0600 record is silently invisible to it (DF-065).
+const defaultTextfileMode os.FileMode = 0o644
+
+// textfileMode returns the permission bits for published textfile records.
+// MUSTER_TEXTFILE_MODE overrides the default 0644 with an octal mode string
+// (e.g. "0640" to keep group-only readability). An unset or unparsable value
+// falls back to 0644: the safe failure direction is readable, not invisible.
+func textfileMode() os.FileMode {
+	if raw := os.Getenv(textfileModeEnv); raw != "" {
+		if parsed, err := strconv.ParseUint(raw, 8, 32); err == nil {
+			return os.FileMode(parsed) & os.ModePerm
+		}
+	}
+	return defaultTextfileMode
+}
 
 // MCPTextfilePath returns the configured node_exporter textfile path. An exact
 // path override wins; otherwise the configured collector directory is used.
@@ -92,6 +112,16 @@ func (w *MCPTextfileWriter) Write() error {
 			_ = os.Remove(tmpPath)
 		}
 	}()
+
+	// os.CreateTemp creates 0600. The record must be readable by the
+	// node_exporter process, which typically runs as a different uid, so
+	// widen the mode before the rename publishes it (DF-065). The rename
+	// replaces the destination inode, which also upgrades any pre-existing
+	// 0600 record left by older muster binaries on the next publish.
+	mode := textfileMode()
+	if err := tmp.Chmod(mode); err != nil {
+		return fmt.Errorf("mcp textfile: set mode %o on temporary file: %w", mode, err)
+	}
 
 	encoder := expfmt.NewEncoder(tmp, expfmt.NewFormat(expfmt.TypeTextPlain))
 	families, err := w.registry.Gather()

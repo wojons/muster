@@ -333,6 +333,9 @@ panics.
 - **textfile collector** for `mcp-server`/`cli`: point node_exporter at a
   directory (e.g. `/var/lib/node_exporter/textfile`) and have the binaries write
   `muster_mcp.prom` / `muster_cli.prom` there atomically (write temp + `rename`).
+  Published records are mode `0644` so the node_exporter process (typically a
+  different uid) can read them; set `MUSTER_TEXTFILE_MODE` (octal, e.g. `0640`)
+  to override, and the next publish upgrades any pre-existing restrictive mode.
   Labels `product="muster"` are emitted *inside* the textfile, since the textfile
   collector cannot set them.
 - **Push alternative:** the fleet's agents normally `remote_write`. For Muster that

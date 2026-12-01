@@ -104,6 +104,102 @@ func TestMCPTextfileWriter_NilRegistry(t *testing.T) {
 	}
 }
 
+func TestMCPTextfileWriter_PublishedModeIsWorldReadable(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "muster_mcp.prom")
+	metrics := NewMusterMetrics("test", "v", "commit")
+	metrics.RecordMCPTool("listPets", "success", "none", 0)
+	t.Setenv(textfileModeEnv, "") // exercise the default 0644 path
+
+	if err := NewMCPTextfileWriter(metrics.MCPRegistry(), path).Write(); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatalf("stat published record: %v", err)
+	}
+	mode := info.Mode()
+	// node_exporter runs as a different uid than the muster binaries: a 0600
+	// record is silently invisible to the textfile collector (DF-065). Group
+	// and other must each carry at least the read bit, and the default is a
+	// plain 0644.
+	if mode.Perm() != 0o644 {
+		t.Fatalf("published record mode = %o, want 644", mode.Perm())
+	}
+	if mode&0o044 == 0 {
+		t.Fatalf("published record mode %o is not readable by group/other", mode.Perm())
+	}
+}
+
+func TestMCPTextfileWriter_RepairsPreExisting0600Record(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "muster_cli.prom")
+	// A record left at 0600 by an older muster binary: the next publish must
+	// replace it with a world-readable one, not preserve the restrictive mode.
+	if err := os.WriteFile(path, []byte("# stale record\n"), 0o600); err != nil {
+		t.Fatalf("seed stale record: %v", err)
+	}
+	metrics := NewMusterMetrics("test", "v", "commit")
+	metrics.RecordMCPTool("getPet", "success", "none", 0)
+
+	if err := NewMCPTextfileWriter(metrics.MCPRegistry(), path).Write(); err != nil {
+		t.Fatalf("write over stale record: %v", err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatalf("stat repaired record: %v", err)
+	}
+	if info.Mode()&0o044 == 0 {
+		t.Fatalf("pre-existing 0600 record not repaired: mode = %o", info.Mode().Perm())
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read repaired record: %v", err)
+	}
+	if !strings.Contains(string(raw), "muster_mcp_tool_executions_total") {
+		t.Fatalf("repaired record lacks fresh metrics:\n%s", raw)
+	}
+	if strings.Contains(string(raw), "stale record") {
+		t.Fatalf("stale content survived the publish:\n%s", raw)
+	}
+}
+
+func TestMCPTextfileWriter_TextfileModeOverride(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "muster_mcp.prom")
+	metrics := NewMusterMetrics("test", "v", "commit")
+	metrics.RecordMCPTool("listPets", "success", "none", 0)
+
+	t.Setenv(textfileModeEnv, "0640")
+	if err := NewMCPTextfileWriter(metrics.MCPRegistry(), path).Write(); err != nil {
+		t.Fatalf("write with override: %v", err)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatalf("stat: %v", err)
+	}
+	if got := info.Mode().Perm(); got != 0o640 {
+		t.Fatalf("MUSTER_TEXTFILE_MODE=0640 produced mode %o, want 640", got)
+	}
+	if mode := info.Mode().Perm(); mode&0o022 != 0 {
+		t.Fatalf("MUSTER_TEXTFILE_MODE=0640 must keep group/other write-free: mode = %o", mode)
+	}
+
+	// An unparsable override must not publish an unreadable record: it falls
+	// back to the world-readable default instead.
+	t.Setenv(textfileModeEnv, "not-octal")
+	if err := NewMCPTextfileWriter(metrics.MCPRegistry(), path).Write(); err != nil {
+		t.Fatalf("write with invalid override: %v", err)
+	}
+	info, err = os.Stat(path)
+	if err != nil {
+		t.Fatalf("stat after invalid override: %v", err)
+	}
+	if got := info.Mode().Perm(); got != 0o644 {
+		t.Fatalf("invalid override produced mode %o, want fallback 644", got)
+	}
+}
+
 func TestRecordMCPTool_SuccessCarriesNoErrorClass(t *testing.T) {
 	metrics := NewMusterMetrics("test", "v", "commit")
 	// A caller that passes a class on success must not create an error series:
