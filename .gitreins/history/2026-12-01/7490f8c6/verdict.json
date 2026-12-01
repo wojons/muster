@@ -1,0 +1,314 @@
+{
+  "task_id": "REVIEW-MUSTER-14",
+  "task_title": "OAuth2 client-credentials grant wired into the CLI auth path",
+  "task_criteria": [
+    "PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config. FAILIF: zero non-test callers of the OAuth2 flow types remain, --type oauth2 is absent from auth add options, or the pkg/auth test suite fails."
+  ],
+  "passed": false,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "dc65c6a291da680c5a1209ee046b23d78f027b37",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "1527cc416e8c1209bf31f276b026690041725c46062e97d576ab378d1cb1375e",
+  "working_tree_dirty_path_count": 7,
+  "items": [],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.012s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n6:50AM INF scanned ~32717969 bytes (32.72 MB) in 1.91s\n6:50AM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.012s\nok  \tgithub.com/wojons/muster/cmd/daemon\t18.892s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t21.700s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.670s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.028s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t11.691s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.092s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.251s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.201s\nok  \tgithub.com/wojons/muster/internal/builtin\t11.267s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.369s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.078s\nok  \tgithub.com/wojons/muster/internal/version\t0.030s\nok  \tgithub.com/wojons/muster/packaging\t0.333s\nok  \tgithub.com/wojons/muster/pkg/auth\t12.913s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.261s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.409s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.007s\nok  \tgithub.com/wojons/muster/pkg/client\t5.903s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.589s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.468s\nok  \tgithub.com/wojons/muster/pkg/config\t0.155s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.565s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.033s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.007s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.486s\nok  \tgithub.com/wojons/muster/pkg/log\t0.010s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.356s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.008s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.525s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.039s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.610s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.683s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.513s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.725s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t1.059s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.076s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.477s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.120s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.136s\nok  \tgithub.com/wojons/muster/pkg/request\t17.769s\nok  \tgithub.com/wojons/muster/pkg/response\t0.012s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.073s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.416s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.016s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.018s\nok  \tgithub.com/wojons/muster/test/docker\t3.089s\nok  \tgithub.com/wojons/muster/test/e2e\t10.041s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.024s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.011s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.056s\nok  \tgithub.com/wojons/muster/test/production\t5.717s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.032s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": false,
+      "any_failed": true,
+      "summary": "INCOMPLETE\n  \u2717 Coverage FAILED \u2014 ungraded: PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config. FAILIF: zero non-test callers of the OAuth2 flow types remain, --type oauth2 is absent from auth add options, or the pkg/auth test suite fails.\nEvaluator error: LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": false,
+          "output": "INCOMPLETE\n  \u2717 Coverage FAILED \u2014 ungraded: PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config. FAILIF: zero non-test callers of the OAuth2 flow types remain, --type oauth2 is absent from auth add options, or the pkg/auth test suite fails.\nEvaluator error: LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions",
+          "error": "",
+          "data": {
+            "verdict": "INCOMPLETE",
+            "items": [],
+            "summary": "Evaluator error: LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions",
+            "ungraded_criteria": [
+              "PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config. FAILIF: zero non-test callers of the OAuth2 flow types remain, --type oauth2 is absent from auth add options, or the pkg/auth test suite fails."
+            ],
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 7364
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "ungraded_criteria": [
+        "PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config. FAILIF: zero non-test callers of the OAuth2 flow types remain, --type oauth2 is absent from auth add options, or the pkg/auth test suite fails."
+      ],
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 7364
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"REVIEW-MUSTER-14\"}",
+          "exit_code": 0,
+          "output_sha": "bdfc20f3762fe0a8504b6a882d79ecdf923b118ffa44cdbc9de69f39892a4927"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat .gitreins/config.yaml 2>/dev/null | head -50",
+          "exit_code": 0,
+          "output_sha": "e3e8403b4e5749ac961cbb7eae847c7e36a42e82db388e01cc060a80f6781815"
+        },
+        {
+          "tool": "run_command",
+          "command": "git grep -n 'ClientCredentialsFlow' -- '*.go' | head -40",
+          "exit_code": 0,
+          "output_sha": "a2bb841d2da67db1d89dcbed15843003c48f0a1431d34f4d1bd3f92c2e1e8c22"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls pkg/auth/",
+          "exit_code": 0,
+          "output_sha": "8e813e1d28107f262706cd089dbeff10fffe19cc7449ab90b402876123922d35"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/builtin/auth.go\"}",
+          "exit_code": 0,
+          "output_sha": "c933ece4cb6b12f6d8c14d4ad75938da4a09c5ad175ab3f4b286739a27da96f8"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"pkg/auth/oauth2_credential.go\"}",
+          "exit_code": 0,
+          "output_sha": "63c891f8a51df0834ab19b5aa2c0085e3afecd46c3025f95e5b4025720a43b49"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"pkg/auth/oauth2_integration_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "52bfcd72c39967c1895062b8ab2fff1ee67ee683fad7835307b5902dcc91bc38"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"pkg/auth/oauth2_flow.go\"}",
+          "exit_code": 0,
+          "output_sha": "19cc3370a676bd6b97fd7dac5aa5d5a3f2bb11578aeff9e2aeb981a7fafb161b"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"ResolveOAuth2Credential|StoredOAuth2TokenSource|OAuth2Transport\"}",
+          "exit_code": 0,
+          "output_sha": "04a5339ceb937af7ae1fd57a8232cca60f360f2893b666067d836e515b759cc1"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"pkg/auth/oauth2_transport.go\"}",
+          "exit_code": 0,
+          "output_sha": "7b0331696baa4c89f956ed8df77e1f86f6075832512e1c4ebba8b61b417a55ae"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 80, \"offset\": 80, \"path\": \"pkg/auth/credential.go\"}",
+          "exit_code": 0,
+          "output_sha": "21e2684ff0b433de829b1965deb16d97234b7129973682a9273793375fd56057"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"pkg/auth/oauth2_client_credentials.go\"}",
+          "exit_code": 0,
+          "output_sha": "1315ac2ea5baccbc1a7cb3050cafb0a61de2b0b2c2c6f98401a7276ee857c4ad"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 160, \"offset\": 100, \"path\": \"internal/builtin/request.go\"}",
+          "exit_code": 0,
+          "output_sha": "126c6dbf2b10ea3bb3ee8cc8e3b533e0a66f8b461c62210432de9530df00e96d"
+        },
+        {
+          "tool": "run_command",
+          "command": "git grep -n 'newAuthCommand\\|credentialConfigDir' -- '*.go' | grep -v _test.go",
+          "exit_code": 0,
+          "output_sha": "9895f37e02c256d84f3fd3b2aedaff67b673fbd0cf96dd6d4e1a764538159da1"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./pkg/auth -count=1 2>&1 | tail -5",
+          "exit_code": 0,
+          "output_sha": "fdf30932b8a92234d72fb05027facd6fc12304b96aa5e73c63a2fd4ec1777617"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./pkg/auth -count=1 -run 'TestOAuth2ClientCredentialsIntegration|TestAddOAuth2Credential|TestOAuth2Credential' -v 2>&1 | grep -E '^(=== RUN|--- PASS|--- FAIL|PASS|FAIL|ok)' | head -30",
+          "exit_code": 0,
+          "output_sha": "206b436ba42509c858266ebfbcd9a25ca767bdc55ed0714c3f554b1b1c85f2fc"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 50, \"offset\": 428, \"path\": \"internal/builtin/auth.go\"}",
+          "exit_code": 0,
+          "output_sha": "a69ae91872483e29f16358eec182d40f2bac696838882dbf4f185dc2aa68f7bf"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./cmd/openapi-cli -count=1 -run 'Auth' -v 2>&1 | grep -E '^(=== RUN|--- PASS|--- FAIL|ok|FAIL)' | head -25; echo ---; git grep -n 'oauth2' -- 'cmd/openapi-cli' | head; echo ---; git grep -rn 'auth add' -- 'internal/builtin/auth_test.go' | head -20",
+          "exit_code": 0,
+          "output_sha": "c64c230efd3af93c4cacc6646d45a5f61b24301ab846d3a659ffe7b79054c672"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls internal/builtin/ | grep -i auth; echo ---; git grep -n 'oauth2' -- 'internal/builtin/auth_test.go' | head -25",
+          "exit_code": 0,
+          "output_sha": "cea860faa624ac29119b4a1f9bc88c9d32e82b2f02f8c4961c518c5e5ba14310"
+        },
+        {
+          "tool": "run_command",
+          "command": "git grep -c '' internal/builtin/auth_oauth2_test.go; head -120 internal/builtin/auth_oauth2_test.go",
+          "exit_code": 0,
+          "output_sha": "7a98fb6b6594bb99e4fb859e060529f5052b53ef55baa97cb0543f3c638a1784"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/builtin -count=1 -run 'OAuth2|Auth' 2>&1 | tail -3; echo ===; go vet ./pkg/auth ./internal/builtin 2>&1 | tail -3",
+          "exit_code": 0,
+          "output_sha": "4612bfa0758f1f372eb4fb17fcc14f236b437374ab036c66a54f6fc4fe2e184b"
+        },
+        {
+          "tool": "run_command",
+          "command": "git grep -n 'credentialServiceName' -- 'pkg/auth/*.go' | grep -v _test; echo ---; git log --oneline -3",
+          "exit_code": 0,
+          "output_sha": "c0c5c2441964bc5bbcde5c2b07d2c383bc995c8c531d8011f75c884503080df3"
+        }
+      ]
+    }
+  },
+  "ungraded_criteria": [
+    "PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config. FAILIF: zero non-test callers of the OAuth2 flow types remain, --type oauth2 is absent from auth add options, or the pkg/auth test suite fails."
+  ],
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 7364
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [
+      {
+        "severity": "low",
+        "file": ".coding-hermes/board/tasks.jsonl",
+        "line": 289,
+        "detection": "completed task row omits metadata fields (worker_status, worker_summary, completed_at) that sibling completed rows in the same file carry",
+        "detail": "the REVIEW-MUSTER-14 row is flipped to status=complete with only commit_hash/foreman_note added, while the adjacent completed rows (REVIEW-MUSTER-13 carries worker_status/worker_summary/guard_result/ci_result; QA-MUSTER-REVIEW-1 carries completed_at/worker_summary) record those completion-metadata fields, leaving this row's completion evidence thinner than the established row shape",
+        "category": "unknown",
+        "fingerprint": "9120b221b8ac9084c05ecfb378fe83329934e2b902e99ddce7ca3a8525e052f5",
+        "state": "ACTIVE",
+        "echo": "[low][unknown] .coding-hermes/board/tasks.jsonl:289 \u2014 completed task row omits metadata fields (worker_status, worker_summary, completed_at) that sibling completed rows in the same file carry\nthe REVIEW-MUSTER-14 row is flipped to status=complete with only commit_hash/foreman_note added, while the adjacent completed rows (REVIEW-MUSTER-13 carries worker_status/worker_summary/guard_result/ci_result; QA-MUSTER-REVIEW-1 carries completed_at/worker_summary) record those completion-metadata fields, leaving this row's completion evidence thinner than the established row shape"
+      }
+    ],
+    "summary": "The diff is board-only bookkeeping (REVIEW-MUSTER-14 marked complete with matching event, evidence run id, and timestamps consistent across both files), with one low-severity drift finding: the completed row omits the worker_status/worker_summary/completed_at metadata fields that the surrounding completed task rows all include.",
+    "review_state": {
+      "emitted": [
+        {
+          "severity": "low",
+          "file": ".coding-hermes/board/tasks.jsonl",
+          "line": 289,
+          "detection": "completed task row omits metadata fields (worker_status, worker_summary, completed_at) that sibling completed rows in the same file carry",
+          "detail": "the REVIEW-MUSTER-14 row is flipped to status=complete with only commit_hash/foreman_note added, while the adjacent completed rows (REVIEW-MUSTER-13 carries worker_status/worker_summary/guard_result/ci_result; QA-MUSTER-REVIEW-1 carries completed_at/worker_summary) record those completion-metadata fields, leaving this row's completion evidence thinner than the established row shape",
+          "category": "unknown",
+          "fingerprint": "9120b221b8ac9084c05ecfb378fe83329934e2b902e99ddce7ca3a8525e052f5",
+          "state": "ACTIVE",
+          "echo": "[low][unknown] .coding-hermes/board/tasks.jsonl:289 \u2014 completed task row omits metadata fields (worker_status, worker_summary, completed_at) that sibling completed rows in the same file carry\nthe REVIEW-MUSTER-14 row is flipped to status=complete with only commit_hash/foreman_note added, while the adjacent completed rows (REVIEW-MUSTER-13 carries worker_status/worker_summary/guard_result/ci_result; QA-MUSTER-REVIEW-1 carries completed_at/worker_summary) record those completion-metadata fields, leaving this row's completion evidence thinner than the established row shape"
+        }
+      ],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.012s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.012s\n\nStage tier2: FAIL\n  INCOMPLETE\n  \u2717 Coverage FAILED \u2014 ungraded: PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config. FAILIF: zero non-test callers of the OAuth2 flow types remain, --type oauth2 is absent from auth add options, or the pkg/auth test suite fails.\nEvaluator error: LLM call failed: LLM request failed after 3 attempts (provider=openai model=glm-5.3-flash url=https://api.z.ai/api/coding/paas/v4/chat/completions key=<GITREINS_LLM_API_KEY>) \u2014 last error: 429 Client Error: Too Many Requests for url: https://api.z.ai/api/coding/paas/v4/chat/completions\n\nOverall: FAIL \u2717",
+  "evaluated_at": "2026-12-01T11:52:59.821244",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T11:52:59.887847+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 20702,
+        "truncated": false,
+        "source": "git show dc65c6a291da"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 16639,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "REVIEW-MUSTER-14"
+  }
+}

@@ -1,0 +1,31 @@
+commit 4c513eca51e19aed7df79a27c4d0ef00bd7a7f69
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Mon Nov 30 19:15:13 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Mon Nov 30 19:15:13 2026 -0500
+
+    fix(release): grant contents: write to the release job — GITHUB_TOKEN 403 creates no release
+    
+    Tag run 46538216874 (tag re-pointed to f71bb712) proved the previous fixes hold: the whole make test arm passed and the release job produced dist/*. The next blocker was softprops/action-gh-release@v1 failing "GitHub release failed with status: 403" 3x3 retries: no permissions block is set anywhere in build.yml, so GITHUB_TOKEN defaults to read-only and cannot create a Release or upload assets. The job now declares permissions: contents: write, scoped to the release job only.
+    
+    Refs: RELEASE-030 (2nd finding)
+---
+ .github/workflows/build.yml | 5 +++++
+ 1 file changed, 5 insertions(+)
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 00e76ca4..89101e7c 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -180,6 +180,11 @@ jobs:
+     runs-on: ubuntu-latest
+     timeout-minutes: 90
+     if: startsWith(github.ref, 'refs/tags/')
++    permissions:
++      # GITHUB_TOKEN defaults to read-only: without contents: write the token
++      # gets a 403 when softprops/action-gh-release creates the release and
++      # uploads dist/* assets (observed at tag run 46538216874).
++      contents: write
+     steps:
+       - uses: actions/checkout@v4
+         with:

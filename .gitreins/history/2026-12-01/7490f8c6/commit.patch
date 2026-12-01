@@ -1,0 +1,482 @@
+commit dc65c6a291da680c5a1209ee046b23d78f027b37
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Tue Dec 1 06:42:05 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Tue Dec 1 06:42:05 2026 -0500
+
+    fix(auth): wrap the request command transport in OAuth2Transport for 401 self-heal
+    
+    Fix round 2 for REVIEW-MUSTER-14. The tier-2 judge found one residual gap:
+    the 401-driven re-mint-and-retry lived only in the pkg/auth library
+    component — the production request path attached a static Authorization
+    header and never wrapped its transport, so a token revoked server-side
+    before its expiry failed the command instead of self-healing (the expiry
+    check alone cannot see revocation).
+    
+    - pkg/auth: extract StoredOAuth2TokenSource — the registry-backed accessor
+      for the process-shared token source behind a stored oauth2 credential —
+      and drive ResolveOAuth2Credential through it, so header resolution and
+      the request command's transport share ONE cache and a re-mint on either
+      side is visible to the other. OAuth2Transport gains SupportsHTTP3
+      delegating to the wrapped base, mirroring pkg/client's exported
+      HTTP3Capable interface structurally so the HTTP/3 policy gate sees
+      through the wrapper without pkg/auth importing pkg/client.
+    - internal/builtin/request.go: when --auth resolves to an oauth2
+      credential, handleRequest now wraps the version-selected transport in
+      auth.OAuth2Transport via client.WithTransport — a server-side 401 on an
+      otherwise-cached token triggers one re-mint and a single retry exactly
+      like the library path. WithTransport is applied after WithHTTPVersion
+      (which installs its own transport) and before the rate-limiter/cache
+      wrappers; the base transport is selected per version policy (HTTP/1.1
+      transport for "1.1", HTTP/3 fallback for "3", default otherwise), so
+      the version policy in force is preserved, not clobbered.
+    - internal/builtin/request_oauth2_retry_test.go: integration through
+      handleRequest itself — mock token endpoint + mock protected API where
+      the first request carries a stale-but-format-valid cached token, the
+      API answers 401, the client re-mints, the retry answers 200 with
+      exactly two token-endpoint calls; a second request rides the cached
+      re-minted token (no new mint); a bearer credential gets no transport
+      wrap and a 401 still surfaces as the command's status error.
+    
+    Gates: gofmt clean; go vet ./internal/builtin/... and ./pkg/auth/... clean;
+    go build ./... ok; go test ./pkg/auth -count=1 ok; go test ./internal/builtin
+    -count=1 ok.
+    
+    Co-authored-by: Alexis Okuwa <wojonstech@gmail.com>
+    Ch: REVIEW-MUSTER-14 wave=muster-foreman-2026-12-01-09-57-41-w1
+---
+ internal/builtin/request.go                   |  46 ++++++
+ internal/builtin/request_oauth2_retry_test.go | 226 ++++++++++++++++++++++++++
+ pkg/auth/oauth2_credential.go                 |  67 +++++---
+ pkg/auth/oauth2_transport.go                  |  24 +++
+ 4 files changed, 340 insertions(+), 23 deletions(-)
+
+diff --git a/internal/builtin/request.go b/internal/builtin/request.go
+index cc0d220a..92646cd2 100644
+--- a/internal/builtin/request.go
++++ b/internal/builtin/request.go
+@@ -5,6 +5,7 @@ import (
+ 	"encoding/json"
+ 	"fmt"
+ 	"io"
++	"net/http"
+ 	"net/url"
+ 	"os"
+ 	"strings"
+@@ -119,6 +120,24 @@ var resolveRequestCredential = func(name string) (auth.CredentialHeader, error)
+ 	return auth.ResolveCredentialHeader(kc, name)
+ }
+ 
++// resolveRequestOAuth2Source returns the OAuth2 token source backing a
++// stored credential, or nil when the credential is not an oauth2 one (no
++// grant config) — the seam the request command uses to wrap its transport
++// in auth.OAuth2Transport, sharing the same process-level source (and its
++// cached token) that credential resolution drives. Package-level var, same
++// test-seam pattern as resolveRequestCredential.
++var resolveRequestOAuth2Source = func(name string) *auth.OAuth2TokenSource {
++	kc, err := auth.NewKeychain()
++	if err != nil {
++		return nil
++	}
++	ts, err := auth.StoredOAuth2TokenSource(kc, auth.CredentialConfigDir(), name)
++	if err != nil {
++		return nil
++	}
++	return ts
++}
++
+ func handleRequest(cfg *config.Config, method, targetURL string, headers, params []string, output string, verbose bool, timeout time.Duration, httpBody, wasmPlugin, authName string) error {
+ 	parsedURL, err := url.Parse(targetURL)
+ 	if err != nil {
+@@ -197,6 +216,33 @@ func handleRequest(cfg *config.Config, method, targetURL string, headers, params
+ 	var clientOpts []client.ClientOption
+ 	clientOpts = append(clientOpts, client.WithTimeout(timeout))
+ 	clientOpts = append(clientOpts, client.WithHTTPVersion(version))
++	// OAuth2 credentials: the resolved header is a cached token that can
++	// be stale the moment it is attached (revoked server-side before its
++	// expiry). Wrapping the version transport in auth.OAuth2Transport
++	// makes a server-side 401 re-mint from the SAME source resolution
++	// used and retry once, so the command self-heals instead of failing.
++	// WithTransport re-installs the exchange transport, so it must come
++	// after WithHTTPVersion (which installs one too) and before the
++	// WithRateLimiter/WithCache wrappers (which wrap whatever exists).
++	if authName != "" {
++		if oauth2Source := resolveRequestOAuth2Source(authName); oauth2Source != nil {
++			var base http.RoundTripper
++			switch version {
++			case client.HTTPVersion11:
++				base = client.HTTP11Transport()
++			case client.HTTPVersion3:
++				// A nil recorder only loses the fallback RECORD; the
++				// QUIC-attempt-then-HTTP/2 behavior is in the transport.
++				base = client.HTTP3FallbackTransport(nil)
++			default:
++				base = client.DefaultTransport()
++			}
++			clientOpts = append(clientOpts, client.WithTransport(&auth.OAuth2Transport{
++				Base:   base,
++				Source: oauth2Source,
++			}))
++		}
++	}
+ 	// Retries are on by default (3 attempts: the first try plus up to two
+ 	// retries on 429/500/502/503/504) and MUSTER_MAX_RETRIES=0 disables them.
+ 	// cfg.RetryAttempts applies the config file key, the environment variable
+diff --git a/internal/builtin/request_oauth2_retry_test.go b/internal/builtin/request_oauth2_retry_test.go
+new file mode 100644
+index 00000000..342ff434
+--- /dev/null
++++ b/internal/builtin/request_oauth2_retry_test.go
+@@ -0,0 +1,226 @@
++package builtin
++
++import (
++	"fmt"
++	"net/http"
++	"net/http/httptest"
++	"sync"
++	"testing"
++	"time"
++
++	"github.com/stretchr/testify/require"
++	"github.com/wojons/muster/pkg/auth"
++)
++
++// oauth2RequestPathHarness hosts the two halves of an OAuth2-protected API
++// for the REQUEST COMMAND tests: a token endpoint (mint counter) and the
++// protected API. Mint #1 is "stale-token-1" — live by its expires_in, but
++// stale at the API (the server-revoked-the-token-before-expiry case the
++// expiry check cannot catch); the API answers 401 for it and 200 for any
++// later mint.
++type oauth2RequestPathHarness struct {
++	tokenSrv *httptest.Server
++	apiSrv   *httptest.Server
++
++	mu         sync.Mutex
++	tokenHits  int
++	apiHits    int
++	apiAuthLog []string // Authorization header per /api request
++}
++
++func newOAuth2RequestPathHarness(t *testing.T) *oauth2RequestPathHarness {
++	t.Helper()
++	h := &oauth2RequestPathHarness{}
++
++	h.tokenSrv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		h.mu.Lock()
++		h.tokenHits++
++		n := h.tokenHits
++		h.mu.Unlock()
++
++		if err := r.ParseForm(); err != nil {
++			t.Errorf("token endpoint: parse form: %v", err)
++		}
++		if got := r.PostForm.Get("grant_type"); got != "client_credentials" {
++			t.Errorf("token endpoint: grant_type = %q, want client_credentials", got)
++		}
++		token := fmt.Sprintf("stale-token-%d", n)
++		if n > 1 {
++			token = fmt.Sprintf("fresh-token-%d", n)
++		}
++		w.Header().Set("Content-Type", "application/json")
++		_, _ = fmt.Fprintf(w, `{"access_token":%q,"token_type":"Bearer","expires_in":3600}`, token)
++	}))
++	t.Cleanup(h.tokenSrv.Close)
++
++	h.apiSrv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		h.mu.Lock()
++		h.apiHits++
++		h.apiAuthLog = append(h.apiAuthLog, r.Header.Get("Authorization"))
++		authHeader := r.Header.Get("Authorization")
++		h.mu.Unlock()
++
++		if authHeader == "Bearer stale-token-1" {
++			w.WriteHeader(http.StatusUnauthorized)
++			_, _ = w.Write([]byte(`{"error":"invalid_token","error_description":"token revoked"}`))
++			return
++		}
++		if authHeader == "" {
++			w.WriteHeader(http.StatusUnauthorized)
++			_, _ = w.Write([]byte(`{"error":"invalid_token","error_description":"no bearer token"}`))
++			return
++		}
++		w.Header().Set("Content-Type", "application/json")
++		w.WriteHeader(http.StatusOK)
++		_, _ = fmt.Fprintf(w, `{"ok":true,"saw":%q}`, authHeader)
++	}))
++	t.Cleanup(h.apiSrv.Close)
++
++	return h
++}
++
++func (h *oauth2RequestPathHarness) snapshot() (tokenHits, apiHits int, authLog []string) {
++	h.mu.Lock()
++	defer h.mu.Unlock()
++	return h.tokenHits, h.apiHits, append([]string(nil), h.apiAuthLog...)
++}
++
++// TestHandleRequest_OAuth2RemintsOn401 drives the request command path
++// (handleRequest — what `openapi-cli request … --auth NAME` executes) end
++// to end against local mocks: the cached token is stale-but-format-valid,
++// the API answers 401, the transport re-mints from the same source
++// resolution used, and the single retry answers 200 — exactly two
++// token-endpoint calls.
++func TestHandleRequest_OAuth2RemintsOn401(t *testing.T) {
++	auth.ResetOAuth2TokenSources()
++	t.Cleanup(auth.ResetOAuth2TokenSources)
++
++	h := newOAuth2RequestPathHarness(t)
++
++	// The real token source over the mock endpoint, primed with the stale
++	// token — the state production is in when resolution minted a token
++	// the API has since revoked.
++	flow, err := auth.NewClientCredentialsFlow("cc-client", "cc-secret", h.tokenSrv.URL, []string{"tasks.read"})
++	require.NoError(t, err)
++	source := auth.NewOAuth2TokenSource(flow)
++	stale, err := source.Token() // mint #1: stale-token-1, cached
++	require.NoError(t, err)
++	require.Equal(t, "stale-token-1", stale.AccessToken)
++
++	// Both request-command seams point at the same source, mirroring
++	// production where resolution and transport share the registry entry.
++	origResolve := resolveRequestCredential
++	origSource := resolveRequestOAuth2Source
++	resolveRequestCredential = func(name string) (auth.CredentialHeader, error) {
++		return auth.CredentialHeader{
++			Name:     "Authorization",
++			Value:    "Bearer " + stale.AccessToken,
++			Shielded: "Bearer ***",
++		}, nil
++	}
++	resolveRequestOAuth2Source = func(name string) *auth.OAuth2TokenSource {
++		return source
++	}
++	t.Cleanup(func() {
++		resolveRequestCredential = origResolve
++		resolveRequestOAuth2Source = origSource
++	})
++
++	err = handleRequest(nil, "GET", h.apiSrv.URL+"/api", nil, nil, "", false, 5*time.Second, "", "", "authsvc")
++	require.NoError(t, err)
++
++	tokenHits, apiHits, authLog := h.snapshot()
++	require.Equal(t, 2, tokenHits, "want exactly 2 token-endpoint calls (initial mint + 401-driven re-mint)")
++	require.Equal(t, 2, apiHits, "want the 401 call plus exactly one retry")
++	require.Len(t, authLog, 2)
++	require.Equal(t, "Bearer stale-token-1", authLog[0], "first call must carry the stale cached token")
++	require.Equal(t, "Bearer fresh-token-2", authLog[1], "retry must carry the re-minted token")
++}
++
++// TestHandleRequest_OAuth2CachedTokenReusedAfterRemint proves the wiring
++// shares one cache with resolution: a SECOND request in the same process
++// rides the token the 401-driven re-mint produced — no new mint, 200
++// immediately.
++func TestHandleRequest_OAuth2CachedTokenReusedAfterRemint(t *testing.T) {
++	auth.ResetOAuth2TokenSources()
++	t.Cleanup(auth.ResetOAuth2TokenSources)
++
++	h := newOAuth2RequestPathHarness(t)
++
++	flow, err := auth.NewClientCredentialsFlow("cc-client", "cc-secret", h.tokenSrv.URL, nil)
++	require.NoError(t, err)
++	source := auth.NewOAuth2TokenSource(flow)
++	_, err = source.Token()
++	require.NoError(t, err)
++
++	// Resolution reflects the live cache: the token the source currently
++	// holds is what the header carries.
++	origResolve := resolveRequestCredential
++	origSource := resolveRequestOAuth2Source
++	resolveRequestCredential = func(name string) (auth.CredentialHeader, error) {
++		tok, tokErr := source.Token()
++		require.NoError(t, tokErr)
++		return auth.CredentialHeader{
++			Name:     "Authorization",
++			Value:    "Bearer " + tok.AccessToken,
++			Shielded: "Bearer ***",
++		}, nil
++	}
++	resolveRequestOAuth2Source = func(name string) *auth.OAuth2TokenSource {
++		return source
++	}
++	t.Cleanup(func() {
++		resolveRequestCredential = origResolve
++		resolveRequestOAuth2Source = origSource
++	})
++
++	require.NoError(t, handleRequest(nil, "GET", h.apiSrv.URL+"/api", nil, nil, "", false, 5*time.Second, "", "", "authsvc"))
++	require.NoError(t, handleRequest(nil, "GET", h.apiSrv.URL+"/api", nil, nil, "", false, 5*time.Second, "", "", "authsvc"))
++
++	tokenHits, apiHits, authLog := h.snapshot()
++	require.Equal(t, 2, tokenHits, "second request must not mint again")
++	require.Equal(t, 3, apiHits)
++	require.Equal(t, []string{
++		"Bearer stale-token-1", // request 1: stale → 401
++		"Bearer fresh-token-2", // request 1 retry: re-minted → 200
++		"Bearer fresh-token-2", // request 2: cached re-minted token → 200
++	}, authLog)
++}
++
++// TestHandleRequest_NonOAuth2CredentialDoesNotWrapTransport gates the
++// wiring: a bearer credential gets no OAuth2 transport, so a 401 is
++// surfaced as the command's status error instead of triggering a mint.
++func TestHandleRequest_NonOAuth2CredentialDoesNotWrapTransport(t *testing.T) {
++	auth.ResetOAuth2TokenSources()
++	t.Cleanup(auth.ResetOAuth2TokenSources)
++
++	var tokenHits int
++	tokenSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		tokenHits++
++		_, _ = w.Write([]byte(`{"access_token":"should-never-mint","expires_in":3600}`))
++	}))
++	defer tokenSrv.Close()
++
++	apiSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++		w.WriteHeader(http.StatusUnauthorized)
++	}))
++	defer apiSrv.Close()
++
++	origResolve := resolveRequestCredential
++	origSource := resolveRequestOAuth2Source
++	resolveRequestCredential = func(name string) (auth.CredentialHeader, error) {
++		return auth.CredentialHeader{Name: "Authorization", Value: "Bearer static-secret", Shielded: "Bearer ***"}, nil
++	}
++	resolveRequestOAuth2Source = func(name string) *auth.OAuth2TokenSource {
++		return nil // not an oauth2 credential — no grant config
++	}
++	t.Cleanup(func() {
++		resolveRequestCredential = origResolve
++		resolveRequestOAuth2Source = origSource
++	})
++
++	err := handleRequest(nil, "GET", apiSrv.URL, nil, nil, "", false, 5*time.Second, "", "", "bearersvc")
++	require.Error(t, err)
++	require.Contains(t, err.Error(), "status 401")
++	require.Zero(t, tokenHits, "a bearer credential must never reach the token endpoint")
++}
+diff --git a/pkg/auth/oauth2_credential.go b/pkg/auth/oauth2_credential.go
+index a2b16f36..f04d5e13 100644
+--- a/pkg/auth/oauth2_credential.go
++++ b/pkg/auth/oauth2_credential.go
+@@ -176,42 +176,63 @@ func ResetOAuth2TokenSources() {
+ 	clearOAuth2SourceRegistry()
+ }
+ 
+-// ResolveOAuth2Credential drives a stored OAuth2 client-credentials
+-// credential: it loads the stored config, fetches the client secret from
+-// the keychain, mints (or reuses) a token via ClientCredentialsFlow and
+-// formats it as the credential's Authorization header. Errors never echo
+-// the secret. It is the oauth2 branch of ResolveCredentialHeaderFrom, so
+-// every surface that resolves stored credentials (request command,
+-// generated commands, reloaded commands) reaches it through the same
+-// --auth NAME entry point as the other credential types.
+-func ResolveOAuth2Credential(kc Keychain, dir, name string) (CredentialHeader, error) {
++// StoredOAuth2TokenSource returns the process-shared token source backing
++// the named stored oauth2 credential so several surfaces — credential
++// resolution (Authorization headers) and the request command's transport
++// wrapping (401 re-mint-and-retry) — drive ONE cache, and a re-mint on
++// either side is visible to the other. It returns (nil, nil) when the
++// credential has no oauth2 grant config (i.e. it is not an oauth2
++// credential); errors cover a present-but-broken config or a missing
++// keychain secret, and never echo the secret.
++func StoredOAuth2TokenSource(kc Keychain, dir, name string) (*OAuth2TokenSource, error) {
++	key := oauth2SourceKey(dir, name)
++	if cached, ok := oauth2SourceRegistry.Load(key); ok {
++		if ts, ok := cached.(*OAuth2TokenSource); ok && ts != nil {
++			return ts, nil
++		}
++	}
++
+ 	cfg, ok := LoadOAuth2CredentialConfig(dir, name)
+ 	if !ok || strings.TrimSpace(cfg.TokenURL) == "" {
+-		return CredentialHeader{}, fmt.Errorf(
+-			"credential %q has no oauth2 config: re-add it with 'auth add --name %s --type oauth2 --token-url <url> --client-id <id> --client-secret <secret>'",
+-			name, name)
++		return nil, nil
+ 	}
+ 
+ 	secret, err := kc.Get(credentialServiceName, name)
+ 	if err != nil {
+ 		if err == ErrNotFound {
+-			return CredentialHeader{}, fmt.Errorf(
++			return nil, fmt.Errorf(
+ 				"credential %q not found: add it first with 'auth add --name %s --type oauth2 --token-url <url> --client-id <id> --client-secret <secret>'",
+ 				name, name)
+ 		}
+-		return CredentialHeader{}, fmt.Errorf("read credential %q: %w", name, err)
++		return nil, fmt.Errorf("read credential %q: %w", name, err)
+ 	}
+ 
+-	key := oauth2SourceKey(dir, name)
+-	cached, _ := oauth2SourceRegistry.Load(key)
+-	source, _ := cached.(*OAuth2TokenSource)
++	flow, err := NewClientCredentialsFlow(cfg.ClientID, secret, cfg.TokenURL, cfg.Scopes)
++	if err != nil {
++		return nil, fmt.Errorf("credential %q: %w", name, err)
++	}
++	ts := NewOAuth2TokenSource(flow)
++	oauth2SourceRegistry.Store(key, ts)
++	return ts, nil
++}
++
++// ResolveOAuth2Credential drives a stored OAuth2 client-credentials
++// credential: it loads the stored config, fetches the client secret from
++// the keychain, mints (or reuses) a token via ClientCredentialsFlow and
++// formats it as the credential's Authorization header. Errors never echo
++// the secret. It is the oauth2 branch of ResolveCredentialHeaderFrom, so
++// every surface that resolves stored credentials (request command,
++// generated commands, reloaded commands) reaches it through the same
++// --auth NAME entry point as the other credential types.
++func ResolveOAuth2Credential(kc Keychain, dir, name string) (CredentialHeader, error) {
++	source, err := StoredOAuth2TokenSource(kc, dir, name)
++	if err != nil {
++		return CredentialHeader{}, err
++	}
+ 	if source == nil {
+-		flow, err := NewClientCredentialsFlow(cfg.ClientID, secret, cfg.TokenURL, cfg.Scopes)
+-		if err != nil {
+-			return CredentialHeader{}, fmt.Errorf("credential %q: %w", name, err)
+-		}
+-		source = NewOAuth2TokenSource(flow)
+-		oauth2SourceRegistry.Store(key, source)
++		return CredentialHeader{}, fmt.Errorf(
++			"credential %q has no oauth2 config: re-add it with 'auth add --name %s --type oauth2 --token-url <url> --client-id <id> --client-secret <secret>'",
++			name, name)
+ 	}
+ 
+ 	token, err := source.Token()
+diff --git a/pkg/auth/oauth2_transport.go b/pkg/auth/oauth2_transport.go
+index 1df5ae9c..daf5b743 100644
+--- a/pkg/auth/oauth2_transport.go
++++ b/pkg/auth/oauth2_transport.go
+@@ -80,6 +80,30 @@ func bearerValue(token *Token) string {
+ 	return scheme + " " + token.AccessToken
+ }
+ 
++// http3Capable mirrors pkg/client's exported HTTP3Capable interface
++// (interface{ SupportsHTTP3() bool }) structurally — OAuth2Transport wraps
++// transports that may be HTTP/3-capable, and a client gate on that
++// interface must see through the wrapper without pkg/auth importing
++// pkg/client.
++type http3Capable interface {
++	SupportsHTTP3() bool
++}
++
++// SupportsHTTP3 reports whether the wrapped base transport can attempt
++// HTTP/3, so a transport chain that recognizes HTTP3Capable wrappers
++// treats OAuth2Transport exactly like the transport it wraps.
++func (t *OAuth2Transport) SupportsHTTP3() bool {
++	if t == nil {
++		return false
++	}
++	base := t.Base
++	if base == nil {
++		base = http.DefaultTransport
++	}
++	capable, ok := base.(http3Capable)
++	return ok && capable.SupportsHTTP3()
++}
++
+ // cloneRequestWithAuth returns a copy of req with Authorization set to
+ // value. The original body reader cannot be reused after the first send;
+ // retryableRequest handles that concern for the retry path.

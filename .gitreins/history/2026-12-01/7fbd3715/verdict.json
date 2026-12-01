@@ -1,0 +1,272 @@
+{
+  "task_id": "QA-MUSTER-068",
+  "task_title": "Concurrency test must not share one cobra tree",
+  "task_criteria": [
+    "cmd/openapi-cli/completion_concurrency_test.go builds its own root command per goroutine (or the label path is read-only) so go test -race ./cmd/openapi-cli -run TestCLICompletionRecord_ConcurrentInvocationsAreExact -count=3 exits 0 with no DATA RACE; the exactness assertion (1+24 recorded) is preserved; no production behaviour change."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "4c513eca51e19aed7df79a27c4d0ef00bd7a7f69",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "8396705aa55e30c89c0a5b45f5952afff527f54da282410c838fe6942d5a7521",
+  "working_tree_dirty_path_count": 6,
+  "items": [
+    {
+      "criterion": "cmd/openapi-cli/completion_concurrency_test.go builds its own root command per goroutine (or the label path is read-only) so go test -race ./cmd/openapi-cli -run TestCLICompletionRecord_ConcurrentInvocationsAreExact -count=3 exits 0 with no DATA RACE; the exactness assertion (1+24 recorded) is preserved; no production behaviour change.",
+      "status": "PASS",
+      "detail": "The fix takes the criterion's explicit alternative: the label path is made safe rather than per-goroutine trees. The test still shares one root (completion_concurrency_test.go:52 `root := builtin.NewRootCommand(...)`, one tree reused by all 24 goroutines at line 69), but the shared-tree mutation is serialized: main.go:417 declares `var cliLabelMu sync.Mutex`, and main.go:432-434 wraps the mutating `root.Find(args)` call (`cliLabelMu.Lock(); cmd, _, err := root.Find(args); cliLabelMu.Unlock()`) inside cliCommandLabel, which is the only label computation entry reached by recordCLICompletion (main.go:463). Command run: `go test -race ./cmd/openapi-cli -run TestCLICompletionRecord_ConcurrentInvocationsAreExact -count=3` -> exit_code 0, output `ok github.com/wojons/muster/cmd/openapi-cli 1.692s`, zero DATA RACE reports; full package `go test -race ./cmd/openapi-cli -count=1` -> exit_code 0, `ok ... 1.603s`. Exactness assertion preserved unchanged: completion_concurrency_test.go:77-79 `const concurrency = 24` and `require.Equal(t, float64(1+concurrency), total, \"every concurrent invocation must be recorded exactly once\")`. No production behaviour change: the commit diff (git show f71bb712 --stat) touches only completion_concurrency_test.go (+5), main.go (+10) and board bookkeeping; the label resolution logic before/after the lock is byte-identical, production calls recordCLICompletion exactly once per process at main.go:171 so the uncontended mutex adds no observable change, and the production tree construction in internal/builtin/root.go was not modified (git show f71bb712 -- internal/builtin/root.go is empty)."
+    }
+  ],
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.038s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n9:06PM INF scanned ~32622943 bytes (32.62 MB) in 9.44s\n9:06PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.038s\nok  \tgithub.com/wojons/muster/cmd/daemon\t33.270s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t42.547s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.466s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t19.100s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.177s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.754s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.332s\nok  \tgithub.com/wojons/muster/internal/builtin\t13.189s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.490s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.031s\nok  \tgithub.com/wojons/muster/internal/version\t0.043s\nok  \tgithub.com/wojons/muster/packaging\t0.688s\nok  \tgithub.com/wojons/muster/pkg/auth\t18.125s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.297s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.504s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.043s\nok  \tgithub.com/wojons/muster/pkg/client\t6.600s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.654s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.479s\nok  \tgithub.com/wojons/muster/pkg/config\t0.149s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.506s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.031s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.040s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.637s\nok  \tgithub.com/wojons/muster/pkg/log\t0.019s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.502s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.035s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.949s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.017s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.941s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t11.389s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.687s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t1.136s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t1.025s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.075s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.481s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.367s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.181s\nok  \tgithub.com/wojons/muster/pkg/request\t17.974s\nok  \tgithub.com/wojons/muster/pkg/response\t0.034s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.097s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.617s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.045s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.028s\nok  \tgithub.com/wojons/muster/test/docker\t5.294s\nok  \tgithub.com/wojons/muster/test/e2e\t20.294s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.062s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.010s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.078s\nok  \tgithub.com/wojons/muster/test/production\t12.553s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.019s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 cmd/openapi-cli/completion_concurrency_test.go builds its own root command per goroutine (or the label path is read-only) so go test -race ./cmd/openapi-cli -run TestCLICompletionRecord_ConcurrentInvocationsAreExact -count=3 exits 0 with no DATA RACE; the exactness assertion (1+24 recorded) is preserved; no production behaviour change.: The fix takes the criterion's explicit alternative: the label path is made safe rather than per-goroutine trees. The test still shares one root (completion_concurrency_test.go:52 `root := builtin.NewRootCommand(...)`, one tree reused by all 24 goroutines at line 69), but the shared-tree mutation is serialized: main.go:417 declares `var cliLabelMu sync.Mutex`, and main.go:432-434 wraps the mutating `root.Find(args)` call (`cliLabelMu.Lock(); cmd, _, err := root.Find(args); cliLabelMu.Unlock()`) inside cliCommandLabel, which is the only label computation entry reached by recordCLICompletion (main.go:463). Command run: `go test -race ./cmd/openapi-cli -run TestCLICompletionRecord_ConcurrentInvocationsAreExact -count=3` -> exit_code 0, output `ok github.com/wojons/muster/cmd/openapi-cli 1.692s`, zero DATA RACE reports; full package `go test -race ./cmd/openapi-cli -count=1` -> exit_code 0, `ok ... 1.603s`. Exactness assertion preserved unchanged: completion_concurrency_test.go:77-79 `const concurrency = 24` and `require.Equal(t, float64(1+concurrency), total, \"every concurrent invocation must be recorded exactly once\")`. No production behaviour change: the commit diff (git show f71bb712 --stat) touches only completion_concurrency_test.go (+5), main.go (+10) and board bookkeeping; the label resolution logic before/after the lock is byte-identical, production calls recordCLICompletion exactly once per process at main.go:171 so the uncontended mutex adds no observable change, and the production tree construction in internal/builtin/root.go was not modified (git show f71bb712 -- internal/builtin/root.go is empty).\nThe concurrency test's shared cobra tree is now race-free because cliCommandLabel serializes cobra's mutating Find call behind cliLabelMu (main.go:417,432-434); the target -race command exits 0 with no DATA RACE at -count=3, the exact 1+24 assertion is intact, and production behaviour is unchanged since the label path runs once per process on an uncontended mutex.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 cmd/openapi-cli/completion_concurrency_test.go builds its own root command per goroutine (or the label path is read-only) so go test -race ./cmd/openapi-cli -run TestCLICompletionRecord_ConcurrentInvocationsAreExact -count=3 exits 0 with no DATA RACE; the exactness assertion (1+24 recorded) is preserved; no production behaviour change.: The fix takes the criterion's explicit alternative: the label path is made safe rather than per-goroutine trees. The test still shares one root (completion_concurrency_test.go:52 `root := builtin.NewRootCommand(...)`, one tree reused by all 24 goroutines at line 69), but the shared-tree mutation is serialized: main.go:417 declares `var cliLabelMu sync.Mutex`, and main.go:432-434 wraps the mutating `root.Find(args)` call (`cliLabelMu.Lock(); cmd, _, err := root.Find(args); cliLabelMu.Unlock()`) inside cliCommandLabel, which is the only label computation entry reached by recordCLICompletion (main.go:463). Command run: `go test -race ./cmd/openapi-cli -run TestCLICompletionRecord_ConcurrentInvocationsAreExact -count=3` -> exit_code 0, output `ok github.com/wojons/muster/cmd/openapi-cli 1.692s`, zero DATA RACE reports; full package `go test -race ./cmd/openapi-cli -count=1` -> exit_code 0, `ok ... 1.603s`. Exactness assertion preserved unchanged: completion_concurrency_test.go:77-79 `const concurrency = 24` and `require.Equal(t, float64(1+concurrency), total, \"every concurrent invocation must be recorded exactly once\")`. No production behaviour change: the commit diff (git show f71bb712 --stat) touches only completion_concurrency_test.go (+5), main.go (+10) and board bookkeeping; the label resolution logic before/after the lock is byte-identical, production calls recordCLICompletion exactly once per process at main.go:171 so the uncontended mutex adds no observable change, and the production tree construction in internal/builtin/root.go was not modified (git show f71bb712 -- internal/builtin/root.go is empty).\nThe concurrency test's shared cobra tree is now race-free because cliCommandLabel serializes cobra's mutating Find call behind cliLabelMu (main.go:417,432-434); the target -race command exits 0 with no DATA RACE at -count=3, the exact 1+24 assertion is intact, and production behaviour is unchanged since the label path runs once per process on an uncontended mutex.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "cmd/openapi-cli/completion_concurrency_test.go builds its own root command per goroutine (or the label path is read-only) so go test -race ./cmd/openapi-cli -run TestCLICompletionRecord_ConcurrentInvocationsAreExact -count=3 exits 0 with no DATA RACE; the exactness assertion (1+24 recorded) is preserved; no production behaviour change.",
+                "status": "PASS",
+                "detail": "The fix takes the criterion's explicit alternative: the label path is made safe rather than per-goroutine trees. The test still shares one root (completion_concurrency_test.go:52 `root := builtin.NewRootCommand(...)`, one tree reused by all 24 goroutines at line 69), but the shared-tree mutation is serialized: main.go:417 declares `var cliLabelMu sync.Mutex`, and main.go:432-434 wraps the mutating `root.Find(args)` call (`cliLabelMu.Lock(); cmd, _, err := root.Find(args); cliLabelMu.Unlock()`) inside cliCommandLabel, which is the only label computation entry reached by recordCLICompletion (main.go:463). Command run: `go test -race ./cmd/openapi-cli -run TestCLICompletionRecord_ConcurrentInvocationsAreExact -count=3` -> exit_code 0, output `ok github.com/wojons/muster/cmd/openapi-cli 1.692s`, zero DATA RACE reports; full package `go test -race ./cmd/openapi-cli -count=1` -> exit_code 0, `ok ... 1.603s`. Exactness assertion preserved unchanged: completion_concurrency_test.go:77-79 `const concurrency = 24` and `require.Equal(t, float64(1+concurrency), total, \"every concurrent invocation must be recorded exactly once\")`. No production behaviour change: the commit diff (git show f71bb712 --stat) touches only completion_concurrency_test.go (+5), main.go (+10) and board bookkeeping; the label resolution logic before/after the lock is byte-identical, production calls recordCLICompletion exactly once per process at main.go:171 so the uncontended mutex adds no observable change, and the production tree construction in internal/builtin/root.go was not modified (git show f71bb712 -- internal/builtin/root.go is empty)."
+              }
+            ],
+            "summary": "The concurrency test's shared cobra tree is now race-free because cliCommandLabel serializes cobra's mutating Find call behind cliLabelMu (main.go:417,432-434); the target -race command exits 0 with no DATA RACE at -count=3, the exact 1+24 assertion is intact, and production behaviour is unchanged since the label path runs once per process on an uncontended mutex.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 5224
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 5224
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"QA-MUSTER-068\"}",
+          "exit_code": 0,
+          "output_sha": "9f7f7be0a6eb398de2ad90cc9d870aece32ed3f4246d246c04d6cf8694e797ee"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"cmd/openapi-cli/completion_concurrency_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "ceb2529061c7bc7f8fd42a1a8b036b0b4d82dc6c8aae83eba1fd9b45a831f31f"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"cliLabelMu|cliCommandLabel|recordCLICompletion\"}",
+          "exit_code": 0,
+          "output_sha": "454f3f98d53cc37d12a9477fd21860bae94a093c355210587f836d776f6cd818"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd cmd/openapi-cli && ls && git log --oneline -5 -- completion_concurrency_test.go",
+          "exit_code": 0,
+          "output_sha": "2e2bf4fd55fe715acab72f0ca732db94e1182c22a08e283e8b42d24defb21622"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 130, \"offset\": 395, \"path\": \"cmd/openapi-cli/main.go\"}",
+          "exit_code": 0,
+          "output_sha": "3320f310daa7d430254c65e416fd6fbeb70e6d113923c46d5dce1310ae33ad54"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test -race ./cmd/openapi-cli -run TestCLICompletionRecord_ConcurrentInvocationsAreExact -count=3 2>&1 | tail -20",
+          "exit_code": 0,
+          "output_sha": "5dcc402ba7fa918f5d93dfe9dfb3316cad2dc8cb054627852c0eb6ffe936703b"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"NewRootCommand\"}",
+          "exit_code": 0,
+          "output_sha": "16549afcebd3b346ec4993d227ee3fba27049d1302d868216d0edfad0abeb433"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log --oneline -3 -- cmd/openapi-cli/main.go && git show f71bb712 --stat && git show f71bb712 -- internal/builtin/root.go | head -40",
+          "exit_code": 0,
+          "output_sha": "db96bcfc0998bf6b9b6c8cdb1cce476b95c2e1b5e11206ffc323b5172a5520cf"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test -race ./cmd/openapi-cli -count=1 2>&1 | tail -5",
+          "exit_code": 0,
+          "output_sha": "36c79808d0921ba2ef6b7a6c935d24b67ef0344568e60c503767ed9cd9f33f09"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS pending final full-pkg race run: go test -race ./cmd/openapi-cli -run TestCLICompletionRecord_ConcurrentInvocationsAreExact -count=3 -> exit 0, \\\"ok github.com/wojons/muster/cmd/openapi-cli 1.692s\\\", no DATA RACE. Test keeps one shared tree (completion_concurrency_test.go:52) but label path is serialized via cliLabelMu (main.go:417,432-434) guarding root.Find; exactness assert require.Equal(1+concurrency=25) preserved at completion_concurrency_test.go:78. Prod behaviour: recordCLICompletion called once per process (main.go:171) so lock uncontended; label computation unchanged.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "97bdf41d49fb22edb2105ba68e36453d23ec4637aa4d0df1944394d00223def2"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 5224
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [
+      {
+        "severity": "low",
+        "file": ".coding-hermes/board/tasks.jsonl",
+        "line": 430,
+        "detection": "row transitions status pending->complete but retains worker_status 'pending', unlike the completed-row convention (worker_status null) shown by QA-MUSTER-067 in the same file",
+        "detail": "The rewritten QA-MUSTER-068 row sets status 'complete' but keeps worker_status:'pending'; QA-MUSTER-067's foreman_note explicitly documents clearing a stale worker_status on completion 'so the completed row does not read as a worker claim', and RELEASE-030 shows worker_status mirroring status on pending rows.",
+        "category": "unknown",
+        "fingerprint": "cae7ce578474e3908148136cc7c21f4405aed07e7dea4aba94794ded4eedb20d",
+        "state": "ACTIVE",
+        "echo": "[low][unknown] .coding-hermes/board/tasks.jsonl:430 \u2014 row transitions status pending->complete but retains worker_status 'pending', unlike the completed-row convention (worker_status null) shown by QA-MUSTER-067 in the same file\nThe rewritten QA-MUSTER-068 row sets status 'complete' but keeps worker_status:'pending'; QA-MUSTER-067's foreman_note explicitly documents clearing a stale worker_status on completion 'so the completed row does not read as a worker claim', and RELEASE-030 shows worker_status mirroring status on pending rows."
+      },
+      {
+        "severity": "trivial",
+        "file": ".coding-hermes/board/tasks.jsonl",
+        "line": 430,
+        "detection": "rewritten record permanently stores a misspelled word in its title field",
+        "detail": "The title '...data-races on one shared cobra tree under -race, reding the release job gate...' (evidently 'breaking'/'failing') is carried unchanged into the completed row's permanent record despite the line being rewritten.",
+        "category": "unknown",
+        "fingerprint": "62aae3f2d04a31fd5941b231eaa62784301d556acc77a79ac9a087c1192138a9",
+        "state": "ACTIVE",
+        "echo": "[trivial][unknown] .coding-hermes/board/tasks.jsonl:430 \u2014 rewritten record permanently stores a misspelled word in its title field\nThe title '...data-races on one shared cobra tree under -race, reding the release job gate...' (evidently 'breaking'/'failing') is carried unchanged into the completed row's permanent record despite the line being rewritten."
+      }
+    ],
+    "summary": "The diff is board-only bookkeeping marking QA-MUSTER-068 complete (event appended, task row closed with commit_hash/guard/ci evidence) and is internally consistent except that the completed row retains a stale worker_status 'pending' contrary to the file's own completed-row convention.",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": "{\"findings\":[{\"severity\":\"low\",\"file\":\".coding-hermes/board/tasks.jsonl\",\"line\":430,\"detection\":\"row transitions status pending->complete but retains worker_status 'pending', unlike the completed-row convention (worker_status null) shown by QA-MUSTER-067 in the same file\",\"detail\":\"The rewritten QA-MUSTER-068 row sets status 'complete' but keeps worker_status:'pending'; QA-MUSTER-067's foreman_note explicitly documents clearing a stale worker_status on completion 'so the completed row does not read as a worker claim', and RELEASE-030 shows worker_status mirroring status on pending rows.\"},{\"severity\":\"trivial\",\"file\":\".coding-hermes/board/tasks.jsonl\",\"line\":430,\"detection\":\"rewritten record permanently stores a misspelled word in its title field\",\"detail\":\"The title '...data-races on one shared cobra tree under -race, reding the release job gate...' (evidently 'breaking'/'failing') is carried unchanged into the completed row's permanent record despite the line being rewritten.\"}],\"summary\":\"The diff is board-only bookkeeping marking QA-MUSTER-068 complete (event appended, task row closed with commit_hash/guard/ci evidence) and is internally consistent except that the completed row retains a stale worker_status 'pending' contrary to the file's own completed-row convention.\"}"
+    },
+    "review_state": {
+      "emitted": [
+        {
+          "severity": "low",
+          "file": ".coding-hermes/board/tasks.jsonl",
+          "line": 430,
+          "detection": "row transitions status pending->complete but retains worker_status 'pending', unlike the completed-row convention (worker_status null) shown by QA-MUSTER-067 in the same file",
+          "detail": "The rewritten QA-MUSTER-068 row sets status 'complete' but keeps worker_status:'pending'; QA-MUSTER-067's foreman_note explicitly documents clearing a stale worker_status on completion 'so the completed row does not read as a worker claim', and RELEASE-030 shows worker_status mirroring status on pending rows.",
+          "category": "unknown",
+          "fingerprint": "cae7ce578474e3908148136cc7c21f4405aed07e7dea4aba94794ded4eedb20d",
+          "state": "ACTIVE",
+          "echo": "[low][unknown] .coding-hermes/board/tasks.jsonl:430 \u2014 row transitions status pending->complete but retains worker_status 'pending', unlike the completed-row convention (worker_status null) shown by QA-MUSTER-067 in the same file\nThe rewritten QA-MUSTER-068 row sets status 'complete' but keeps worker_status:'pending'; QA-MUSTER-067's foreman_note explicitly documents clearing a stale worker_status on completion 'so the completed row does not read as a worker claim', and RELEASE-030 shows worker_status mirroring status on pending rows."
+        },
+        {
+          "severity": "trivial",
+          "file": ".coding-hermes/board/tasks.jsonl",
+          "line": 430,
+          "detection": "rewritten record permanently stores a misspelled word in its title field",
+          "detail": "The title '...data-races on one shared cobra tree under -race, reding the release job gate...' (evidently 'breaking'/'failing') is carried unchanged into the completed row's permanent record despite the line being rewritten.",
+          "category": "unknown",
+          "fingerprint": "62aae3f2d04a31fd5941b231eaa62784301d556acc77a79ac9a087c1192138a9",
+          "state": "ACTIVE",
+          "echo": "[trivial][unknown] .coding-hermes/board/tasks.jsonl:430 \u2014 rewritten record permanently stores a misspelled word in its title field\nThe title '...data-races on one shared cobra tree under -race, reding the release job gate...' (evidently 'breaking'/'failing') is carried unchanged into the completed row's permanent record despite the line being rewritten."
+        }
+      ],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.038s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.038s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 cmd/openapi-cli/completion_concurrency_test.go builds its own root command per goroutine (or the label path is read-only) so go test -race ./cmd/openapi-cli -run TestCLICompletionRecord_ConcurrentInvocationsAreExact -count=3 exits 0 with no DATA RACE; the exactness assertion (1+24 recorded) is preserved; no production behaviour change.: The fix takes the criterion's explicit alternative: the label path is made safe rather than per-goroutine trees. The test still shares one root (completion_concurrency_test.go:52 `root := builtin.NewRootCommand(...)`, one tree reused by all 24 goroutines at line 69), but the shared-tree mutation is serialized: main.go:417 declares `var cliLabelMu sync.Mutex`, and main.go:432-434 wraps the mutating `root.Find(args)` call (`cliLabelMu.Lock(); cmd, _, err := root.Find(args); cliLabelMu.Unlock()`) inside cliCommandLabel, which is the only label computation entry reached by recordCLICompletion (main.go:463). Command run: `go test -race ./cmd/openapi-cli -run TestCLICompletionRecord_ConcurrentInvocationsAreExact -count=3` -> exit_code 0, output `ok github.com/wojons/muster/cmd/openapi-cli 1.692s`, zero DATA RACE reports; full package `go test -race ./cmd/openapi-cli -count=1` -> exit_code 0, `ok ... 1.603s`. Exactness assertion preserved unchanged: completion_concurrency_test.go:77-79 `const concurrency = 24` and `require.Equal(t, float64(1+concurrency), total, \"every concurrent invocation must be recorded exactly once\")`. No production behaviour change: the commit diff (git show f71bb712 --stat) touches only completion_concurrency_test.go (+5), main.go (+10) and board bookkeeping; the label resolution logic before/after the lock is byte-identical, production calls recordCLICompletion exactly once per process at main.go:171 so the uncontended mutex adds no observable change, and the production tree construction in internal/builtin/root.go was not modified (git show f71bb712 -- internal/builtin/root.go is empty).\nThe concurrency test's shared cobra tree is now race-free because cliCommandLabel serializes cobra's mutating Find call behind cliLabelMu (main.go:417,432-434); the target -race command exits 0 with no DATA RACE at -count=3, the exact 1+24 assertion is intact, and production behaviour is unchanged since the label path runs once per process on an uncontended mutex.\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T02:10:19.136132",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T02:10:19.219878+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 1612,
+        "truncated": false,
+        "source": "git show 4c513eca51e1"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 10436,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "QA-MUSTER-068"
+  }
+}

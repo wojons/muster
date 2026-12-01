@@ -1,0 +1,265 @@
+{
+  "task_id": "DF-065",
+  "task_title": "CLI completion record published readable 0644, 0600 remnants repaired",
+  "task_criteria": [
+    "PROOF: go test ./internal/monitoring -count=1 passes with new tests asserting (a) a record published via the CLI textfile writer has file mode with 0o044 set (0644 or honouring a mode override) applied BEFORE the os.Rename at internal/monitoring/textfile.go, (b) a pre-existing 0600 record is repaired on the next publish, and (c) the shared MCP textfile writer path is covered so muster_mcp.prom inherits the fix. FAILIF: the published temp file still carries 0600 mode at rename, the pre-existing-0600 repair case has no test, or the ./internal/monitoring suite is red."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "dc65c6a291da680c5a1209ee046b23d78f027b37",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "4ed27be13c2fd254a477220b5cd9d2c0ce81eaf61ed79406eb908b3571bfacf3",
+  "working_tree_dirty_path_count": 7,
+  "items": [
+    {
+      "criterion": "PROOF: go test ./internal/monitoring -count=1 passes with new tests asserting (a) a record published via the CLI textfile writer has file mode with 0o044 set (0644 or honouring a mode override) applied BEFORE the os.Rename at internal/monitoring/textfile.go, (b) a pre-existing 0600 record is repaired on the next publish, and (c) the shared MCP textfile writer path is covered so muster_mcp.prom inherits the fix. FAILIF: the published temp file still carries 0600 mode at rename, the pre-existing-0600 repair case has no test, or the ./internal/monitoring suite is red.",
+      "status": "PASS",
+      "detail": "Fix is commit 50025e64 in the tree. (a) internal/monitoring/textfile.go:120-124 calls tmp.Chmod(textfileMode()) BEFORE os.Rename at textfile.go:145; textfileMode() (textfile.go:34-41) defaults to 0o644 (const at textfile.go:26) and honours MUSTER_TEXTFILE_MODE octal override. New test TestMCPTextfileWriter_PublishedModeIsWorldReadable (internal/monitoring/textfile_test.go:111-129) publishes via NewMCPTextfileWriter(...).Write(), then asserts mode.Perm()==0o644 and mode&0o044!=0 \u2014 PASSED in my fresh run ('--- PASS: TestMCPTextfileWriter_PublishedModeIsWorldReadable'). The override path is also covered by TestMCPTextfileWriter_TextfileModeOverride (textfile_test.go:168-201): 0640 yields exactly 0o640, 'not-octal' falls back 0644 \u2014 both PASSED. So the temp file cannot carry 0600 at rename. (b) TestMCPTextfileWriter_RepairsPreExisting0600Record (textfile_test.go:131-166) seeds muster_cli.prom at 0o600 via os.WriteFile, publishes once, asserts the published mode has 0o044 set, fresh muster_mcp_tool_executions_total content present, and stale content gone \u2014 '--- PASS: TestMCPTextfileWriter_RepairsPreExisting0600Record'. (c) The CLI writer IS the shared writer: cmd/openapi-cli/main.go:486 builds monitoring.NewMCPTextfileWriter(registry, monitoring.CLITextfilePath()) and calls Write() at :487, and cmd/mcp-server/main.go:308 does the same for MCPTextfilePath(); the mode-asserting tests exercise that exact MCPTextfileWriter.Write path publishing muster_mcp.prom, so muster_mcp.prom inherits the fix. Full suite: `go test ./internal/monitoring -count=1` exit_code=0, output tail 'ok  github.com/wojons/muster/internal/monitoring 0.143s'. [resolution 0.29; internal/monitoring/textfile.go]"
+    },
+    {
+      "criterion": "The production CLI publish path (recordCLICompletion) reaches MCPTextfileWriter.Write so the mode fix actually applies to muster_cli.prom, and the mcp-server path reaches it for muster_mcp.prom.",
+      "status": "PASS",
+      "detail": "cmd/openapi-cli/main.go:458-488: recordCLICompletion (invoked once per process from run(), the CLI entrypoint) resolves monitoring.CLITextfilePath() (:465), takes the DF-064 lock, and publishes through monitoring.NewMCPTextfileWriter(registry, path).Write() (:486-488) \u2014 the same method that chmods to 0644 before rename (internal/monitoring/textfile.go:121-124,145). cmd/mcp-server/main.go:308-317 wires the same writer for muster_mcp.prom with an initial Write, a periodic Run, and a shutdown Write. No divergent second writer exists: repo-wide search for NewMCPTextfileWriter/CLITextfilePath found only these two call sites plus tests.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.013s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n7:06AM INF scanned ~32757751 bytes (32.76 MB) in 5.09s\n7:06AM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.013s\nok  \tgithub.com/wojons/muster/cmd/daemon\t32.549s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t33.141s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t20.852s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.008s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t23.289s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.027s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.225s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t14.168s\nok  \tgithub.com/wojons/muster/internal/builtin\t29.356s\nok  \tgithub.com/wojons/muster/internal/monitoring\t18.152s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.011s\nok  \tgithub.com/wojons/muster/internal/version\t0.016s\nok  \tgithub.com/wojons/muster/packaging\t0.130s\nok  \tgithub.com/wojons/muster/pkg/auth\t13.061s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.261s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.390s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.004s\nok  \tgithub.com/wojons/muster/pkg/client\t5.303s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.757s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.451s\nok  \tgithub.com/wojons/muster/pkg/config\t18.782s\nok  \tgithub.com/wojons/muster/pkg/daemon\t7.478s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.252s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.010s\nok  \tgithub.com/wojons/muster/pkg/generator\t3.285s\nok  \tgithub.com/wojons/muster/pkg/log\t0.010s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.057s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.026s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.219s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.004s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.598s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.213s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.624s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t2.429s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t1.006s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.024s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.457s\nok  \tgithub.com/wojons/muster/pkg/repository\t12.118s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.116s\nok  \tgithub.com/wojons/muster/pkg/request\t17.833s\nok  \tgithub.com/wojons/muster/pkg/response\t0.006s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.067s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.243s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.006s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.006s\nok  \tgithub.com/wojons/muster/test/docker\t1.220s\nok  \tgithub.com/wojons/muster/test/e2e\t13.348s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.015s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.081s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.328s\nok  \tgithub.com/wojons/muster/test/production\t8.166s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.008s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: go test ./internal/monitoring -count=1 passes with new tests asserting (a) a record published via the CLI textfile writer has file mode with 0o044 set (0644 or honouring a mode override) applied BEFORE the os.Rename at internal/monitoring/textfile.go, (b) a pre-existing 0600 record is repaired on the next publish, and (c) the shared MCP textfile writer path is covered so muster_mcp.prom inherits the fix. FAILIF: the published temp file still carries 0600 mode at rename, the pre-existing-0600 repair case has no test, or the ./internal/monitoring suite is red.: Fix is commit 50025e64 in the tree. (a) internal/monitoring/textfile.go:120-124 calls tmp.Chmod(textfileMode()) BEFORE os.Rename at textfile.go:145; textfileMode() (textfile.go:34-41) defaults to 0o644 (const at textfile.go:26) and honours MUSTER_TEXTFILE_MODE octal override. New test TestMCPTextfileWriter_PublishedModeIsWorldReadable (internal/monitoring/textfile_test.go:111-129) publishes via NewMCPTextfileWriter(...).Write(), then asserts mode.Perm()==0o644 and mode&0o044!=0 \u2014 PASSED in my fresh run ('--- PASS: TestMCPTextfileWriter_PublishedModeIsWorldReadable'). The override path is also covered by TestMCPTextfileWriter_TextfileModeOverride (textfile_test.go:168-201): 0640 yields exactly 0o640, 'not-octal' falls back 0644 \u2014 both PASSED. So the temp file cannot carry 0600 at rename. (b) TestMCPTextfileWriter_RepairsPreExisting0600Record (textfile_test.go:131-166) seeds muster_cli.prom at 0o600 via os.WriteFile, publishes once, asserts the published mode has 0o044 set, fresh muster_mcp_tool_executions_total content present, and stale content gone \u2014 '--- PASS: TestMCPTextfileWriter_RepairsPreExisting0600Record'. (c) The CLI writer IS the shared writer: cmd/openapi-cli/main.go:486 builds monitoring.NewMCPTextfileWriter(registry, monitoring.CLITextfilePath()) and calls Write() at :487, and cmd/mcp-server/main.go:308 does the same for MCPTextfilePath(); the mode-asserting tests exercise that exact MCPTextfileWriter.Write path publishing muster_mcp.prom, so muster_mcp.prom inherits the fix. Full suite: `go test ./internal/monitoring -count=1` exit_code=0, output tail 'ok  github.com/wojons/muster/internal/monitoring 0.143s'. [resolution 0.29; internal/monitoring/textfile.go]\n  \u2713 The production CLI publish path (recordCLICompletion) reaches MCPTextfileWriter.Write so the mode fix actually applies to muster_cli.prom, and the mcp-server path reaches it for muster_mcp.prom.: cmd/openapi-cli/main.go:458-488: recordCLICompletion (invoked once per process from run(), the CLI entrypoint) resolves monitoring.CLITextfilePath() (:465), takes the DF-064 lock, and publishes through monitoring.NewMCPTextfileWriter(registry, path).Write() (:486-488) \u2014 the same method that chmods to 0644 before rename (internal/monitoring/textfile.go:121-124,145). cmd/mcp-server/main.go:308-317 wires the same writer for muster_mcp.prom with an initial Write, a periodic Run, and a shutdown Write. No divergent second writer exists: repo-wide search for NewMCPTextfileWriter/CLITextfilePath found only these two call sites plus tests.\nThe 0644-before-rename chmod, the 0600 repair-on-next-publish guarantee, and the shared-writer inheritance for both muster_mcp.prom and muster_cli.prom are each pinned by new passing tests; `go test ./internal/monitoring -count=1` ran fresh with exit_code=0 (ok 0.143s), and both production entrypoints publish through the fixed shared writer.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: go test ./internal/monitoring -count=1 passes with new tests asserting (a) a record published via the CLI textfile writer has file mode with 0o044 set (0644 or honouring a mode override) applied BEFORE the os.Rename at internal/monitoring/textfile.go, (b) a pre-existing 0600 record is repaired on the next publish, and (c) the shared MCP textfile writer path is covered so muster_mcp.prom inherits the fix. FAILIF: the published temp file still carries 0600 mode at rename, the pre-existing-0600 repair case has no test, or the ./internal/monitoring suite is red.: Fix is commit 50025e64 in the tree. (a) internal/monitoring/textfile.go:120-124 calls tmp.Chmod(textfileMode()) BEFORE os.Rename at textfile.go:145; textfileMode() (textfile.go:34-41) defaults to 0o644 (const at textfile.go:26) and honours MUSTER_TEXTFILE_MODE octal override. New test TestMCPTextfileWriter_PublishedModeIsWorldReadable (internal/monitoring/textfile_test.go:111-129) publishes via NewMCPTextfileWriter(...).Write(), then asserts mode.Perm()==0o644 and mode&0o044!=0 \u2014 PASSED in my fresh run ('--- PASS: TestMCPTextfileWriter_PublishedModeIsWorldReadable'). The override path is also covered by TestMCPTextfileWriter_TextfileModeOverride (textfile_test.go:168-201): 0640 yields exactly 0o640, 'not-octal' falls back 0644 \u2014 both PASSED. So the temp file cannot carry 0600 at rename. (b) TestMCPTextfileWriter_RepairsPreExisting0600Record (textfile_test.go:131-166) seeds muster_cli.prom at 0o600 via os.WriteFile, publishes once, asserts the published mode has 0o044 set, fresh muster_mcp_tool_executions_total content present, and stale content gone \u2014 '--- PASS: TestMCPTextfileWriter_RepairsPreExisting0600Record'. (c) The CLI writer IS the shared writer: cmd/openapi-cli/main.go:486 builds monitoring.NewMCPTextfileWriter(registry, monitoring.CLITextfilePath()) and calls Write() at :487, and cmd/mcp-server/main.go:308 does the same for MCPTextfilePath(); the mode-asserting tests exercise that exact MCPTextfileWriter.Write path publishing muster_mcp.prom, so muster_mcp.prom inherits the fix. Full suite: `go test ./internal/monitoring -count=1` exit_code=0, output tail 'ok  github.com/wojons/muster/internal/monitoring 0.143s'. [resolution 0.29; internal/monitoring/textfile.go]\n  \u2713 The production CLI publish path (recordCLICompletion) reaches MCPTextfileWriter.Write so the mode fix actually applies to muster_cli.prom, and the mcp-server path reaches it for muster_mcp.prom.: cmd/openapi-cli/main.go:458-488: recordCLICompletion (invoked once per process from run(), the CLI entrypoint) resolves monitoring.CLITextfilePath() (:465), takes the DF-064 lock, and publishes through monitoring.NewMCPTextfileWriter(registry, path).Write() (:486-488) \u2014 the same method that chmods to 0644 before rename (internal/monitoring/textfile.go:121-124,145). cmd/mcp-server/main.go:308-317 wires the same writer for muster_mcp.prom with an initial Write, a periodic Run, and a shutdown Write. No divergent second writer exists: repo-wide search for NewMCPTextfileWriter/CLITextfilePath found only these two call sites plus tests.\nThe 0644-before-rename chmod, the 0600 repair-on-next-publish guarantee, and the shared-writer inheritance for both muster_mcp.prom and muster_cli.prom are each pinned by new passing tests; `go test ./internal/monitoring -count=1` ran fresh with exit_code=0 (ok 0.143s), and both production entrypoints publish through the fixed shared writer.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: go test ./internal/monitoring -count=1 passes with new tests asserting (a) a record published via the CLI textfile writer has file mode with 0o044 set (0644 or honouring a mode override) applied BEFORE the os.Rename at internal/monitoring/textfile.go, (b) a pre-existing 0600 record is repaired on the next publish, and (c) the shared MCP textfile writer path is covered so muster_mcp.prom inherits the fix. FAILIF: the published temp file still carries 0600 mode at rename, the pre-existing-0600 repair case has no test, or the ./internal/monitoring suite is red.",
+                "status": "PASS",
+                "detail": "Fix is commit 50025e64 in the tree. (a) internal/monitoring/textfile.go:120-124 calls tmp.Chmod(textfileMode()) BEFORE os.Rename at textfile.go:145; textfileMode() (textfile.go:34-41) defaults to 0o644 (const at textfile.go:26) and honours MUSTER_TEXTFILE_MODE octal override. New test TestMCPTextfileWriter_PublishedModeIsWorldReadable (internal/monitoring/textfile_test.go:111-129) publishes via NewMCPTextfileWriter(...).Write(), then asserts mode.Perm()==0o644 and mode&0o044!=0 \u2014 PASSED in my fresh run ('--- PASS: TestMCPTextfileWriter_PublishedModeIsWorldReadable'). The override path is also covered by TestMCPTextfileWriter_TextfileModeOverride (textfile_test.go:168-201): 0640 yields exactly 0o640, 'not-octal' falls back 0644 \u2014 both PASSED. So the temp file cannot carry 0600 at rename. (b) TestMCPTextfileWriter_RepairsPreExisting0600Record (textfile_test.go:131-166) seeds muster_cli.prom at 0o600 via os.WriteFile, publishes once, asserts the published mode has 0o044 set, fresh muster_mcp_tool_executions_total content present, and stale content gone \u2014 '--- PASS: TestMCPTextfileWriter_RepairsPreExisting0600Record'. (c) The CLI writer IS the shared writer: cmd/openapi-cli/main.go:486 builds monitoring.NewMCPTextfileWriter(registry, monitoring.CLITextfilePath()) and calls Write() at :487, and cmd/mcp-server/main.go:308 does the same for MCPTextfilePath(); the mode-asserting tests exercise that exact MCPTextfileWriter.Write path publishing muster_mcp.prom, so muster_mcp.prom inherits the fix. Full suite: `go test ./internal/monitoring -count=1` exit_code=0, output tail 'ok  github.com/wojons/muster/internal/monitoring 0.143s'. [resolution 0.29; internal/monitoring/textfile.go]",
+                "resolution_probability": 0.29,
+                "cited_path": "internal/monitoring/textfile.go"
+              },
+              {
+                "criterion": "The production CLI publish path (recordCLICompletion) reaches MCPTextfileWriter.Write so the mode fix actually applies to muster_cli.prom, and the mcp-server path reaches it for muster_mcp.prom.",
+                "status": "PASS",
+                "detail": "cmd/openapi-cli/main.go:458-488: recordCLICompletion (invoked once per process from run(), the CLI entrypoint) resolves monitoring.CLITextfilePath() (:465), takes the DF-064 lock, and publishes through monitoring.NewMCPTextfileWriter(registry, path).Write() (:486-488) \u2014 the same method that chmods to 0644 before rename (internal/monitoring/textfile.go:121-124,145). cmd/mcp-server/main.go:308-317 wires the same writer for muster_mcp.prom with an initial Write, a periodic Run, and a shutdown Write. No divergent second writer exists: repo-wide search for NewMCPTextfileWriter/CLITextfilePath found only these two call sites plus tests.",
+                "derived": true
+              }
+            ],
+            "summary": "The 0644-before-rename chmod, the 0600 repair-on-next-publish guarantee, and the shared-writer inheritance for both muster_mcp.prom and muster_cli.prom are each pinned by new passing tests; `go test ./internal/monitoring -count=1` ran fresh with exit_code=0 (ok 0.143s), and both production entrypoints publish through the fixed shared writer.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 7069
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 7069
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"DF-065\"}",
+          "exit_code": 0,
+          "output_sha": "98fbe7438f1748d3f27399cc80431703acb0f174b188c6ac7f5416f8f57a870f"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/monitoring/textfile.go\"}",
+          "exit_code": 0,
+          "output_sha": "8cb9867ad10a3a2ca4ca35f504d7dedf7aeafedf2a5d78bcd8394451ffa3b34c"
+        },
+        {
+          "tool": "run_command",
+          "command": "git -C . log --oneline -15 && git -C . show --stat HEAD~1 HEAD~2 HEAD~3 2>/dev/null | head -60",
+          "exit_code": 0,
+          "output_sha": "bbff826a2e919fcc369751e4c7ed8034caee41e91832557a9bd126a4b19cbd1d"
+        },
+        {
+          "tool": "run_command",
+          "command": "git -C . show --stat 50025e64 && git -C . show 50025e64 -- internal/monitoring/textfile.go | head -100",
+          "exit_code": 0,
+          "output_sha": "80617ad8e644f6ab7228caea34aaab6d20069604b2e2b6e1c1c26196d659ab88"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"textfile|CLITextfilePath|NewMCPTextfileWriter\"}",
+          "exit_code": 0,
+          "output_sha": "631b3cace01c1e89639f08a35822baf5e952384085d6e2ac6078ba1ef1dc3329"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/monitoring/textfile_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "3ccc314488892d678b0090d9287afaa525880ce27838e16317e76cd295e467fb"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/monitoring -count=1 -run 'Textfile|Normalize|Path_Env' -v 2>&1 | tail -40",
+          "exit_code": 0,
+          "output_sha": "db7bda8f5a52402661da66a2e79cb2358efe0c20feb393fa13f7b30866fedbd3"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/monitoring -count=1 2>&1 | tail -5; echo \"EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "aa6437203f8aa23e08ea31c1b16bdd783ea2ab04fa43ecfa7cdd28a9de8ed035"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 440,500p cmd/openapi-cli/main.go; echo ---; sed -n 535,590p cmd/openapi-cli/main_test.go; echo ---; sed -n 44,50p docs/observability-spec.md",
+          "exit_code": 0,
+          "output_sha": "0ae133af0ee0c464034839c3a8eccd68f9fbd64def71dec3aeaea14a252f39dc"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"MUSTER_TEXTFILE_MODE\\|0644\\|DF-065\" docs/observability-spec.md | head; echo ---; git show 50025e64 --stat | tail -5; git diff 50025e64^ 50025e64 -- docs/observability-spec.md | head -20",
+          "exit_code": 0,
+          "output_sha": "de346d84978f03aa797ce43671537c8aba875a2024d2a301c80c51c231d3e2d7"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: (a) internal/monitoring/textfile.go:120-124 chmods the temp file to textfileMode() (default 0o644 per defaultTextfileMode at :26; MUSTER_TEXTFILE_MODE override parsed at :34-41) BEFORE os.Rename at textfile.go:145 \\u2014 no 0600-at-rename window. Test TestMCPTextfileWriter_PublishedModeIsWorldReadable (textfile_test.go:111-129) asserts mode.Perm()==0o644 and mode&0o044!=0 on a record published through NewMCPTextfileWriter().Write(); it PASSED in my fresh run. (b) TestMCPTextfileWriter_RepairsPreExisting0600Record (textfile_test.go:131-166) seeds muster_cli.prom at 0o600, publishes, asserts mode&0o044!=0 plus fresh metrics/stale content gone; PASSED. (c) The shared writer is the one both binaries use (cmd/mcp-server/main.go:308, cmd/openapi-cli/main.go:486) and the mode test publishes to muster_mcp.prom via that shared path, so muster_mcp.prom inherits the fix; PASSED. Full suite: `go test ./internal/monitoring -count=1` exit_code=0, \\\"ok github.com/wojons/muster/internal/monitoring 0.143s\\\".\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "24de49e8132f77ac328ce510addb94c58a82903685f0af232edde7a4a66125ca"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"The production CLI publish path (recordCLICompletion in cmd/openapi-cli) reaches MCPTextfileWriter.Write so the mode fix actually applies to muster_cli.prom, and the mcp-server path reaches it for muster_mcp.prom.\", \"key\": \"derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "f80221de17609588494d59304aa46f67a1f1b1b20c52cc230c472f9c579eb189"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: cmd/openapi-cli/main.go:465-487 \\u2014 recordCLICompletion calls monitoring.NewMCPTextfileWriter(registry, path).Write() with monitoring.CLITextfilePath(); cmd/mcp-server/main.go:308-317 creates the same writer for MCPTextfilePath() (initial, periodic 15s Run, and shutdown write). Both production entrypoints go through the chmod'd Write at textfile.go:145, so both muster_mcp.prom and muster_cli.prom inherit 0644.\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "3c86a2a7c7ae86779ab8a23fed7211f594df918a64a243035632b9c6e30e4a30"
+        },
+        {
+          "tool": "run_command",
+          "command": "go vet ./internal/monitoring/... 2>&1; echo \"VET_EXIT=$?\"; gofmt -l internal/monitoring cmd/openapi-cli | head",
+          "exit_code": 0,
+          "output_sha": "9f1647d5d7e11f77f65b36e466a158cdcd5dfd77a8aa80ad91a25c7353e50f30"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 7069
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": ""
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.013s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.013s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: go test ./internal/monitoring -count=1 passes with new tests asserting (a) a record published via the CLI textfile writer has file mode with 0o044 set (0644 or honouring a mode override) applied BEFORE the os.Rename at internal/monitoring/textfile.go, (b) a pre-existing 0600 record is repaired on the next publish, and (c) the shared MCP textfile writer path is covered so muster_mcp.prom inherits the fix. FAILIF: the published temp file still carries 0600 mode at rename, the pre-existing-0600 repair case has no test, or the ./internal/monitoring suite is red.: Fix is commit 50025e64 in the tree. (a) internal/monitoring/textfile.go:120-124 calls tmp.Chmod(textfileMode()) BEFORE os.Rename at textfile.go:145; textfileMode() (textfile.go:34-41) defaults to 0o644 (const at textfile.go:26) and honours MUSTER_TEXTFILE_MODE octal override. New test TestMCPTextfileWriter_PublishedModeIsWorldReadable (internal/monitoring/textfile_test.go:111-129) publishes via NewMCPTextfileWriter(...).Write(), then asserts mode.Perm()==0o644 and mode&0o044!=0 \u2014 PASSED in my fresh run ('--- PASS: TestMCPTextfileWriter_PublishedModeIsWorldReadable'). The override path is also covered by TestMCPTextfileWriter_TextfileModeOverride (textfile_test.go:168-201): 0640 yields exactly 0o640, 'not-octal' falls back 0644 \u2014 both PASSED. So the temp file cannot carry 0600 at rename. (b) TestMCPTextfileWriter_RepairsPreExisting0600Record (textfile_test.go:131-166) seeds muster_cli.prom at 0o600 via os.WriteFile, publishes once, asserts the published mode has 0o044 set, fresh muster_mcp_tool_executions_total content present, and stale content gone \u2014 '--- PASS: TestMCPTextfileWriter_RepairsPreExisting0600Record'. (c) The CLI writer IS the shared writer: cmd/openapi-cli/main.go:486 builds monitoring.NewMCPTextfileWriter(registry, monitoring.CLITextfilePath()) and calls Write() at :487, and cmd/mcp-server/main.go:308 does the same for MCPTextfilePath(); the mode-asserting tests exercise that exact MCPTextfileWriter.Write path publishing muster_mcp.prom, so muster_mcp.prom inherits the fix. Full suite: `go test ./internal/monitoring -count=1` exit_code=0, output tail 'ok  github.com/wojons/muster/internal/monitoring 0.143s'. [resolution 0.29; internal/monitoring/textfile.go]\n  \u2713 The production CLI publish path (recordCLICompletion) reaches MCPTextfileWriter.Write so the mode fix actually applies to muster_cli.prom, and the mcp-server path reaches it for muster_mcp.prom.: cmd/openapi-cli/main.go:458-488: recordCLICompletion (invoked once per process from run(), the CLI entrypoint) resolves monitoring.CLITextfilePath() (:465), takes the DF-064 lock, and publishes through monitoring.NewMCPTextfileWriter(registry, path).Write() (:486-488) \u2014 the same method that chmods to 0644 before rename (internal/monitoring/textfile.go:121-124,145). cmd/mcp-server/main.go:308-317 wires the same writer for muster_mcp.prom with an initial Write, a periodic Run, and a shutdown Write. No divergent second writer exists: repo-wide search for NewMCPTextfileWriter/CLITextfilePath found only these two call sites plus tests.\nThe 0644-before-rename chmod, the 0600 repair-on-next-publish guarantee, and the shared-writer inheritance for both muster_mcp.prom and muster_cli.prom are each pinned by new passing tests; `go test ./internal/monitoring -count=1` ran fresh with exit_code=0 (ok 0.143s), and both production entrypoints publish through the fixed shared writer.\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T12:09:39.338315",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T12:09:39.402822+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 20702,
+        "truncated": false,
+        "source": "git show dc65c6a291da"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 40136,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "DF-065"
+  }
+}

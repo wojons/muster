@@ -1,0 +1,378 @@
+{
+  "task_id": "PROTO-023",
+  "task_title": "AsyncAPI Kafka demo leg - real-binary numbered demo script",
+  "task_criteria": [
+    "PROOF: (1) The next free ordinal under demo/ (append-only queue) contains a numbered demo script that drives the REAL built bin/openapi-cli: ingest a local AsyncAPI 3.x fixture, publish, then consume with a bounded limit, fully network-free (in-repo fixtures or loopback harness; no external broker, no containers). (2) The repo demo run-all entry exits 0 with the new leg included. FAILIF: the script requires an external broker or network access, the run-all entry fails with the new leg, or the script never executes bin/openapi-cli."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "dc65c6a291da680c5a1209ee046b23d78f027b37",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "1527cc416e8c1209bf31f276b026690041725c46062e97d576ab378d1cb1375e",
+  "working_tree_dirty_path_count": 7,
+  "items": [
+    {
+      "criterion": "PROOF: (1) The next free ordinal under demo/ (append-only queue) contains a numbered demo script that drives the REAL built bin/openapi-cli: ingest a local AsyncAPI 3.x fixture, publish, then consume with a bounded limit, fully network-free (in-repo fixtures or loopback harness; no external broker, no containers). (2) The repo demo run-all entry exits 0 with the new leg included. FAILIF: the script requires an external broker or network access, the run-all entry fails with the new leg, or the script never executes bin/openapi-cli.",
+      "status": "PASS",
+      "detail": "(1) demo/demos/23-asyncapi-kafka.sh is the numbered next-free ordinal (demo/demos listing: 01\u201311, 19\u201322, new 23; 12\u201318 gap pre-existing, per commit fc2a1020). It drives the real binary: BIN=./bin/openapi-cli with fail-loud check (line 27); fixture is a heredoc AsyncAPI \"3.0.0\" doc written to $WORK (local, in-script); ingest via `$BIN protocol asyncapi list --doc` (line ~100), publish via `protocol asyncapi publish` \u00d72 leader-acked (step 2), bounded consume via `--max-messages 10 --timeout 15s` (drain, exit 0, 2 items + complete envelope) and `--max-messages 1` (cap, exit 4, limit_reason max-items). LIVE PROOF: I deleted the binary, rebuilt from source (`rm -f bin/openapi-cli && go build -o bin/openapi-cli ./cmd/openapi-cli` \u2192 BUILD_OK) and ran `bash demo/demos/23-asyncapi-kafka.sh` \u2192 exit_code=0 with all steps PASS (harness ready at 127.0.0.1:40767, ingest, publish \u00d72, drain exit 0, cap exit 4). Broker is the in-process kafkatest wire stub bound to 127.0.0.1:0 (pkg/protocol/asyncapi/kafkatest/broker.go:109) served through demo/services/kafka-broker-harness/harness_test.go (go test wrapper, DEMO_KAFKA_HARNESS=1, skip otherwise \u2014 plain `go test ./...` unaffected, tier-1 suite green incl. ok demo/services/kafka-broker-harness); the script itself refuses non-loopback addresses (case \"$BROKER_ADDR\" in 127.0.0.1:*) . No docker/containers anywhere. (2) demo/run-all.sh:130 runs `for script in demo/demos/[0-9]*.sh` \u2014 glob pickup, no manifest/renumbering needed. LIVE PROOF: `bash demo/run-all.sh` \u2192 exit_code=0; log shows `23-asyncapi-kafka.sh... \u2713`, `Passed: 35`, `All 35 checks passed!` with zero failures. FAILIF branches all refuted: no external broker/network in the demo data path, run-all exits 0 with the leg included, and the script demonstrably executes bin/openapi-cli (which I rebuilt fresh before the run)."
+    },
+    {
+      "criterion": "The demo leg is fully network-free \u2014 no network-touching command or external endpoint in the demo data path (in-repo fixture + loopback broker only)",
+      "status": "PASS",
+      "detail": "Code audit of demo/demos/23-asyncapi-kafka.sh: grep for curl|docker|wget|nc|http(s)://|external hosts matched only `set -euo pipefail` (the -p of pipefail \u2014 false positive); zero fetches. Broker side: kafkatest binds \"127.0.0.1:0\" explicitly (pkg/protocol/asyncapi/kafkatest/broker.go:109) and the script re-verifies the emitted address is loopback, failing loudly otherwise. Fixture is generated in-script (no download). go.mod untouched by the commit (no new module fetches beyond build). Attempted hard proof via network-isolation (`unshare -n`) but the sandbox lacks CAP_SYS_ADMIN (Operation not permitted) \u2014 so this rests on code audit plus the runtime loopback guard rather than an isolated live run; note the repo's 5 Flask services already define 'network-free' as no-external-network (run-all itself curls http://localhost health endpoints), a standard the new leg exceeds by binding loopback only.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.025s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n6:53AM INF scanned ~32717969 bytes (32.72 MB) in 1.98s\n6:53AM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.025s\nok  \tgithub.com/wojons/muster/cmd/daemon\t31.210s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t32.500s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t6.681s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.038s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t16.924s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.035s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.287s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t6.361s\nok  \tgithub.com/wojons/muster/internal/builtin\t16.559s\nok  \tgithub.com/wojons/muster/internal/monitoring\t5.603s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.004s\nok  \tgithub.com/wojons/muster/internal/version\t0.005s\nok  \tgithub.com/wojons/muster/packaging\t0.065s\nok  \tgithub.com/wojons/muster/pkg/auth\t9.130s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.292s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.418s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.004s\nok  \tgithub.com/wojons/muster/pkg/client\t5.529s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.619s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.519s\nok  \tgithub.com/wojons/muster/pkg/config\t0.119s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.555s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.030s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.013s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.593s\nok  \tgithub.com/wojons/muster/pkg/log\t0.012s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.328s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.021s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.436s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.024s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.595s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.815s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.465s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.880s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t1.000s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.035s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.458s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.314s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.147s\nok  \tgithub.com/wojons/muster/pkg/request\t17.745s\nok  \tgithub.com/wojons/muster/pkg/response\t0.016s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.073s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.293s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.006s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.014s\nok  \tgithub.com/wojons/muster/test/docker\t1.826s\nok  \tgithub.com/wojons/muster/test/e2e\t9.577s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.046s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.011s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.053s\nok  \tgithub.com/wojons/muster/test/production\t4.915s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.011s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: (1) The next free ordinal under demo/ (append-only queue) contains a numbered demo script that drives the REAL built bin/openapi-cli: ingest a local AsyncAPI 3.x fixture, publish, then consume with a bounded limit, fully network-free (in-repo fixtures or loopback harness; no external broker, no containers). (2) The repo demo run-all entry exits 0 with the new leg included. FAILIF: the script requires an external broker or network access, the run-all entry fails with the new leg, or the script never executes bin/openapi-cli.: (1) demo/demos/23-asyncapi-kafka.sh is the numbered next-free ordinal (demo/demos listing: 01\u201311, 19\u201322, new 23; 12\u201318 gap pre-existing, per commit fc2a1020). It drives the real binary: BIN=./bin/openapi-cli with fail-loud check (line 27); fixture is a heredoc AsyncAPI \"3.0.0\" doc written to $WORK (local, in-script); ingest via `$BIN protocol asyncapi list --doc` (line ~100), publish via `protocol asyncapi publish` \u00d72 leader-acked (step 2), bounded consume via `--max-messages 10 --timeout 15s` (drain, exit 0, 2 items + complete envelope) and `--max-messages 1` (cap, exit 4, limit_reason max-items). LIVE PROOF: I deleted the binary, rebuilt from source (`rm -f bin/openapi-cli && go build -o bin/openapi-cli ./cmd/openapi-cli` \u2192 BUILD_OK) and ran `bash demo/demos/23-asyncapi-kafka.sh` \u2192 exit_code=0 with all steps PASS (harness ready at 127.0.0.1:40767, ingest, publish \u00d72, drain exit 0, cap exit 4). Broker is the in-process kafkatest wire stub bound to 127.0.0.1:0 (pkg/protocol/asyncapi/kafkatest/broker.go:109) served through demo/services/kafka-broker-harness/harness_test.go (go test wrapper, DEMO_KAFKA_HARNESS=1, skip otherwise \u2014 plain `go test ./...` unaffected, tier-1 suite green incl. ok demo/services/kafka-broker-harness); the script itself refuses non-loopback addresses (case \"$BROKER_ADDR\" in 127.0.0.1:*) . No docker/containers anywhere. (2) demo/run-all.sh:130 runs `for script in demo/demos/[0-9]*.sh` \u2014 glob pickup, no manifest/renumbering needed. LIVE PROOF: `bash demo/run-all.sh` \u2192 exit_code=0; log shows `23-asyncapi-kafka.sh... \u2713`, `Passed: 35`, `All 35 checks passed!` with zero failures. FAILIF branches all refuted: no external broker/network in the demo data path, run-all exits 0 with the leg included, and the script demonstrably executes bin/openapi-cli (which I rebuilt fresh before the run).\n  \u2713 The demo leg is fully network-free \u2014 no network-touching command or external endpoint in the demo data path (in-repo fixture + loopback broker only): Code audit of demo/demos/23-asyncapi-kafka.sh: grep for curl|docker|wget|nc|http(s)://|external hosts matched only `set -euo pipefail` (the -p of pipefail \u2014 false positive); zero fetches. Broker side: kafkatest binds \"127.0.0.1:0\" explicitly (pkg/protocol/asyncapi/kafkatest/broker.go:109) and the script re-verifies the emitted address is loopback, failing loudly otherwise. Fixture is generated in-script (no download). go.mod untouched by the commit (no new module fetches beyond build). Attempted hard proof via network-isolation (`unshare -n`) but the sandbox lacks CAP_SYS_ADMIN (Operation not permitted) \u2014 so this rests on code audit plus the runtime loopback guard rather than an isolated live run; note the repo's 5 Flask services already define 'network-free' as no-external-network (run-all itself curls http://localhost health endpoints), a standard the new leg exceeds by binding loopback only.\nBoth sub-criteria verified by live execution \u2014 the rebuilt-from-source bin/openapi-cli drives ingest/publish/bounded-consume against the loopback kafkatest harness with exit 0, and demo/run-all.sh exits 0 with 23-asyncapi-kafka.sh picked up by glob (35/35 checks passed); the only residual caveat is that 'network-free' was proven by code audit plus the script's runtime loopback guard, since the sandbox cannot create an isolated netns.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: (1) The next free ordinal under demo/ (append-only queue) contains a numbered demo script that drives the REAL built bin/openapi-cli: ingest a local AsyncAPI 3.x fixture, publish, then consume with a bounded limit, fully network-free (in-repo fixtures or loopback harness; no external broker, no containers). (2) The repo demo run-all entry exits 0 with the new leg included. FAILIF: the script requires an external broker or network access, the run-all entry fails with the new leg, or the script never executes bin/openapi-cli.: (1) demo/demos/23-asyncapi-kafka.sh is the numbered next-free ordinal (demo/demos listing: 01\u201311, 19\u201322, new 23; 12\u201318 gap pre-existing, per commit fc2a1020). It drives the real binary: BIN=./bin/openapi-cli with fail-loud check (line 27); fixture is a heredoc AsyncAPI \"3.0.0\" doc written to $WORK (local, in-script); ingest via `$BIN protocol asyncapi list --doc` (line ~100), publish via `protocol asyncapi publish` \u00d72 leader-acked (step 2), bounded consume via `--max-messages 10 --timeout 15s` (drain, exit 0, 2 items + complete envelope) and `--max-messages 1` (cap, exit 4, limit_reason max-items). LIVE PROOF: I deleted the binary, rebuilt from source (`rm -f bin/openapi-cli && go build -o bin/openapi-cli ./cmd/openapi-cli` \u2192 BUILD_OK) and ran `bash demo/demos/23-asyncapi-kafka.sh` \u2192 exit_code=0 with all steps PASS (harness ready at 127.0.0.1:40767, ingest, publish \u00d72, drain exit 0, cap exit 4). Broker is the in-process kafkatest wire stub bound to 127.0.0.1:0 (pkg/protocol/asyncapi/kafkatest/broker.go:109) served through demo/services/kafka-broker-harness/harness_test.go (go test wrapper, DEMO_KAFKA_HARNESS=1, skip otherwise \u2014 plain `go test ./...` unaffected, tier-1 suite green incl. ok demo/services/kafka-broker-harness); the script itself refuses non-loopback addresses (case \"$BROKER_ADDR\" in 127.0.0.1:*) . No docker/containers anywhere. (2) demo/run-all.sh:130 runs `for script in demo/demos/[0-9]*.sh` \u2014 glob pickup, no manifest/renumbering needed. LIVE PROOF: `bash demo/run-all.sh` \u2192 exit_code=0; log shows `23-asyncapi-kafka.sh... \u2713`, `Passed: 35`, `All 35 checks passed!` with zero failures. FAILIF branches all refuted: no external broker/network in the demo data path, run-all exits 0 with the leg included, and the script demonstrably executes bin/openapi-cli (which I rebuilt fresh before the run).\n  \u2713 The demo leg is fully network-free \u2014 no network-touching command or external endpoint in the demo data path (in-repo fixture + loopback broker only): Code audit of demo/demos/23-asyncapi-kafka.sh: grep for curl|docker|wget|nc|http(s)://|external hosts matched only `set -euo pipefail` (the -p of pipefail \u2014 false positive); zero fetches. Broker side: kafkatest binds \"127.0.0.1:0\" explicitly (pkg/protocol/asyncapi/kafkatest/broker.go:109) and the script re-verifies the emitted address is loopback, failing loudly otherwise. Fixture is generated in-script (no download). go.mod untouched by the commit (no new module fetches beyond build). Attempted hard proof via network-isolation (`unshare -n`) but the sandbox lacks CAP_SYS_ADMIN (Operation not permitted) \u2014 so this rests on code audit plus the runtime loopback guard rather than an isolated live run; note the repo's 5 Flask services already define 'network-free' as no-external-network (run-all itself curls http://localhost health endpoints), a standard the new leg exceeds by binding loopback only.\nBoth sub-criteria verified by live execution \u2014 the rebuilt-from-source bin/openapi-cli drives ingest/publish/bounded-consume against the loopback kafkatest harness with exit 0, and demo/run-all.sh exits 0 with 23-asyncapi-kafka.sh picked up by glob (35/35 checks passed); the only residual caveat is that 'network-free' was proven by code audit plus the script's runtime loopback guard, since the sandbox cannot create an isolated netns.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: (1) The next free ordinal under demo/ (append-only queue) contains a numbered demo script that drives the REAL built bin/openapi-cli: ingest a local AsyncAPI 3.x fixture, publish, then consume with a bounded limit, fully network-free (in-repo fixtures or loopback harness; no external broker, no containers). (2) The repo demo run-all entry exits 0 with the new leg included. FAILIF: the script requires an external broker or network access, the run-all entry fails with the new leg, or the script never executes bin/openapi-cli.",
+                "status": "PASS",
+                "detail": "(1) demo/demos/23-asyncapi-kafka.sh is the numbered next-free ordinal (demo/demos listing: 01\u201311, 19\u201322, new 23; 12\u201318 gap pre-existing, per commit fc2a1020). It drives the real binary: BIN=./bin/openapi-cli with fail-loud check (line 27); fixture is a heredoc AsyncAPI \"3.0.0\" doc written to $WORK (local, in-script); ingest via `$BIN protocol asyncapi list --doc` (line ~100), publish via `protocol asyncapi publish` \u00d72 leader-acked (step 2), bounded consume via `--max-messages 10 --timeout 15s` (drain, exit 0, 2 items + complete envelope) and `--max-messages 1` (cap, exit 4, limit_reason max-items). LIVE PROOF: I deleted the binary, rebuilt from source (`rm -f bin/openapi-cli && go build -o bin/openapi-cli ./cmd/openapi-cli` \u2192 BUILD_OK) and ran `bash demo/demos/23-asyncapi-kafka.sh` \u2192 exit_code=0 with all steps PASS (harness ready at 127.0.0.1:40767, ingest, publish \u00d72, drain exit 0, cap exit 4). Broker is the in-process kafkatest wire stub bound to 127.0.0.1:0 (pkg/protocol/asyncapi/kafkatest/broker.go:109) served through demo/services/kafka-broker-harness/harness_test.go (go test wrapper, DEMO_KAFKA_HARNESS=1, skip otherwise \u2014 plain `go test ./...` unaffected, tier-1 suite green incl. ok demo/services/kafka-broker-harness); the script itself refuses non-loopback addresses (case \"$BROKER_ADDR\" in 127.0.0.1:*) . No docker/containers anywhere. (2) demo/run-all.sh:130 runs `for script in demo/demos/[0-9]*.sh` \u2014 glob pickup, no manifest/renumbering needed. LIVE PROOF: `bash demo/run-all.sh` \u2192 exit_code=0; log shows `23-asyncapi-kafka.sh... \u2713`, `Passed: 35`, `All 35 checks passed!` with zero failures. FAILIF branches all refuted: no external broker/network in the demo data path, run-all exits 0 with the leg included, and the script demonstrably executes bin/openapi-cli (which I rebuilt fresh before the run).",
+                "resolution_probability": 0.0
+              },
+              {
+                "criterion": "The demo leg is fully network-free \u2014 no network-touching command or external endpoint in the demo data path (in-repo fixture + loopback broker only)",
+                "status": "PASS",
+                "detail": "Code audit of demo/demos/23-asyncapi-kafka.sh: grep for curl|docker|wget|nc|http(s)://|external hosts matched only `set -euo pipefail` (the -p of pipefail \u2014 false positive); zero fetches. Broker side: kafkatest binds \"127.0.0.1:0\" explicitly (pkg/protocol/asyncapi/kafkatest/broker.go:109) and the script re-verifies the emitted address is loopback, failing loudly otherwise. Fixture is generated in-script (no download). go.mod untouched by the commit (no new module fetches beyond build). Attempted hard proof via network-isolation (`unshare -n`) but the sandbox lacks CAP_SYS_ADMIN (Operation not permitted) \u2014 so this rests on code audit plus the runtime loopback guard rather than an isolated live run; note the repo's 5 Flask services already define 'network-free' as no-external-network (run-all itself curls http://localhost health endpoints), a standard the new leg exceeds by binding loopback only.",
+                "derived": true
+              }
+            ],
+            "summary": "Both sub-criteria verified by live execution \u2014 the rebuilt-from-source bin/openapi-cli drives ingest/publish/bounded-consume against the loopback kafkatest harness with exit 0, and demo/run-all.sh exits 0 with 23-asyncapi-kafka.sh picked up by glob (35/35 checks passed); the only residual caveat is that 'network-free' was proven by code audit plus the script's runtime loopback guard, since the sandbox cannot create an isolated netns.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 7060
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 7060
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"PROTO-023\"}",
+          "exit_code": 0,
+          "output_sha": "ebe9bd5f09a997c5e06fec07a05032c2b8007e963c8769f48e083ad24926bdc1"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls demo/ | head -50; echo \"---\"; ls demo/ | wc -l",
+          "exit_code": 0,
+          "output_sha": "a387bb7e167d04c56674e299179a12ce497bd9dc4b937940dff8f4a0ad74f915"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd demo && ls demos/ scripts/ 2>/dev/null; echo \"---gitlog---\"; git log --oneline -15",
+          "exit_code": 0,
+          "output_sha": "0ac201b14b6eb504dfa49fec9ed1b6d88c21756e836f0757b20ea63d1f821605"
+        },
+        {
+          "tool": "run_command",
+          "command": "find demo -maxdepth 2 -name \"*asyncapi*\" -o -maxdepth 2 -name \"*kafka*\" | head -40",
+          "exit_code": 0,
+          "output_sha": "6dc5869f5393b1887250c25b7cb89848238eb3894153f5bf609227d7319235f9"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show --stat fc2a1020 | head -40",
+          "exit_code": 0,
+          "output_sha": "7c141980cded4c1d640089b83c83b2992ddf2a72a724916fd60827d7eac488f6"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"demo/demos/23-asyncapi-kafka.sh\"}",
+          "exit_code": 0,
+          "output_sha": "d4c5c87bf213fcddc650350a4dacdbfc1cbaae77b58c4aedde4bd72bab31dedd"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"demo/services/kafka-broker-harness\"}",
+          "exit_code": 1,
+          "output_sha": "0d8cd62dd8ea5a8774d647ea9907a4aa69a3dbefa575a7af4201867cb4baf0c9"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 80, \"path\": \"demo/run-all.sh\"}",
+          "exit_code": 0,
+          "output_sha": "cf3eb9a355cc78af263a29c6259152d8d4fdff3adb06e44f0fd50029f15795a5"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"demo/services/kafka-broker-harness/harness_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "9cc4f10a13bc6d43882c3bbd3de095215c3410a0b208b15b215f4106131e3e5c"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"offset\": 80, \"path\": \"demo/run-all.sh\"}",
+          "exit_code": 0,
+          "output_sha": "c8288895db636bb3a9f4efaec18e9f5de9d9dadcf7eec303dc5b7e2c9ddf8b36"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls -la bin/ 2>/dev/null | head; echo \"---\"; ls .venv/bin/python3 2>/dev/null; python3 -c 'import flask' 2>&1 && echo FLASK_OK",
+          "exit_code": 1,
+          "output_sha": "221571d1e9db77f92cfae0e08ce0b5e5b1e34b078d23820541d3463372ba4b53"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls demo/services/kafka-broker-harness/; cat demo/services/kafka-broker-harness/go.mod 2>/dev/null; grep -rn \"max-messages\" cmd/ internal/ pkg/ --include=\"*.go\" | head -10",
+          "exit_code": 0,
+          "output_sha": "8dd433bfbf819a3c351a613b710c21faf617126d787dc3e21cc8a547d4d35a86"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"max-messages\\|limit_reason\" internal/builtin/asyncapi.go | head; echo \"---asyncapi consume usage---\"; ./bin/openapi-cli protocol asyncapi consume --help 2>&1 | head -40",
+          "exit_code": 0,
+          "output_sha": "2758c6b546f0ff9899cc005464b2e32709df009e5f873323a74136572b6940b9"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 300 bash demo/demos/23-asyncapi-kafka.sh; echo \"EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "dcbdaf5c21ec302c4d82cc8c3640beac6873a2a98ecd6c6739c022d76d33ae22"
+        },
+        {
+          "tool": "run_command",
+          "command": "rm -f bin/openapi-cli && go build -o bin/openapi-cli ./cmd/openapi-cli && echo BUILD_OK && timeout 300 bash demo/demos/23-asyncapi-kafka.sh >/tmp/demo23.log 2>&1; echo \"EXIT=$?\"; tail -3 /tmp/demo23.log",
+          "exit_code": 0,
+          "output_sha": "87fb7501d8e1765dcc48492014aebd62542fabff104a1acea0d779e98bf93446"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \" criterion 1a (real-binary, network-free numbered demo): VERIFIED PASS by live execution.\\n- demo/demos/23-asyncapi-kafka.sh exists at next free ordinal (demos dir listing: 01,02,...,11,19-22 gap, new 23; 12-18 gap pre-existing per commit fc2a1020 message).\\n- Rebuilt the binary from source myself: rm bin/openapi-cli && go build -o bin/openapi-cli ./cmd/openapi-cli => BUILD_OK.\\n- bash demo/demos/23-asyncapi-kafka.sh => EXIT=0. All steps PASS: harness ready at 127.0.0.1:40767 (loopback), ingest (protocol asyncapi list), publish x2 leader-acked, drain consume exit 0 with 2 items + complete envelope, cap consume exit 4 limit_reason max-items.\\n- Broker = in-process kafkatest stub via demo/services/kafka-broker-harness/harness_test.go (go test wrapper, DEMO_KAFKA_HARNESS=1 env-armed, skip otherwise). Script enforces loopback-only (case \\\"$BROKER_ADDR\\\" in 127.0.0.1:*). No containers/docker, no external broker.\\n- Script executes real bin/openapi-cli at steps 1-4 (list/publish/consume subcommands exist in internal/builtin/asyncapi.go, --max-messages flag confirmed in --help output).\\n\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "dcae54bfbe1003af667837c92303782221bd5bf4f05bc716b82f7d24b06ec000"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"12-18\\|12-\\|18-\" demo/demos/*.sh demo/README*.md 2>/dev/null | grep -i \"gap\\|reserved\" | head; echo \"---siblings---\"; git log --oneline --all --diff-filter=A -- demo/demos/12-*.sh demo/demos/18-*.sh | head",
+          "exit_code": 0,
+          "output_sha": "733bb93c7c0685acbe58e46e4e8d235817aad612d557edcb5317381053f32576"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"12\\b.*18\\|free ordinal\\|next free\" demo/README.md demo/README-REAL-INTEGRATION.md docs/ 2>/dev/null | head -8; echo \"---\"; grep -rn \"23-asyncapi\\|PROTO-023\" demo/README.md docs/*.md 2>/dev/null | head",
+          "exit_code": 0,
+          "output_sha": "26b11932d2077205dd0580d3075533cb1edc4a733cd0f10046eebb86958c7df8"
+        },
+        {
+          "tool": "run_command",
+          "command": "command -v timeout unshare nsenter; id -u; cat /proc/self/status | grep -i cap; ls /proc/self/ns/",
+          "exit_code": 0,
+          "output_sha": "bccb99b8f64edb8ccde4ce7c008384643fd2f14e58d30cf26c137498073f9a05"
+        },
+        {
+          "tool": "run_command",
+          "command": "unshare -n bash -c 'rm -f bin/openapi-cli && go build -o bin/openapi-cli ./cmd/openapi-cli && timeout 200 bash demo/demos/23-asyncapi-kafka.sh > /tmp/demo23_netns.log 2>&1; echo \"EXIT=$?\"'; echo \"outer=$?\"; tail -2 /tmp/demo23_netns.log 2>/dev/null",
+          "exit_code": 1,
+          "output_sha": "b37a1b8935c2c899ebc33c5d5e5d2384154433a02415aacfc8d4e0eae12dd724"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -nE \"curl|docker|wget|nc |pip|http://|https://|\\.io|\\.com|\\.org|githubusercontent\" demo/demos/23-asyncapi-kafka.sh; echo \"grep_rc=$?\"; grep -n \"127.0.0.1\\|Listen\" pkg/protocol/asyncapi/kafkatest/*.go | head -12",
+          "exit_code": 0,
+          "output_sha": "9f7b50f2c20e0a9b063cd845dd249b9eb12afdd097403fb09b874c5b1002a140"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \" derived_0 (network-free proof): STRONG PASS evidence.\\n- Code-level audit of demo/demos/23-asyncapi-kafka.sh: zero network-touching commands. grep for curl|docker|wget|http://|https://|external hosts matched only `set -euo pipefail` (the `-p` in \\\"pipefail\\\" \\u2014 false positive); no fetch of any kind. go build/go test run with local module cache; go.mod had no new requires in commit fc2a1020.\\n- kafkatest broker binds 127.0.0.1:0 explicitly (pkg/protocol/asyncapi/kafkatest/broker.go:109); the demo script additionally re-verifies the emitted addr is 127.0.0.1:* (case guard at ~line 87) and fails loudly otherwise.\\n- Live isolation attempt `unshare -n ...` = Operation not permitted (sandbox lacks CAP_SYS_ADMIN; hard evidence impossible here).\\n- Ecosystem context: 5 Flask demo services already use http://localhost \\u2014 the repo defines \\\"network-free\\\" as no-external-network, which the script meets.\\n\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "91e574d430ae5282613cad9be5db055737ce90b6d4337920ddf4300f9d286215"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show fc2a1020 --stat | tail -8; git show fc2a1020 --name-status",
+          "exit_code": 0,
+          "output_sha": "9992c7bcb0cb27b927c3e3f55ef73711c02579589c905519b01cf2c256f53119"
+        },
+        {
+          "tool": "run_command",
+          "command": "command -v python3 && python3 --version && python3 -m py_compile demo/services/pulse/server.py demo/services/inkwell/server.py 2>&1 && echo PY_SYNTAX_OK; grep -rn \"requests\\|urllib\\|flask\" demo/services/*/server.py 2>/dev/null | grep -c \"import\"; ls /usr/lib/python3/dist-packages 2>/dev/null | grep -i flask; pip list 2>/dev/null | grep -i flask",
+          "exit_code": 0,
+          "output_sha": "473e1a8c76aaa87e67f8dfeb655e0436f565b26090330bd5db1f89ee22369b27"
+        },
+        {
+          "tool": "run_command",
+          "command": "python3 -c 'import flask; print(\"venv-less flask OK\", flask.__version__)' 2>&1 | head -2; echo \"---try run-all with repo interpreter---\"; timeout 590 env DEMO_PYTHON=$(command -v python3) bash demo/run-all.sh > /tmp/runall.log 2>&1; echo \"EXIT=$?\"; tail -25 /tmp/runall.log",
+          "exit_code": 0,
+          "output_sha": "2c058ba6a7339c7cfc9ab9cc9f9bdfe82dc3322751e98cca6daaca3224afaebd"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls -la .venv/bin/ 2>/dev/null | head; file .venv/bin/python3; readlink -f .venv/bin/python3; .venv/bin/python3 -c 'import flask; print(\"FLASK\", flask.__version__)' 2>&1 | head -3",
+          "exit_code": 0,
+          "output_sha": "c837f4a6fc206ca9d5549b405c3fc77cd9424a1b87d574dbba35359489c5cf28"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 590 bash demo/run-all.sh > /tmp/runall.log 2>&1; echo \"EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "238d1ad4fda72c8de0d0c6362b23aafd6687d6dc46de4e5c53d5c47166a6ef3b"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -E \"23-asyncapi|asyncapi|Passed:|Failed:|checks passed\" /tmp/runall.log",
+          "exit_code": 0,
+          "output_sha": "8943b8affde2d44e9cb0f98de83f85fd3e58e37a064ef8fcb5d07681307a902b"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \" criterion 1b (run-all exits 0 with the new leg included): VERIFIED PASS by live execution.\\n- demo/run-all.sh:130-134 picks demos up by glob `for script in demo/demos/[0-9]*.sh` \\u2014 no manifest to edit; 23-asyncapi-kafka.sh is included without renumbering.\\n- `bash demo/run-all.sh` (repo .venv/bin/python3 has Flask 3.1.3) => EXIT=0. Log lines: \\\"23-asyncapi-kafka.sh... \\u2713\\\", \\\"Passed: 35\\\", \\\"All 35 checks passed!\\\". 35 = 33 prior (16 numbered demos + 17 suite/service checks) + 1 new = 34 + integration suites... exact count per log: 35 checks passed, zero failures.\\n- New leg included in run-all by the glob; nothing needed renumbering (12-18 gap untouched, pre-existing).\\n\", \"key\": \"verified_0_runall\"}",
+          "exit_code": 0,
+          "output_sha": "aebc9f8c8abe016b7dd2f4ea8cf67e749cc14ef2a792f2d8658399447b880749"
+        },
+        {
+          "tool": "run_command",
+          "command": "bash -n demo/demos/23-asyncapi-kafka.sh && echo SYNTAX_OK; go vet ./demo/services/kafka-broker-harness/ 2>&1 | head -5; echo \"vet_rc=$?\"",
+          "exit_code": 0,
+          "output_sha": "964b354812722bfb0303699e51633074efc4deb14a1d826c1f1ebf10c1516151"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 7060
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [
+      {
+        "severity": "trivial",
+        "file": ".coding-hermes/board/events.jsonl",
+        "line": 1247,
+        "detection": "new event record's timestamp uses 5-digit fractional seconds while every adjacent entry in events.jsonl uses the writer's 6-digit microsecond format",
+        "detail": "The added line writes \"2026-12-01 11:50:14.19012\" whereas the preceding entries (lines 1244-1246) all carry six fractional digits (\"04:43:35.585021\", \"04:50:03.950664\", \"05:10:01.692725\"), and the paired task record uses ISO format \"2026-12-01T11:50:14.014586+00:00\" \u2014 the event line deviates from the emitted timestamp shape (hand-authored, trailing zero lost).",
+        "category": "unknown",
+        "fingerprint": "7131ad65fee536bc722ea22b959234732eace768168ec60e0e792b1619913bad",
+        "state": "ACTIVE",
+        "echo": "[trivial][unknown] .coding-hermes/board/events.jsonl:1247 \u2014 new event record's timestamp uses 5-digit fractional seconds while every adjacent entry in events.jsonl uses the writer's 6-digit microsecond format\nThe added line writes \"2026-12-01 11:50:14.19012\" whereas the preceding entries (lines 1244-1246) all carry six fractional digits (\"04:43:35.585021\", \"04:50:03.950664\", \"05:10:01.692725\"), and the paired task record uses ISO format \"2026-12-01T11:50:14.014586+00:00\" \u2014 the event line deviates from the emitted timestamp shape (hand-authored, trailing zero lost)."
+      }
+    ],
+    "summary": "The diff is board bookkeeping only (REVIEW-MUSTER-14 pending\u2192complete with evidence run 5e914a04 and merge note at dc65c6a2); the sole observable issue is the hand-written event line breaking the file's 6-digit microsecond timestamp convention \u2014 no code, wiring, or logic changes are present to review.",
+    "review_state": {
+      "emitted": [
+        {
+          "severity": "trivial",
+          "file": ".coding-hermes/board/events.jsonl",
+          "line": 1247,
+          "detection": "new event record's timestamp uses 5-digit fractional seconds while every adjacent entry in events.jsonl uses the writer's 6-digit microsecond format",
+          "detail": "The added line writes \"2026-12-01 11:50:14.19012\" whereas the preceding entries (lines 1244-1246) all carry six fractional digits (\"04:43:35.585021\", \"04:50:03.950664\", \"05:10:01.692725\"), and the paired task record uses ISO format \"2026-12-01T11:50:14.014586+00:00\" \u2014 the event line deviates from the emitted timestamp shape (hand-authored, trailing zero lost).",
+          "category": "unknown",
+          "fingerprint": "7131ad65fee536bc722ea22b959234732eace768168ec60e0e792b1619913bad",
+          "state": "ACTIVE",
+          "echo": "[trivial][unknown] .coding-hermes/board/events.jsonl:1247 \u2014 new event record's timestamp uses 5-digit fractional seconds while every adjacent entry in events.jsonl uses the writer's 6-digit microsecond format\nThe added line writes \"2026-12-01 11:50:14.19012\" whereas the preceding entries (lines 1244-1246) all carry six fractional digits (\"04:43:35.585021\", \"04:50:03.950664\", \"05:10:01.692725\"), and the paired task record uses ISO format \"2026-12-01T11:50:14.014586+00:00\" \u2014 the event line deviates from the emitted timestamp shape (hand-authored, trailing zero lost)."
+        }
+      ],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.025s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.025s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: (1) The next free ordinal under demo/ (append-only queue) contains a numbered demo script that drives the REAL built bin/openapi-cli: ingest a local AsyncAPI 3.x fixture, publish, then consume with a bounded limit, fully network-free (in-repo fixtures or loopback harness; no external broker, no containers). (2) The repo demo run-all entry exits 0 with the new leg included. FAILIF: the script requires an external broker or network access, the run-all entry fails with the new leg, or the script never executes bin/openapi-cli.: (1) demo/demos/23-asyncapi-kafka.sh is the numbered next-free ordinal (demo/demos listing: 01\u201311, 19\u201322, new 23; 12\u201318 gap pre-existing, per commit fc2a1020). It drives the real binary: BIN=./bin/openapi-cli with fail-loud check (line 27); fixture is a heredoc AsyncAPI \"3.0.0\" doc written to $WORK (local, in-script); ingest via `$BIN protocol asyncapi list --doc` (line ~100), publish via `protocol asyncapi publish` \u00d72 leader-acked (step 2), bounded consume via `--max-messages 10 --timeout 15s` (drain, exit 0, 2 items + complete envelope) and `--max-messages 1` (cap, exit 4, limit_reason max-items). LIVE PROOF: I deleted the binary, rebuilt from source (`rm -f bin/openapi-cli && go build -o bin/openapi-cli ./cmd/openapi-cli` \u2192 BUILD_OK) and ran `bash demo/demos/23-asyncapi-kafka.sh` \u2192 exit_code=0 with all steps PASS (harness ready at 127.0.0.1:40767, ingest, publish \u00d72, drain exit 0, cap exit 4). Broker is the in-process kafkatest wire stub bound to 127.0.0.1:0 (pkg/protocol/asyncapi/kafkatest/broker.go:109) served through demo/services/kafka-broker-harness/harness_test.go (go test wrapper, DEMO_KAFKA_HARNESS=1, skip otherwise \u2014 plain `go test ./...` unaffected, tier-1 suite green incl. ok demo/services/kafka-broker-harness); the script itself refuses non-loopback addresses (case \"$BROKER_ADDR\" in 127.0.0.1:*) . No docker/containers anywhere. (2) demo/run-all.sh:130 runs `for script in demo/demos/[0-9]*.sh` \u2014 glob pickup, no manifest/renumbering needed. LIVE PROOF: `bash demo/run-all.sh` \u2192 exit_code=0; log shows `23-asyncapi-kafka.sh... \u2713`, `Passed: 35`, `All 35 checks passed!` with zero failures. FAILIF branches all refuted: no external broker/network in the demo data path, run-all exits 0 with the leg included, and the script demonstrably executes bin/openapi-cli (which I rebuilt fresh before the run).\n  \u2713 The demo leg is fully network-free \u2014 no network-touching command or external endpoint in the demo data path (in-repo fixture + loopback broker only): Code audit of demo/demos/23-asyncapi-kafka.sh: grep for curl|docker|wget|nc|http(s)://|external hosts matched only `set -euo pipefail` (the -p of pipefail \u2014 false positive); zero fetches. Broker side: kafkatest binds \"127.0.0.1:0\" explicitly (pkg/protocol/asyncapi/kafkatest/broker.go:109) and the script re-verifies the emitted address is loopback, failing loudly otherwise. Fixture is generated in-script (no download). go.mod untouched by the commit (no new module fetches beyond build). Attempted hard proof via network-isolation (`unshare -n`) but the sandbox lacks CAP_SYS_ADMIN (Operation not permitted) \u2014 so this rests on code audit plus the runtime loopback guard rather than an isolated live run; note the repo's 5 Flask services already define 'network-free' as no-external-network (run-all itself curls http://localhost health endpoints), a standard the new leg exceeds by binding loopback only.\nBoth sub-criteria verified by live execution \u2014 the rebuilt-from-source bin/openapi-cli drives ingest/publish/bounded-consume against the loopback kafkatest harness with exit 0, and demo/run-all.sh exits 0 with 23-asyncapi-kafka.sh picked up by glob (35/35 checks passed); the only residual caveat is that 'network-free' was proven by code audit plus the script's runtime loopback guard, since the sandbox cannot create an isolated netns.\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T11:57:13.509809",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T11:57:13.564520+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 20702,
+        "truncated": false,
+        "source": "git show dc65c6a291da"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 16639,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "PROTO-023"
+  }
+}

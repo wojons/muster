@@ -1,0 +1,384 @@
+{
+  "task_id": "RELEASE-014",
+  "task_title": "First public release v0.2.0 is published and gates green at one SHA",
+  "task_criteria": [
+    "CI / Build / Cross-Platform Tests / Docker Build all conclude success at the exact commit tagged v0.2.0; RELEASE-015 and RELEASE-016 are complete; the GitHub Release for v0.2.0 exists with 6 platform archives x 3 binaries plus checksums.txt; owner go-ahead recorded 2026-11-29. FAILIF: any gate red at the tagged SHA, the release is missing assets, or a Release object did not exist when the tag was re-pointed."
+  ],
+  "passed": false,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "4c513eca51e19aed7df79a27c4d0ef00bd7a7f69",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "e6d507177ebc26c5b7ee9b303d717042e776617d3fafd625807d8281a03e0394",
+  "working_tree_dirty_path_count": 6,
+  "items": [
+    {
+      "criterion": "CI / Build / Cross-Platform Tests / Docker Build all conclude success at the exact commit tagged v0.2.0; RELEASE-015 and RELEASE-016 are complete; the GitHub Release for v0.2.0 exists with 6 platform archives x 3 binaries plus checksums.txt; owner go-ahead recorded 2026-11-29. FAILIF: any gate red at the tagged SHA, the release is missing assets, or a Release object did not exist when the tag was re-pointed.",
+      "status": "FAIL",
+      "detail": "Docker Build is RED at the tagged SHA on the tag push itself. `gh run list -R wojons/muster --commit 4c513eca51e19aed7df79a27c4d0ef00bd7a7f69` returns 6 runs: CI 46543678575 success, Build 46543678714 success, Cross-Platform Tests 46543678637 success, Docker Build 46543678764 success (all event=push headBranch=main), plus the tag-triggered runs created 2026-12-01T01:02:37Z: Build 46550139408 success but Docker Build 46550139486 completed/failure. Run log: trivy FATAL 'unable to find the specified image ghcr.io/wojons/muster:v0.2.0 ... remote error: GET https://ghcr.io/v2/wojons/muster/manifests/v0.2.0: MANIFEST_UNKNOWN' \u2014 .github/workflows/docker-build.yml:83 image-ref uses ${{ github.ref_name }} (=v0.2.0 on tag pushes) while metadata-action (docker-build.yml:46-50, semver {{version}}/{{major}}.{{minor}}) pushes 0.2.0/0.2/latest, so the scan target never exists on tag builds. Identical tag-scoped failures at 7390b0ac (run 46512950816), 9803b8e0 (46525741217), f71bb712 (46538217071) \u2014 deterministic on every tag push. The repo's own gate formula (RELEASE-003 acceptance: gh run list --commit <sha> --jq 'all(.conclusion==\"success\")') prints false at 4c513eca, violating the FAILIF 'any gate red at the tagged SHA'. The remaining clauses PASS: Release v0.2.0 exists (gh release view: created 2026-12-01T01:02:30Z, published 01:27:28Z, draft=false) with exactly 6 archives (darwin/linux/windows amd64+arm64) plus checksums.txt; downloaded muster-v0.2.0-linux-amd64.tar.gz contains openapi-cli, openapi-mcp, openapi-daemon and muster-v0.2.0-windows-amd64.zip contains the three .exe binaries, sha256 of both downloaded archives match checksums.txt lines; RELEASE-015 and RELEASE-016 board status=complete (CHANGELOG.md:25 has the [v0.2.0] section); owner go-ahead recorded in event 1795164467717878264 at 2026-11-29 23:25:46 ('OWNER-AUTHORIZED TO CUT 2026-11-29', Bane); tag re-pointed 7390b0ac->9803b8e0->f71bb712->4c513eca all before the first and only Release object existed (gh api releases length 1, created 01:02:30Z 2026-12-01), so that FAILIF clause is satisfied."
+    },
+    {
+      "criterion": "The tag v0.2.0 points at the working-tree HEAD commit and the workflow files at the tag match HEAD",
+      "status": "PASS",
+      "detail": "git rev-parse v0.2.0^{} = 4c513eca51e19aed7df79a27c4d0ef00bd7a7f69 = `git log -1` HEAD; git ls-remote origin refs/tags/v0.2.0 -> tag object 54a43844 peeling to 4c513eca (local and remote agree); `git diff 4c513eca -- .github/workflows/docker-build.yml` is empty, so the workflow that failed at the tag is byte-identical to the working tree (last change 143b6b0a, 2026-11-26).",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.033s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n9:39PM INF scanned ~32623649 bytes (32.62 MB) in 6.08s\n9:39PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.033s\nok  \tgithub.com/wojons/muster/cmd/daemon\t29.838s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t33.878s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.420s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t17.773s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.055s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.511s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.171s\nok  \tgithub.com/wojons/muster/internal/builtin\t12.238s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.485s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.042s\nok  \tgithub.com/wojons/muster/internal/version\t0.042s\nok  \tgithub.com/wojons/muster/packaging\t0.234s\nok  \tgithub.com/wojons/muster/pkg/auth\t15.870s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.289s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.424s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.010s\nok  \tgithub.com/wojons/muster/pkg/client\t5.821s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.542s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.475s\nok  \tgithub.com/wojons/muster/pkg/config\t0.090s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.507s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.023s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.008s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.592s\nok  \tgithub.com/wojons/muster/pkg/log\t0.011s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.248s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.031s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.711s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.029s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.904s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t11.075s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.492s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.848s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t1.006s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.048s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.496s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.160s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.140s\nok  \tgithub.com/wojons/muster/pkg/request\t17.870s\nok  \tgithub.com/wojons/muster/pkg/response\t0.008s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.083s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.450s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.006s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.022s\nok  \tgithub.com/wojons/muster/test/docker\t4.077s\nok  \tgithub.com/wojons/muster/test/e2e\t15.831s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.020s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.008s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.090s\nok  \tgithub.com/wojons/muster/test/production\t9.224s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.024s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": false,
+      "any_failed": true,
+      "summary": "INCOMPLETE\n  \u2717 CI / Build / Cross-Platform Tests / Docker Build all conclude success at the exact commit tagged v0.2.0; RELEASE-015 and RELEASE-016 are complete; the GitHub Release for v0.2.0 exists with 6 platform archives x 3 binaries plus checksums.txt; owner go-ahead recorded 2026-11-29. FAILIF: any gate red at the tagged SHA, the release is missing assets, or a Release object did not exist when the tag was re-pointed.: Docker Build is RED at the tagged SHA on the tag push itself. `gh run list -R wojons/muster --commit 4c513eca51e19aed7df79a27c4d0ef00bd7a7f69` returns 6 runs: CI 46543678575 success, Build 46543678714 success, Cross-Platform Tests 46543678637 success, Docker Build 46543678764 success (all event=push headBranch=main), plus the tag-triggered runs created 2026-12-01T01:02:37Z: Build 46550139408 success but Docker Build 46550139486 completed/failure. Run log: trivy FATAL 'unable to find the specified image ghcr.io/wojons/muster:v0.2.0 ... remote error: GET https://ghcr.io/v2/wojons/muster/manifests/v0.2.0: MANIFEST_UNKNOWN' \u2014 .github/workflows/docker-build.yml:83 image-ref uses ${{ github.ref_name }} (=v0.2.0 on tag pushes) while metadata-action (docker-build.yml:46-50, semver {{version}}/{{major}}.{{minor}}) pushes 0.2.0/0.2/latest, so the scan target never exists on tag builds. Identical tag-scoped failures at 7390b0ac (run 46512950816), 9803b8e0 (46525741217), f71bb712 (46538217071) \u2014 deterministic on every tag push. The repo's own gate formula (RELEASE-003 acceptance: gh run list --commit <sha> --jq 'all(.conclusion==\"success\")') prints false at 4c513eca, violating the FAILIF 'any gate red at the tagged SHA'. The remaining clauses PASS: Release v0.2.0 exists (gh release view: created 2026-12-01T01:02:30Z, published 01:27:28Z, draft=false) with exactly 6 archives (darwin/linux/windows amd64+arm64) plus checksums.txt; downloaded muster-v0.2.0-linux-amd64.tar.gz contains openapi-cli, openapi-mcp, openapi-daemon and muster-v0.2.0-windows-amd64.zip contains the three .exe binaries, sha256 of both downloaded archives match checksums.txt lines; RELEASE-015 and RELEASE-016 board status=complete (CHANGELOG.md:25 has the [v0.2.0] section); owner go-ahead recorded in event 1795164467717878264 at 2026-11-29 23:25:46 ('OWNER-AUTHORIZED TO CUT 2026-11-29', Bane); tag re-pointed 7390b0ac->9803b8e0->f71bb712->4c513eca all before the first and only Release object existed (gh api releases length 1, created 01:02:30Z 2026-12-01), so that FAILIF clause is satisfied.\n  \u2713 The tag v0.2.0 points at the working-tree HEAD commit and the workflow files at the tag match HEAD: git rev-parse v0.2.0^{} = 4c513eca51e19aed7df79a27c4d0ef00bd7a7f69 = `git log -1` HEAD; git ls-remote origin refs/tags/v0.2.0 -> tag object 54a43844 peeling to 4c513eca (local and remote agree); `git diff 4c513eca -- .github/workflows/docker-build.yml` is empty, so the workflow that failed at the tag is byte-identical to the working tree (last change 143b6b0a, 2026-11-26).\n  \u2717 Coverage FAILED \u2014 not passing: CI / Build / Cross-Platform Tests / Docker Build all conclude success at the exact commit tagged v0.2.0; RELEASE-015 and RELEASE-016 are complete; the GitHub Release for v0.2.0 exists with 6 platform archives x 3 binaries plus checksums.txt; owner go-ahead recorded 2026-11-29. FAILIF: any gate red at the tagged SHA, the release is missing assets, or a Release object did not exist when the tag was re-pointed.\nRelease v0.2.0, its 19 assets, RELEASE-015/016 closure, owner authorization and the pre-release tag re-pointing all check out, but the task fails its own FAILIF clause: Docker Build run 46550139486 is red at the tagged SHA 4c513eca (Trivy scans :v0.2.0 while metadata-action pushed :0.2.0, MANIFEST_UNKNOWN), a deterministic defect on every tag push that no gate certified.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": false,
+          "output": "INCOMPLETE\n  \u2717 CI / Build / Cross-Platform Tests / Docker Build all conclude success at the exact commit tagged v0.2.0; RELEASE-015 and RELEASE-016 are complete; the GitHub Release for v0.2.0 exists with 6 platform archives x 3 binaries plus checksums.txt; owner go-ahead recorded 2026-11-29. FAILIF: any gate red at the tagged SHA, the release is missing assets, or a Release object did not exist when the tag was re-pointed.: Docker Build is RED at the tagged SHA on the tag push itself. `gh run list -R wojons/muster --commit 4c513eca51e19aed7df79a27c4d0ef00bd7a7f69` returns 6 runs: CI 46543678575 success, Build 46543678714 success, Cross-Platform Tests 46543678637 success, Docker Build 46543678764 success (all event=push headBranch=main), plus the tag-triggered runs created 2026-12-01T01:02:37Z: Build 46550139408 success but Docker Build 46550139486 completed/failure. Run log: trivy FATAL 'unable to find the specified image ghcr.io/wojons/muster:v0.2.0 ... remote error: GET https://ghcr.io/v2/wojons/muster/manifests/v0.2.0: MANIFEST_UNKNOWN' \u2014 .github/workflows/docker-build.yml:83 image-ref uses ${{ github.ref_name }} (=v0.2.0 on tag pushes) while metadata-action (docker-build.yml:46-50, semver {{version}}/{{major}}.{{minor}}) pushes 0.2.0/0.2/latest, so the scan target never exists on tag builds. Identical tag-scoped failures at 7390b0ac (run 46512950816), 9803b8e0 (46525741217), f71bb712 (46538217071) \u2014 deterministic on every tag push. The repo's own gate formula (RELEASE-003 acceptance: gh run list --commit <sha> --jq 'all(.conclusion==\"success\")') prints false at 4c513eca, violating the FAILIF 'any gate red at the tagged SHA'. The remaining clauses PASS: Release v0.2.0 exists (gh release view: created 2026-12-01T01:02:30Z, published 01:27:28Z, draft=false) with exactly 6 archives (darwin/linux/windows amd64+arm64) plus checksums.txt; downloaded muster-v0.2.0-linux-amd64.tar.gz contains openapi-cli, openapi-mcp, openapi-daemon and muster-v0.2.0-windows-amd64.zip contains the three .exe binaries, sha256 of both downloaded archives match checksums.txt lines; RELEASE-015 and RELEASE-016 board status=complete (CHANGELOG.md:25 has the [v0.2.0] section); owner go-ahead recorded in event 1795164467717878264 at 2026-11-29 23:25:46 ('OWNER-AUTHORIZED TO CUT 2026-11-29', Bane); tag re-pointed 7390b0ac->9803b8e0->f71bb712->4c513eca all before the first and only Release object existed (gh api releases length 1, created 01:02:30Z 2026-12-01), so that FAILIF clause is satisfied.\n  \u2713 The tag v0.2.0 points at the working-tree HEAD commit and the workflow files at the tag match HEAD: git rev-parse v0.2.0^{} = 4c513eca51e19aed7df79a27c4d0ef00bd7a7f69 = `git log -1` HEAD; git ls-remote origin refs/tags/v0.2.0 -> tag object 54a43844 peeling to 4c513eca (local and remote agree); `git diff 4c513eca -- .github/workflows/docker-build.yml` is empty, so the workflow that failed at the tag is byte-identical to the working tree (last change 143b6b0a, 2026-11-26).\n  \u2717 Coverage FAILED \u2014 not passing: CI / Build / Cross-Platform Tests / Docker Build all conclude success at the exact commit tagged v0.2.0; RELEASE-015 and RELEASE-016 are complete; the GitHub Release for v0.2.0 exists with 6 platform archives x 3 binaries plus checksums.txt; owner go-ahead recorded 2026-11-29. FAILIF: any gate red at the tagged SHA, the release is missing assets, or a Release object did not exist when the tag was re-pointed.\nRelease v0.2.0, its 19 assets, RELEASE-015/016 closure, owner authorization and the pre-release tag re-pointing all check out, but the task fails its own FAILIF clause: Docker Build run 46550139486 is red at the tagged SHA 4c513eca (Trivy scans :v0.2.0 while metadata-action pushed :0.2.0, MANIFEST_UNKNOWN), a deterministic defect on every tag push that no gate certified.",
+          "error": "",
+          "data": {
+            "verdict": "INCOMPLETE",
+            "items": [
+              {
+                "criterion": "CI / Build / Cross-Platform Tests / Docker Build all conclude success at the exact commit tagged v0.2.0; RELEASE-015 and RELEASE-016 are complete; the GitHub Release for v0.2.0 exists with 6 platform archives x 3 binaries plus checksums.txt; owner go-ahead recorded 2026-11-29. FAILIF: any gate red at the tagged SHA, the release is missing assets, or a Release object did not exist when the tag was re-pointed.",
+                "status": "FAIL",
+                "detail": "Docker Build is RED at the tagged SHA on the tag push itself. `gh run list -R wojons/muster --commit 4c513eca51e19aed7df79a27c4d0ef00bd7a7f69` returns 6 runs: CI 46543678575 success, Build 46543678714 success, Cross-Platform Tests 46543678637 success, Docker Build 46543678764 success (all event=push headBranch=main), plus the tag-triggered runs created 2026-12-01T01:02:37Z: Build 46550139408 success but Docker Build 46550139486 completed/failure. Run log: trivy FATAL 'unable to find the specified image ghcr.io/wojons/muster:v0.2.0 ... remote error: GET https://ghcr.io/v2/wojons/muster/manifests/v0.2.0: MANIFEST_UNKNOWN' \u2014 .github/workflows/docker-build.yml:83 image-ref uses ${{ github.ref_name }} (=v0.2.0 on tag pushes) while metadata-action (docker-build.yml:46-50, semver {{version}}/{{major}}.{{minor}}) pushes 0.2.0/0.2/latest, so the scan target never exists on tag builds. Identical tag-scoped failures at 7390b0ac (run 46512950816), 9803b8e0 (46525741217), f71bb712 (46538217071) \u2014 deterministic on every tag push. The repo's own gate formula (RELEASE-003 acceptance: gh run list --commit <sha> --jq 'all(.conclusion==\"success\")') prints false at 4c513eca, violating the FAILIF 'any gate red at the tagged SHA'. The remaining clauses PASS: Release v0.2.0 exists (gh release view: created 2026-12-01T01:02:30Z, published 01:27:28Z, draft=false) with exactly 6 archives (darwin/linux/windows amd64+arm64) plus checksums.txt; downloaded muster-v0.2.0-linux-amd64.tar.gz contains openapi-cli, openapi-mcp, openapi-daemon and muster-v0.2.0-windows-amd64.zip contains the three .exe binaries, sha256 of both downloaded archives match checksums.txt lines; RELEASE-015 and RELEASE-016 board status=complete (CHANGELOG.md:25 has the [v0.2.0] section); owner go-ahead recorded in event 1795164467717878264 at 2026-11-29 23:25:46 ('OWNER-AUTHORIZED TO CUT 2026-11-29', Bane); tag re-pointed 7390b0ac->9803b8e0->f71bb712->4c513eca all before the first and only Release object existed (gh api releases length 1, created 01:02:30Z 2026-12-01), so that FAILIF clause is satisfied.",
+                "resolution_probability": 0.02
+              },
+              {
+                "criterion": "The tag v0.2.0 points at the working-tree HEAD commit and the workflow files at the tag match HEAD",
+                "status": "PASS",
+                "detail": "git rev-parse v0.2.0^{} = 4c513eca51e19aed7df79a27c4d0ef00bd7a7f69 = `git log -1` HEAD; git ls-remote origin refs/tags/v0.2.0 -> tag object 54a43844 peeling to 4c513eca (local and remote agree); `git diff 4c513eca -- .github/workflows/docker-build.yml` is empty, so the workflow that failed at the tag is byte-identical to the working tree (last change 143b6b0a, 2026-11-26).",
+                "derived": true
+              }
+            ],
+            "summary": "Release v0.2.0, its 19 assets, RELEASE-015/016 closure, owner authorization and the pre-release tag re-pointing all check out, but the task fails its own FAILIF clause: Docker Build run 46550139486 is red at the tagged SHA 4c513eca (Trivy scans :v0.2.0 while metadata-action pushed :0.2.0, MANIFEST_UNKNOWN), a deterministic defect on every tag push that no gate certified.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 6897
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 6897
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"RELEASE-014\"}",
+          "exit_code": 0,
+          "output_sha": "dca58c37881b16e87f01658d7f55269d2eb1f710824bdcb4014a022f9c8b03e1"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat .gitreins/config.yaml 2>/dev/null; echo \"---TAGS---\"; git tag -l | head -50; echo \"---TAG v0.2.0 detail---\"; git rev-parse v0.2.0 2>&1; git log -1 --format='%H %ci %s' v0.2.0 2>&1",
+          "exit_code": 0,
+          "output_sha": "3f47bbdb908d53b9f5762350774119aab974be9b17d8373d7a6e599997bacd45"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls -la; echo ---; ls .github/workflows 2>/dev/null; echo ---; git log --oneline -15; echo ---; git status --short | head",
+          "exit_code": 0,
+          "output_sha": "8a579361054449797966e21a040633f6ab9bc012e06edb1c1ba65250030e3176"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls .coding-hermes/board/; echo ---; git show v0.2.0 --stat | head -5; echo ---TAGOBJ---; git cat-file -t 54a43844e16596cc1e985d8ab69ab0ae205c5963; git cat-file -p 54a43844e16596cc1e985d8ab69ab0ae205c5963 2>/dev/null | head -20",
+          "exit_code": 0,
+          "output_sha": "bf1d157c2faad5e60e8c7be9997f2ae8cd9644f86ae8198db21265c3f2bf8f75"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"RELEASE-014\\|RELEASE-015\\|RELEASE-016\" .coding-hermes/board/tasks.jsonl | head -20",
+          "exit_code": 0,
+          "output_sha": "034d21027e3769ba6a8215f2f6a3bd4ea230b24c8869edc9832b099a566400a3"
+        },
+        {
+          "tool": "run_command",
+          "command": "python3 - <<'EOF'\nimport json\nfor path in [\".coding-hermes/board/tasks.jsonl\"]:\n    with open(path) as f:\n        for i, line in enumerate(f, 1):\n            line=line.strip()\n            if not line: continue\n            try: obj=json.loads(line)\n            except Exception as e:\n                print(i, \"PARSE-ERR\"); continue\n            if obj.get(\"id\") in (\"RELEASE-014\",\"RELEASE-015\",\"RELEASE-016\"):\n                print(\"=\"*30, obj.get(\"id\"))\n                for k,v in obj.items():\n                    if k==\"detail\" and isinstance(v,dict):\n                        print(\"  detail.metadata:\", v.get(\"metadata\"))\n                        print(\"  detail.fingerprint:\", v.get(\"fingerprint\"))\n                        print(\"  detail.evidence:\", json.dumps(v.get(\"evidence\"))[:600])\n                    elif k in (\"_pass_criteria\",\"acceptance_criteria\",\"acceptance\",\"title\",\"status\",\"updated_at\",\"created_at\",\"commit_hash\",\"guard_result\",\"ci_result\",\"worker_status\",\"superseded_by\",\"blocked_reason\",\"depends_on\"):\n                        print(f\"  {k}: {str(v)[:500]}\")\n                    else:\n                        print(f\"  {k}: {str(v)[:400]}\")\nEOF",
+          "exit_code": 0,
+          "output_sha": "5a791d9a94b1253270b3f06f874053c8ff40b98dd06a503e1562e5c422c376a4"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls -la .coding-hermes/board/evidence/ 2>/dev/null | head -40; echo ---; grep -rn \"RELEASE-014\" .coding-hermes/board/events.jsonl | tail -5 | cut -c1-400",
+          "exit_code": 0,
+          "output_sha": "32b4bbf867f723bc9a69e126ef6be729b3d264cfcea65a8b9522760a5db63333"
+        },
+        {
+          "tool": "run_command",
+          "command": "python3 - <<'EOF'\nimport json\nwith open(\".coding-hermes/board/tasks.jsonl\") as f:\n    for line in f:\n        try: obj=json.loads(line)\n        except Exception: continue\n        if obj.get(\"id\")==\"RELEASE-014\":\n            print(json.dumps(obj, indent=1))\nEOF",
+          "exit_code": 0,
+          "output_sha": "86eaf116fa010aa5c0a3dcd2e09e75e009b0a27c64bd0c5cb579c278811fe7c7"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls .github/workflows/; echo ---; which gh && gh auth status 2>&1 | head -5; echo ---; timeout 25 gh run list -R wojons/muster --commit 4c513eca51e19aed7df79a27c4d0ef00bd7a7f69 --limit 10 --json workflowName,status,conclusion,databaseId 2>&1 | head -20",
+          "exit_code": 0,
+          "output_sha": "49bb4de6f0fbe64651d050ed77d936133e1c5a82d75cd4b9aa908222a3666cdb"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 25 gh run list -R wojons/muster --commit 4c513eca51e19aed7df79a27c4d0ef00bd7a7f69 --limit 10 --json workflowName,status,conclusion,databaseId,headBranch,event --jq '.[] | \"\\(.databaseId) \\(.workflowName) \\(.event) \\(.headBranch) \\(.status)/\\(.conclusion)\"' 2>&1",
+          "exit_code": 0,
+          "output_sha": "c7f3ce45f5a1e15058fbccc1c905ba72fe73ddc4629bf148a2fc55fea02f928b"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 25 gh release view v0.2.0 -R wojons/muster --json tagName,name,createdAt,publishedAt,isDraft,targetCommitish,assets --jq '{tag:.tagName,name:.name,created:.createdAt,published:.publishedAt,draft:.isDraft,target:.targetCommitish,assets:[.assets[]|{name:.name,size:.size}]}' 2>&1",
+          "exit_code": 0,
+          "output_sha": "1b47956693ccceaada867738d2bd6454f0049c755fdc450da5c70d5b6bfa674d"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 60 gh run view 46550139486 -R wojons/muster --log-failed 2>&1 | tail -40",
+          "exit_code": 0,
+          "output_sha": "c0dc6bce9fda78b4a0d42526370347fdfee38f22ab24c250d03ee466b1e5a05e"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 25 git ls-remote origin v0.2.0 'refs/tags/v0.2.0*'; echo ---LOCALTAG---; git rev-parse v0.2.0; echo ---REFLOG---; git reflog show v0.2.0 2>/dev/null | head -10; echo ---; git log -1 --format='%H %ci' 4c513eca",
+          "exit_code": 0,
+          "output_sha": "aa4c7d5dd2a1496bc1a4f486305d34c7d4a51cc5e49dd39c50889e53ac682c3e"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 60 gh run view 46550139486 -R wojons/muster --log-failed 2>&1 | grep -iE \"trivy|vulnerab|CRITICAL|HIGH|SEVERITY|Total|status code|error\" | grep -v \"DOCKER_METADATA\" | head -30",
+          "exit_code": 0,
+          "output_sha": "77290f3debc3ece88a72688785d009afed214d7501487a638e35ae29026c34c8"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"permissions\\|contents\" .github/workflows/build.yml | head; echo ---TRIVY---; grep -n -A12 \"trivy\" .github/workflows/docker-build.yml | head -40",
+          "exit_code": 0,
+          "output_sha": "d6e2dad12c868026040cd70082cf506fa795e79416d7902759a3649bc8cf4a00"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 60 gh run view 46550139486 -R wojons/muster --log-failed 2>&1 | grep -iE \"report|vuln|finding|\\\"Results\\\"|muster:|exit code 1|Error:\" | grep -viE \"docker_metadata|start-action|end-action|##\\[group\\]|Setup|cache|GITHUB_PATH|GITHUB_OUTPUT|SARIF upload|codeql\" | head -25",
+          "exit_code": 0,
+          "output_sha": "c14420a1bff9235507454a2cd868bec5c64e5f5c9aacc5cf5900f1ab1d897312"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 60,86p .github/workflows/docker-build.yml",
+          "exit_code": 0,
+          "output_sha": "59f8ff29442e11d60bea2a645e84d9dd46b8d7dc7d8d620f107ba1367135b737"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 60 gh run view 46550139486 -R wojons/muster --log-failed 2>&1 | grep -vE \"DOCKER_METADATA|ghcr.io/wojons/muster:(0\\.2|latest)\" | tail -60",
+          "exit_code": 0,
+          "output_sha": "1c41a89067b6e99ad9f92806a0cbdd6f23ec8aded9ef2d2657a7a4563b7236e6"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 25 gh release list -R wojons/muster 2>&1; echo ---; timeout 25 gh api repos/wojons/muster/releases --jq '.[] | {tag:.tag_name, created:.created_at, published:.published_at, draft:.draft}' 2>&1",
+          "exit_code": 0,
+          "output_sha": "15bd2b2c8a501571925ee0d80c4740c74da7c797c5e28184193dd221dc27563d"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 60 gh run view 46550139486 -R wojons/muster --log-failed 2>&1 > /tmp/run486.log; wc -l /tmp/run486.log; grep -nE \"ERROR|FATAL|ERR\\b|unable|denied|not found|manifest unknown|No such|Failed|failed to|detected|severity\" /tmp/run486.log | grep -viE \"docker_metadata|ghcr.io/wojons/muster:(0\\.2|latest)\\b|INPUT_|manifest:\" | head -25",
+          "exit_code": 0,
+          "output_sha": "67ec82cb64787f3343d64c9a924a0ae83ed569059bb83ec249c76a8762e564a0"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /tmp && rm -rf relchk && mkdir relchk && cd relchk && timeout 60 gh release download v0.2.0 -R wojons/muster -p \"checksums.txt\" -p \"muster-v0.2.0-linux-amd64.tar.gz\" -p \"muster-v0.2.0-windows-amd64.zip\" 2>&1; ls -la; echo ---CHECKSUM-VERIFY---; sha256sum muster-v0.2.0-linux-amd64.tar.gz muster-v0.2.0-windows-amd64.zip; grep -E \"linux-amd64.tar.gz|windows-amd64.zip\" checksums.txt; echo ---TAR-CONTENT---; tar tzf muster-v0.2.0-linux-amd64.tar.gz | head; echo ---ZIP-CONTENT---; unzip -l muster-v0.2.0-windows-amd64.zip | head -12",
+          "exit_code": 0,
+          "output_sha": "ba7e46218f46b9bd880fdc6da08143b8778cf8ebea841cbc4ec48e3879fa8519"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 25 gh run list -R wojons/muster --workflow=build.yml --limit 6 --json databaseId,headSha,event,conclusion,createdAt --jq '.[] | \"\\(.databaseId) \\(.headSha[0:8]) \\(.event) \\(.conclusion) \\(.createdAt)\"'; echo ---EVENTS-TAG---; grep -oE '\"timestamp\":\"[^\"]*\"[^}]*re-point[^\"]*' .coding-hermes/board/events.jsonl | tail -5 | cut -c1-300; grep -n \"v0.2.0\" .coding-hermes/board/events.jsonl | grep -iE \"tag|re-point|push\" | tail -6 | cut -c1-350",
+          "exit_code": 0,
+          "output_sha": "10828527478dc6e46107e929f8e087e297c585037e43986455ca382cb427d1f4"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 25 gh run list -R wojons/muster --workflow=docker-build.yml --limit 8 --json databaseId,headSha,event,conclusion,createdAt --jq '.[] | \"\\(.databaseId) \\(.headSha[0:8]) \\(.event) \\(.conclusion) \\(.createdAt)\"'",
+          "exit_code": 0,
+          "output_sha": "8bab40bd39a4c8bb8d63373b992647975430fe9608b68e75e430cfe80f015f4f"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"release\" .github/workflows/build.yml | head -20; echo ---RELEASE-JOB---; sed -n '170,230p' .github/workflows/build.yml",
+          "exit_code": 0,
+          "output_sha": "7467f3fa60a43c1be13b52190dc8bf3abaae0667983a6552622e625a3d10ec92"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 60 gh run view 46538217071 -R wojons/muster --log-failed 2>&1 | grep -E \"FATAL|MANIFEST_UNKNOWN|No such image|##\\[error\\]\" | head -6; echo ---BOARD-SEARCH---; grep -c \"MANIFEST_UNKNOWN\" .coding-hermes/board/tasks.jsonl .coding-hermes/board/events.jsonl 2>/dev/null; grep -oE \"RELEASE-030[^\\\"]{0,200}\" .coding-hermes/board/tasks.jsonl | head -3",
+          "exit_code": 0,
+          "output_sha": "05eb494ddb4b3db1b6c4405a7c8ec2777dfe29c60a8aed7d991d8c6c621cb45d"
+        },
+        {
+          "tool": "run_command",
+          "command": "python3 - <<'EOF'\nimport json\nwith open(\".coding-hermes/board/tasks.jsonl\") as f:\n    for line in f:\n        try: obj=json.loads(line)\n        except Exception: continue\n        t=json.dumps(obj)\n        if obj.get(\"id\")==\"RELEASE-030\":\n            print(\"RELEASE-030 status:\", obj.get(\"status\"))\n            print(\"title:\", str(obj.get(\"title\"))[:200])\n            print(\"updated:\", obj.get(\"updated_at\"))\n            print(\"note:\", str(obj.get(\"foreman_note\"))[:400])\n            print(\"worker_summary:\", str(obj.get(\"worker_summary\"))[:600])\n        if obj.get(\"id\")==\"RELEASE-016\":\n            print(\"RELEASE-016 status:\", obj.get(\"status\"), \"updated:\", obj.get(\"updated_at\"))\n            print(\"  summary:\", str(obj.get(\"worker_summary\"))[:300])\nEOF",
+          "exit_code": 0,
+          "output_sha": "25a38351c264d2defefb55fe5766a7814eceeedbb434aabf65e8a318a7d926f1"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 60 gh run view 46538217071 -R wojons/muster --log-failed > /tmp/run071.log 2>&1; wc -l /tmp/run071.log; grep -nE \"FATAL|MANIFEST|No such image|error:\" /tmp/run071.log | grep -viE \"ghcr.io/wojons/muster:(0\\.2|latest)\\b\" | head -10",
+          "exit_code": 0,
+          "output_sha": "51f4f940e8b46d0652bca0ddf6223c677051e126420678e596a82f55897f1abb"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n '75,120p' .github/workflows/docker-build.yml; echo ----; grep -n \"ref_name\\|version\\|tags\" .github/workflows/docker-build.yml | head -25",
+          "exit_code": 0,
+          "output_sha": "a4d488de914448d104ef0c025ed21ccfae4f0924bd00c0ff534894106b57a9fa"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show 4c513eca51e19aed7df79a27c4d0ef00bd7a7f69:.github/workflows/docker-build.yml | sed -n '40,56p'; echo \"===diff tag vs worktree===\"; git diff 4c513eca51e19aed7df79a27c4d0ef00bd7a7f69 -- .github/workflows/docker-build.yml | head; echo \"===last docker-build change===\"; git log -1 --format='%h %ci %s' -- .github/workflows/docker-build.yml",
+          "exit_code": 0,
+          "output_sha": "cddc3de03bfc6b10d2db83ad81bad689c8b7e9a49f8c272ca2bc0e4621a494ca"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n '40,59p' .github/workflows/docker-build.yml",
+          "exit_code": 0,
+          "output_sha": "cd534d6daa612e66aa559be63d7b6d5b7b89dbd5e3ad7059645237c7c095636b"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat /tmp/relchk/checksums.txt; echo ---CHANGELOG---; grep -n \"^## \\|^# \" CHANGELOG.md | head -8",
+          "exit_code": 0,
+          "output_sha": "e1fff19e9caaec0f9f67ed84c64c0594e45d4b04f55395747f02ffb28d04bd3c"
+        },
+        {
+          "tool": "run_command",
+          "command": "sandbox_write key=checked content=\"RELEASE-014 single compound criterion. Verified: tag v0.2.0 -> 4c513eca (annotated, 54a43844). gh run list --commit 4c513eca: 6 runs - CI 46543678575 success, Build 46543678714 success (main push), Cross-Platform 46543678637 success, Docker Build 46543678764 success (main push); tag push (event=push ref v0.2.0, created 2026-12-01T01:02:37Z): Build 46550139408 success BUT Docker Build 46550139486 completed/failure - Trivy FATAL 'unable to find the specified image ghcr.io/wojons/muster:v0.2.0 ... MANIFEST_UNKNOWN' because docker-build.yml:83 image-ref uses github.ref_name (v0.2.0) while metadata-action tags (:46-50 semver patterns) pushed 0.2.0/0.2/latest. Same tag-scoped failure on 7390b0ac 46512950816, 9803b8e0 46525741217, f71bb712 46538217071 - deterministic. Repo's own gate formula (RELEASE-003 acceptance): gh run list --commit <sha> all conclusion==success -> prints FALSE at 4c513eca. Release: exists, tag v0.2.0, created 2026-12-01T01:02:30Z, published 01:27:28Z, not draft; exactly 7 assets: 6 archives (darwin amd64/arm64 tar.gz, linux amd64/arm64 tar.gz, windows amd64/arm64 zip) + checksums.txt; downloaded linux-amd64 tar.gz (3 binaries: openapi-cli, openapi-mcp, openapi-daemon) and windows-amd64.zip (3 .exe) - verified; sha256 of 2 downloaded archives match checksums.txt. RELEASE-015 board status complete; RELEASE-016 board status complete (CHANGELOG v0.1.1/v0.2.0 sections). Owner go-ahead: event 1795164467717878264, 2026-11-29 23:25:46, OWNER-AUTHORIZED TO CUT 2026-11-29 (Bane). Tag re-pointed 7390b0ac->9803b8e0->f71bb712->4c513eca all before first Release object (only release in repo created 01:02:30Z Dec 1). CONCLUSION: criterion FAIL on 'any gate red at the tagged SHA' clause.\"",
+          "exit_code": 127,
+          "output_sha": "ae00e644d5d96d97c2111368b3db0c38b1a97cf59f68ffce73e65b2e4b6d5d42"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"FAIL (one clause of the compound criterion): Docker Build is red at the tagged SHA on the tag push. gh run list -R wojons/muster --commit 4c513eca51e19aed7df79a27c4d0ef00bd7a7f69 returns 6 runs: CI 46543678575 success, Build 46543678714 success, Cross-Platform Tests 46543678637 success, Docker Build 46543678764 success (all event=push headBranch=main), PLUS the tag-triggered runs created 2026-12-01T01:02:37Z: Build 46550139408 success but Docker Build 46550139486 completed/FAILURE. Cause (run log line 538-542): trivy FATAL \\\"unable to find the specified image ghcr.io/wojons/muster:v0.2.0 ... remote error: MANIFEST_UNKNOWN: manifest unknown\\\" \\u2014 .github/workflows/docker-build.yml:83 image-ref uses ${{ github.ref_name }} (=v0.2.0 on tag pushes) while docker/metadata-action tags (docker-build.yml:46-50, semver {{version}}/{{major}}.{{minor}}) push 0.2.0/0.2/latest, never v0.2.0. Same tag-scoped failure at 7390b0ac (46512950816), 9803b8e0 (46525741217), f71bb712 (46538217071) = deterministic on every tag push. The repo's own gate formula (RELEASE-003 acceptance: gh run list --commit <sha> --jq 'all(.conclusion==\\\"success\\\")') prints false at 4c513eca. Other clauses PASS: Release exists (created 2026-12-01T01:02:30Z, published 01:27:28Z, not draft) with exactly 6 archives + checksums.txt; archives each carry 3 binaries (verified by download); RELEASE-015 and RELEASE-016 board status complete; owner go-ahead recorded (event 1795164467717878264, 2026-11-29 23:25:46, OWNER-AUTHORIZED TO CUT 2026-11-29); tag re-pointed 7390b0ac->9803b8e0->f71bb712->4c513eca all before the first (and only) Release object existed.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "342a611aa035196e0c7f87e11dc95cc2ca7c4e05c519194a11e2b45f70c8addf"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: The v0.2.0 tag points at the working-tree HEAD commit and workflow files at the tag match HEAD. Evidence: git rev-parse v0.2.0^{}} = 4c513eca51e19aed7df79a27c4d0ef00bd7a7f69 = git log -1 HEAD; remote matches (git ls-remote origin refs/tags/v0.2.0 -> tag object 54a43844 peeling to 4c513eca); `git diff 4c513eca -- .github/workflows/docker-build.yml` is empty, so the workflows that ran at the tagged SHA are exactly the ones in the working tree (last docker-build.yml change 143b6b0a, 2026-11-26, before the tag).\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "feb54a70fcabc9c31960027e0c55cbb8d5482fc3c654adae396be4dbe87f7db9"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 6897
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": ""
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.033s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.033s\n\nStage tier2: FAIL\n  INCOMPLETE\n  \u2717 CI / Build / Cross-Platform Tests / Docker Build all conclude success at the exact commit tagged v0.2.0; RELEASE-015 and RELEASE-016 are complete; the GitHub Release for v0.2.0 exists with 6 platform archives x 3 binaries plus checksums.txt; owner go-ahead recorded 2026-11-29. FAILIF: any gate red at the tagged SHA, the release is missing assets, or a Release object did not exist when the tag was re-pointed.: Docker Build is RED at the tagged SHA on the tag push itself. `gh run list -R wojons/muster --commit 4c513eca51e19aed7df79a27c4d0ef00bd7a7f69` returns 6 runs: CI 46543678575 success, Build 46543678714 success, Cross-Platform Tests 46543678637 success, Docker Build 46543678764 success (all event=push headBranch=main), plus the tag-triggered runs created 2026-12-01T01:02:37Z: Build 46550139408 success but Docker Build 46550139486 completed/failure. Run log: trivy FATAL 'unable to find the specified image ghcr.io/wojons/muster:v0.2.0 ... remote error: GET https://ghcr.io/v2/wojons/muster/manifests/v0.2.0: MANIFEST_UNKNOWN' \u2014 .github/workflows/docker-build.yml:83 image-ref uses ${{ github.ref_name }} (=v0.2.0 on tag pushes) while metadata-action (docker-build.yml:46-50, semver {{version}}/{{major}}.{{minor}}) pushes 0.2.0/0.2/latest, so the scan target never exists on tag builds. Identical tag-scoped failures at 7390b0ac (run 46512950816), 9803b8e0 (46525741217), f71bb712 (46538217071) \u2014 deterministic on every tag push. The repo's own gate formula (RELEASE-003 acceptance: gh run list --commit <sha> --jq 'all(.conclusion==\"success\")') prints false at 4c513eca, violating the FAILIF 'any gate red at the tagged SHA'. The remaining clauses PASS: Release v0.2.0 exists (gh release view: created 2026-12-01T01:02:30Z, published 01:27:28Z, draft=false) with exactly 6 archives (darwin/linux/windows amd64+arm64) plus checksums.txt; downloaded muster-v0.2.0-linux-amd64.tar.gz contains openapi-cli, openapi-mcp, openapi-daemon and muster-v0.2.0-windows-amd64.zip contains the three .exe binaries, sha256 of both downloaded archives match checksums.txt lines; RELEASE-015 and RELEASE-016 board status=complete (CHANGELOG.md:25 has the [v0.2.0] section); owner go-ahead recorded in event 1795164467717878264 at 2026-11-29 23:25:46 ('OWNER-AUTHORIZED TO CUT 2026-11-29', Bane); tag re-pointed 7390b0ac->9803b8e0->f71bb712->4c513eca all before the first and only Release object existed (gh api releases length 1, created 01:02:30Z 2026-12-01), so that FAILIF clause is satisfied.\n  \u2713 The tag v0.2.0 points at the working-tree HEAD commit and the workflow files at the tag match HEAD: git rev-parse v0.2.0^{} = 4c513eca51e19aed7df79a27c4d0ef00bd7a7f69 = `git log -1` HEAD; git ls-remote origin refs/tags/v0.2.0 -> tag object 54a43844 peeling to 4c513eca (local and remote agree); `git diff 4c513eca -- .github/workflows/docker-build.yml` is empty, so the workflow that failed at the tag is byte-identical to the working tree (last change 143b6b0a, 2026-11-26).\n  \u2717 Coverage FAILED \u2014 not passing: CI / Build / Cross-Platform Tests / Docker Build all conclude success at the exact commit tagged v0.2.0; RELEASE-015 and RELEASE-016 are complete; the GitHub Release for v0.2.0 exists with 6 platform archives x 3 binaries plus checksums.txt; owner go-ahead recorded 2026-11-29. FAILIF: any gate red at the tagged SHA, the release is missing assets, or a Release object did not exist when the tag was re-pointed.\nRelease v0.2.0, its 19 assets, RELEASE-015/016 closure, owner authorization and the pre-release tag re-pointing all check out, but the task fails its own FAILIF clause: Docker Build run 46550139486 is red at the tagged SHA 4c513eca (Trivy scans :v0.2.0 while metadata-action pushed :0.2.0, MANIFEST_UNKNOWN), a deterministic defect on every tag push that no gate certified.\n\nOverall: FAIL \u2717",
+  "evaluated_at": "2026-12-01T02:47:27.490511",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T02:47:27.597983+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 1612,
+        "truncated": false,
+        "source": "git show 4c513eca51e1"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 16273,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "RELEASE-014"
+  }
+}

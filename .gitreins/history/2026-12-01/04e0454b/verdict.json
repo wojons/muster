@@ -1,0 +1,317 @@
+{
+  "task_id": "RELEASE-031",
+  "task_title": "Trivy must scan a tag the metadata-action actually pushed",
+  "task_criteria": [
+    "docker-build.yml Scan image image-ref is derived from the docker/metadata-action metadata output so the scanned ref is always a pushed tag; a tag-triggered Docker Build run concludes success; no product code change."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "5109be587e8887a8a7c22317ce7c868b81d0b81e",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "2d62bde2164074f9269662722420e4dd7f946441b81d9baa79e097f4c87d6c6b",
+  "working_tree_dirty_path_count": 4,
+  "items": [
+    {
+      "criterion": "docker-build.yml Scan image image-ref is derived from the docker/metadata-action metadata output so the scanned ref is always a pushed tag; a tag-triggered Docker Build run concludes success; no product code change.",
+      "status": "PASS",
+      "detail": "(a) Derivation: .github/workflows/docker-build.yml:93 sets `image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}` in the Scan image step (aquasecurity/trivy-action@v0.36.0); the old `ghcr.io/...:${{ github.ref_name }}` line was removed (git show HEAD diff). Same-source seam: Build and push uses `tags: ${{ steps.meta.outputs.tags }}` / `labels: ${{ steps.meta.outputs.labels }}` from the same `meta` step. (b) Tag-triggered success at HEAD: `gh run view 46568448074` \u2192 headSha 5109be587e8887a8a7c22317ce7c868b81d0b81e (= HEAD), conclusion success, and the Scan image step itself conclusion success; trigger is push of tag v0.2.0 (gh run list). (c) Scanned ref is a pushed tag: job log of 46568448074 shows `image-ref: ghcr.io/wojons/muster:0.2.0` and `Running Trivy with options: trivy image ghcr.io/wojons/muster:0.2.0`, while the same run's push log shows `pushing manifest for ghcr.io/wojons/muster:0.2.0@sha256:02d74b7ef8...` \u2014 identical ref, so the v-prefix/stripping bug (MANIFEST_UNKNOWN on run 46550139486) is gone. Back-compat: main push run 46563802786 of the same commit also success. (d) No product code change: `git show HEAD --name-only` lists only .github/workflows/docker-build.yml plus .coding-hermes board bookkeeping. (e) Fresh tests per .gitreins/config.yaml test_command (`go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security)`) \u2192 EXITCODE=0 in /tmp/gotest.log. [resolution 0.08; docker-build.yml]"
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.021s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n11:23PM INF scanned ~32625716 bytes (32.63 MB) in 6.05s\n11:23PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.021s\nok  \tgithub.com/wojons/muster/cmd/daemon\t33.653s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t38.473s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t11.859s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t22.403s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.060s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.281s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t10.998s\nok  \tgithub.com/wojons/muster/internal/builtin\t20.103s\nok  \tgithub.com/wojons/muster/internal/monitoring\t10.655s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.022s\nok  \tgithub.com/wojons/muster/internal/version\t0.039s\nok  \tgithub.com/wojons/muster/packaging\t0.143s\nok  \tgithub.com/wojons/muster/pkg/auth\t14.849s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.271s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.416s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.013s\nok  \tgithub.com/wojons/muster/pkg/client\t5.429s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.555s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.455s\nok  \tgithub.com/wojons/muster/pkg/config\t10.033s\nok  \tgithub.com/wojons/muster/pkg/daemon\t5.499s\nok  \tgithub.com/wojons/muster/pkg/dsl\t5.858s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.009s\nok  \tgithub.com/wojons/muster/pkg/generator\t6.055s\nok  \tgithub.com/wojons/muster/pkg/log\t0.009s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.107s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.011s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.333s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.009s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t11.049s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.444s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.436s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t1.259s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t1.107s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.045s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.464s\nok  \tgithub.com/wojons/muster/pkg/repository\t1.730s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.162s\nok  \tgithub.com/wojons/muster/pkg/request\t17.772s\nok  \tgithub.com/wojons/muster/pkg/response\t0.014s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.076s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.465s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.007s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.016s\nok  \tgithub.com/wojons/muster/test/docker\t3.022s\nok  \tgithub.com/wojons/muster/test/e2e\t12.747s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.053s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.027s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.057s\nok  \tgithub.com/wojons/muster/test/production\t6.975s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.032s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 docker-build.yml Scan image image-ref is derived from the docker/metadata-action metadata output so the scanned ref is always a pushed tag; a tag-triggered Docker Build run concludes success; no product code change.: (a) Derivation: .github/workflows/docker-build.yml:93 sets `image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}` in the Scan image step (aquasecurity/trivy-action@v0.36.0); the old `ghcr.io/...:${{ github.ref_name }}` line was removed (git show HEAD diff). Same-source seam: Build and push uses `tags: ${{ steps.meta.outputs.tags }}` / `labels: ${{ steps.meta.outputs.labels }}` from the same `meta` step. (b) Tag-triggered success at HEAD: `gh run view 46568448074` \u2192 headSha 5109be587e8887a8a7c22317ce7c868b81d0b81e (= HEAD), conclusion success, and the Scan image step itself conclusion success; trigger is push of tag v0.2.0 (gh run list). (c) Scanned ref is a pushed tag: job log of 46568448074 shows `image-ref: ghcr.io/wojons/muster:0.2.0` and `Running Trivy with options: trivy image ghcr.io/wojons/muster:0.2.0`, while the same run's push log shows `pushing manifest for ghcr.io/wojons/muster:0.2.0@sha256:02d74b7ef8...` \u2014 identical ref, so the v-prefix/stripping bug (MANIFEST_UNKNOWN on run 46550139486) is gone. Back-compat: main push run 46563802786 of the same commit also success. (d) No product code change: `git show HEAD --name-only` lists only .github/workflows/docker-build.yml plus .coding-hermes board bookkeeping. (e) Fresh tests per .gitreins/config.yaml test_command (`go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security)`) \u2192 EXITCODE=0 in /tmp/gotest.log. [resolution 0.08; docker-build.yml]\nThe Scan image ref now comes from the metadata-action output the push step used, and the tag-triggered run at this exact commit pushed and scanned ghcr.io/wojons/muster:0.2.0 and concluded success with only workflow/board files changed and the Go suite green (exit 0).",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 docker-build.yml Scan image image-ref is derived from the docker/metadata-action metadata output so the scanned ref is always a pushed tag; a tag-triggered Docker Build run concludes success; no product code change.: (a) Derivation: .github/workflows/docker-build.yml:93 sets `image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}` in the Scan image step (aquasecurity/trivy-action@v0.36.0); the old `ghcr.io/...:${{ github.ref_name }}` line was removed (git show HEAD diff). Same-source seam: Build and push uses `tags: ${{ steps.meta.outputs.tags }}` / `labels: ${{ steps.meta.outputs.labels }}` from the same `meta` step. (b) Tag-triggered success at HEAD: `gh run view 46568448074` \u2192 headSha 5109be587e8887a8a7c22317ce7c868b81d0b81e (= HEAD), conclusion success, and the Scan image step itself conclusion success; trigger is push of tag v0.2.0 (gh run list). (c) Scanned ref is a pushed tag: job log of 46568448074 shows `image-ref: ghcr.io/wojons/muster:0.2.0` and `Running Trivy with options: trivy image ghcr.io/wojons/muster:0.2.0`, while the same run's push log shows `pushing manifest for ghcr.io/wojons/muster:0.2.0@sha256:02d74b7ef8...` \u2014 identical ref, so the v-prefix/stripping bug (MANIFEST_UNKNOWN on run 46550139486) is gone. Back-compat: main push run 46563802786 of the same commit also success. (d) No product code change: `git show HEAD --name-only` lists only .github/workflows/docker-build.yml plus .coding-hermes board bookkeeping. (e) Fresh tests per .gitreins/config.yaml test_command (`go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security)`) \u2192 EXITCODE=0 in /tmp/gotest.log. [resolution 0.08; docker-build.yml]\nThe Scan image ref now comes from the metadata-action output the push step used, and the tag-triggered run at this exact commit pushed and scanned ghcr.io/wojons/muster:0.2.0 and concluded success with only workflow/board files changed and the Go suite green (exit 0).",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "docker-build.yml Scan image image-ref is derived from the docker/metadata-action metadata output so the scanned ref is always a pushed tag; a tag-triggered Docker Build run concludes success; no product code change.",
+                "status": "PASS",
+                "detail": "(a) Derivation: .github/workflows/docker-build.yml:93 sets `image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}` in the Scan image step (aquasecurity/trivy-action@v0.36.0); the old `ghcr.io/...:${{ github.ref_name }}` line was removed (git show HEAD diff). Same-source seam: Build and push uses `tags: ${{ steps.meta.outputs.tags }}` / `labels: ${{ steps.meta.outputs.labels }}` from the same `meta` step. (b) Tag-triggered success at HEAD: `gh run view 46568448074` \u2192 headSha 5109be587e8887a8a7c22317ce7c868b81d0b81e (= HEAD), conclusion success, and the Scan image step itself conclusion success; trigger is push of tag v0.2.0 (gh run list). (c) Scanned ref is a pushed tag: job log of 46568448074 shows `image-ref: ghcr.io/wojons/muster:0.2.0` and `Running Trivy with options: trivy image ghcr.io/wojons/muster:0.2.0`, while the same run's push log shows `pushing manifest for ghcr.io/wojons/muster:0.2.0@sha256:02d74b7ef8...` \u2014 identical ref, so the v-prefix/stripping bug (MANIFEST_UNKNOWN on run 46550139486) is gone. Back-compat: main push run 46563802786 of the same commit also success. (d) No product code change: `git show HEAD --name-only` lists only .github/workflows/docker-build.yml plus .coding-hermes board bookkeeping. (e) Fresh tests per .gitreins/config.yaml test_command (`go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security)`) \u2192 EXITCODE=0 in /tmp/gotest.log. [resolution 0.08; docker-build.yml]",
+                "resolution_probability": 0.08,
+                "cited_path": "docker-build.yml"
+              }
+            ],
+            "summary": "The Scan image ref now comes from the metadata-action output the push step used, and the tag-triggered run at this exact commit pushed and scanned ghcr.io/wojons/muster:0.2.0 and concluded success with only workflow/board files changed and the Go suite green (exit 0).",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 6791
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 6791
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"RELEASE-031\"}",
+          "exit_code": 0,
+          "output_sha": "c6c310481e57fe8d6c6a432e392c78caf378f830918ca4ec84d43b6c247e7554"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \".github/workflows/docker-build.yml\"}",
+          "exit_code": 0,
+          "output_sha": "c33cb68113e19f718bdd7be64033d78f478c37416d351621533f60f84822f893"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \".gitreins/config.yaml\"}",
+          "exit_code": 0,
+          "output_sha": "8abdc5c2fc77fd3f79a41a31d6dca83ad0b397671b5ae562f92353a961a600c6"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show HEAD --stat && git show HEAD -- .github/workflows/docker-build.yml",
+          "exit_code": 0,
+          "output_sha": "92481ba8deeae2773e5d63803f5635df75b0f2e31786bbb5c61c8394b8122149"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"docker-build\"}",
+          "exit_code": 0,
+          "output_sha": "e019f6c5a8078a162865479fd8285c3ee4e9cf6ebc6dec37afcc81150abc7911"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"image-ref|meta\\\\.outputs\\\\.json|fromJSON\"}",
+          "exit_code": 0,
+          "output_sha": "7de239d054ad699248632d8f454f1ff012c9d94b696ef7b5214d1faee2ed90e5"
+        },
+        {
+          "tool": "run_command",
+          "command": "python3 -c \"import yaml,sys; d=yaml.safe_load(open('.github/workflows/docker-build.yml')); s=d['jobs']['build']['steps']; print([ (x.get('name'), x.get('with',{}).get('image-ref')) for x in s ])\" 2>&1; echo \"---\"; gh run list --workflow=docker-build.yml --limit 6 2>&1 | head -20",
+          "exit_code": 0,
+          "output_sha": "648a436d9a44d8736ef60b0b29c3124dae7ac40f0c1a194c05574ca93bab9130"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh run view 46568448074 --json headSha,displayTitle,conclusion,jobs --jq '{sha:.headSha, concl:.conclusion, scan:[.jobs[].steps[] | select(.name==\"Scan image\") | {name,conclusion}]}'",
+          "exit_code": 0,
+          "output_sha": "c13956cd32b2db0c17df9a98b23db1df53684382a725d0663651bfdd74a34ee5"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"- docker-build.yml:93 Scan image uses `image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}` (confirmed by python yaml.safe_load parse of the workflow).\\n- Build and push step (docker-build.yml:74-84) uses `tags: ${{ steps.meta.outputs.tags }}` and `labels: ${{ steps.meta.outputs.labels }}` \\u2014 same metadata step id `meta`, so scanned ref comes from the same metadata output as the pushed tags.\\n- Old buggy line `${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.ref_name }}` removed (git show HEAD diff of docker-build.yml).\\n- gh run list --workflow=docker-build.yml: tag push v0.2.0 runs 46568448074 + 46568376646 with head commit \\\"fix(release): trivy scans the metadata action primary tag, not ref_name\\\" both completed success; prior failing run 46550139486 was the MANIFEST_UNKNOWN case.\\n- Pending: verify Scan image step conclusion inside run 46568448074; fresh `go test -short -count=1 ...` run; diff stat for \\\"no product code change\\\".\", \"key\": \"progress\"}",
+          "exit_code": 0,
+          "output_sha": "20582928263e554f5cc8b723deeb7a30e081e1d7145893e8bb49679778ecb749"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show HEAD --stat | tail -8; echo \"---changed-file-kinds---\"; git show HEAD --name-only --pretty=format: | grep -v '^$'",
+          "exit_code": 0,
+          "output_sha": "87111537973023c3e30fb989613d38061b3b80cd7994f46f09fcf41930a6f50a"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security) 2>&1 | grep -v -e '^ok' -e 'no test files' | head -20; echo \"EXIT=$?\"; go test -short -count=1 ./... 2>&1 | tail -3",
+          "exit_code": -15,
+          "output_sha": "4ab3af0c3ee9749b2fdcdd562f5cbd7c8e330a906f45b72ffcff191c652cc229"
+        },
+        {
+          "tool": "run_command",
+          "command": "nohup bash -c 'go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security) > /tmp/gotest.log 2>&1; echo \"EXITCODE=$?\" >> /tmp/gotest.log' >/dev/null 2>&1 & echo started",
+          "exit_code": 0,
+          "output_sha": "1ce7421987e83e4e1bfad52dc3e13d4479089ac414edb13cbdb164cb751dfe62"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh run list --workflow=docker-build.yml --event pull_request --limit 5 2>&1; echo \"---all-events-count---\"; gh run list --workflow=docker-build.yml --limit 100 --json event,conclusion --jq 'group_by(.event) | map({event:.[0].event, n:length, fails:map(select(.conclusion!=\"success\"))|length})' 2>&1",
+          "exit_code": 0,
+          "output_sha": "6ac7ba237a5e29946d9f852d4900e138fc55fed329a7c2345554cfde8892de92"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh run view 43798341850 --json jobs --jq '[.jobs[].steps[] | {name, conclusion}]' 2>&1; echo \"---trivy history---\"; gh api repos/wojons/muster/actions/runs?event=pull_request --jq '.workflow_runs[0].name' 2>&1 | head -2",
+          "exit_code": 0,
+          "output_sha": "63ca81a45c9e65700793d937b482aa940ff417cdd5a59784853242290ccee862"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh run view 43798341850 --log-failed 2>&1 | grep -i -e 'MANIFEST\\|denied\\|unable\\|error' | head -8; echo \"---testlog---\"; tail -4 /tmp/gotest.log 2>/dev/null; echo \"---parse-scan-ref-pr---\"; python3 - <<'EOF'\nimport json\n# metadata-action on pull_request: tags from type=ref,event=pr -> pr-<num>; push=false so nothing pushed\nprint(\"PR run: build-push-action push=false, load not set -> image stays in buildx cache; trivy pulls ghcr.io/<img>:tags[0] from registry -> nothing pushed -> MANIFEST_UNKNOWN\")\nEOF",
+          "exit_code": 0,
+          "output_sha": "29d7fd237b905a6ac1e4994f6c1b7013fbcb2ec82e11c7603a6e4d8f5dd0fe97"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh run view 43798341850 --log-failed 2>&1 | tail -30; echo \"=====\"; ls -la /tmp/gotest.log 2>/dev/null; wc -l /tmp/gotest.log 2>/dev/null",
+          "exit_code": 0,
+          "output_sha": "aa07a459bf4acd74eb35171dc48a1dda763982be84d4113432f5bfd6b53991c8"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh api \"repos/wojons/muster/actions/runs/43798341850/jobs\" --jq '.jobs[].steps[] | select(.conclusion==\"failure\") | {name, number, conclusion, url:.html_url}' 2>&1; gh run view 43798341850 --log 2>/dev/null | grep -A2 -B2 -i \"scan image\" | head -12; echo \"===logfetch===\"; gh api \"repos/wojons/muster/actions/jobs/$(gh api repos/wojons/muster/actions/runs/43798341850/jobs --jq '.jobs[0].id')\"/logs 2>&1 | grep -i -A3 -e 'MANIFEST' -e 'refName' -e 'docker.io/' | head -15",
+          "exit_code": 0,
+          "output_sha": "14afc68d05d3473a436b58e4db93d23663ed10e39bbda5f4f21247845da07910"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh api \"repos/wojons/muster/actions/jobs/$(gh api repos/wojons/muster/actions/runs/43798341850/jobs --jq '.jobs[0].id')\"/logs 2>&1 | awk '/##\\[group\\]Run aquasecurity/,/##\\[error\\]/' | head -25",
+          "exit_code": 0,
+          "output_sha": "c936a628fb63e97f9f54c677bd338bdec010e391b9ccd0e12c0a5e1a3f38e8c1"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh api \"repos/wojons/muster/actions/jobs/$(gh api repos/wojons/muster/actions/runs/43798341850/jobs --jq '.jobs[0].id')\"/logs 2>&1 | grep -i -e 'manifest unknown' -e 'denied' -e '##\\[error\\]' | head -6",
+          "exit_code": 0,
+          "output_sha": "281829698d56d23674f20a27fcf245d1601dc38d78a664258d8903bebf1e0d53"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh api \"repos/wojons/muster/actions/jobs/$(gh api repos/wojons/muster/actions/runs/43798341850/jobs --jq '.jobs[0].id')\"/logs 2>&1 | grep -i -e 'run aquasecurity' -e 'cannotfail' -e 'Cannot find' -e 'ref \"' -e 'trivy' | tail -25",
+          "exit_code": 0,
+          "output_sha": "12db11eff0018b5b90b591da8345475761b21924ac25cddd7d31209e5fbc83b5"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -c . /tmp/gotest.log; tail -3 /tmp/gotest.log; echo \"---board---\"; git show HEAD -- .coding-hermes/board/events.jsonl | grep '^+' | python3 -c \"import sys,json; [print(json.loads(l[1:]).get('type'), '|', str(json.loads(l[1:]).get('data'))[:220]) for l in sys.stdin if l.strip().startswith('+')]\"",
+          "exit_code": 1,
+          "output_sha": "80314021f6eb2b15ce4145e6cba2d1218c135d57833add3ab1845cabea7e5124"
+        },
+        {
+          "tool": "run_command",
+          "command": "setsid bash -c 'go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security) > /tmp/gotest.log 2>&1; echo \"EXITCODE=$?\" >> /tmp/gotest.log' < /dev/null > /dev/null 2>&1 & disown; echo relaunched; sleep 25; wc -l /tmp/gotest.log; tail -2 /tmp/gotest.log",
+          "exit_code": 0,
+          "output_sha": "2762a5443632ecec5833598007a87f5ababfad95a6ec1b00c547352f1030d7d2"
+        },
+        {
+          "tool": "run_command",
+          "command": "python3 - <<'EOF'\nimport json\nsel=[]\nfor line in open('.coding-hermes/board/events.jsonl'):\n    line=line.strip()\n    if not line: continue\n    try: o=json.loads(line)\n    except Exception: continue\n    if o.get('type') in ('comment','status_change','task_created','task_updated','verification'):\n        d=o.get('data') or {}\n        t=str(d.get('task_id') or d.get('title') or '')\n        if 'RELEASE-031' in str(o) or 'RELEASE-031' in t:\n            sel.append((o.get('ts') or o.get('time'), o.get('type'), str(d.get('body') or d.get('from') or '')[:400]))\nfor s in sel[-8:]: print(s)\nEOF",
+          "exit_code": 0,
+          "output_sha": "e6b0df4a4ac7400709626c82ba95cfd225920f281118f1d445b5cc1f4700fe7e"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show HEAD -- .coding-hermes/board/events.jsonl | head -8 | cut -c1-500; echo ---; tail -2 .coding-hermes/board/events.jsonl | cut -c1-400",
+          "exit_code": 0,
+          "output_sha": "f390846dce4e3498ae4f8e0da0f88ef60bbce3d139638deb0113f27f562adb1b"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh api \"repos/wojons/muster/actions/jobs/$(gh api repos/wojons/muster/actions/runs/46568448074/jobs --jq '.jobs[0].id')\"/logs 2>&1 | grep -i -e 'Running Trivy with options' -e 'image-ref:' | head -4; echo \"---pushstep---\"; gh api \"repos/wojons/muster/actions/jobs/$(gh api repos/wojons/muster/actions/runs/46568448074/jobs --jq '.jobs[0].id')\"/logs 2>&1 | grep -o -e 'pushing manifest for ghcr.io/wojons/muster:[^ ]*' | sort -u | head -6; echo \"---tests---\"; wc -l /tmp/gotest.log; tail -2 /tmp/gotest.log",
+          "exit_code": 0,
+          "output_sha": "2e87f928699d60b76b273bfd78d218ce8e0b55dac9c4aa9bf9c7a805761eae68"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"RELEASE-031 verified:\\n\\nCRITERION 1 (PASS):\\n- .github/workflows/docker-build.yml:93: `image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}` inside Scan image step (uses aquasecurity/trivy-action@v0.36.0); old `${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.ref_name }}` removed (git show HEAD diff).\\n- Same-source seam: Build and push step uses `tags: ${{ steps.meta.outputs.tags }}` / `labels: ${{ steps.meta.outputs.labels }}` from step id `meta` \\u2014 identical source as the scan ref.\\n- Runtime proof, tag-triggered: `gh run view 46568448074` \\u2192 headSha 5109be587e8887a8a7c22317ce7c868b81d0b81e (= HEAD), conclusion success, Scan image step conclusion success; trigger = push of tag v0.2.0 (gh run list).\\n- Job log of 46568448074: `image-ref: ghcr.io/wojons/muster:0.2.0` and `Running Trivy with options: trivy image ghcr.io/wojons/muster:0.2.0`; push log: `pushing manifest for ghcr.io/wojons/muster:0.2.0@sha256:02d74b7ef8...` \\u2014 scanned ref IS a tag the same run pushed, same digest. (Note tags[0] sorted \\u2192 :0.2.0, not :latest; v-prefix stripped by semver {{version}} as diagnosed.)\\n- Back-compat: main-branch push run 46563802786 of same commit \\u2192 success.\\n- No product code change: `git show HEAD --name-only` \\u2192 only .coding-hermes/board/events.jsonl, .coding-hermes/board/tasks.jsonl, .github/workflows/docker-build.yml.\\n- Fresh tests per .gitreins/config.yaml test_command: `go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security)` \\u2192 EXITCODE=0 (/tmp/gotest.log, 63 lines all ok/no test files).\\n\\nDERIVED CRITERIA: none needed \\u2014 trivial one-line CI workflow fix, fully evidenced at runtime; no new flag/loop/config surface to trace. (PR-triggered runs' Scan image failure is pre-existing and unchanged by this commit: Nov-16 run 43798341850 failed identically with image-ref ghcr.io/wojons/muster:4/merge because build-push-action has push:false on pull_request \\u2014 recorded as failure_mode, not a criterion, since the criterion's scope is the tag-trigger path and metadata-output derivation holds on every event that pushes.)\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "9cd35a7877e141662c831cdc91dc9e7f90f33ee4e8b0ad5c9e2e92eae3e2a4a1"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 6791
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": ""
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.021s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.021s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 docker-build.yml Scan image image-ref is derived from the docker/metadata-action metadata output so the scanned ref is always a pushed tag; a tag-triggered Docker Build run concludes success; no product code change.: (a) Derivation: .github/workflows/docker-build.yml:93 sets `image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}` in the Scan image step (aquasecurity/trivy-action@v0.36.0); the old `ghcr.io/...:${{ github.ref_name }}` line was removed (git show HEAD diff). Same-source seam: Build and push uses `tags: ${{ steps.meta.outputs.tags }}` / `labels: ${{ steps.meta.outputs.labels }}` from the same `meta` step. (b) Tag-triggered success at HEAD: `gh run view 46568448074` \u2192 headSha 5109be587e8887a8a7c22317ce7c868b81d0b81e (= HEAD), conclusion success, and the Scan image step itself conclusion success; trigger is push of tag v0.2.0 (gh run list). (c) Scanned ref is a pushed tag: job log of 46568448074 shows `image-ref: ghcr.io/wojons/muster:0.2.0` and `Running Trivy with options: trivy image ghcr.io/wojons/muster:0.2.0`, while the same run's push log shows `pushing manifest for ghcr.io/wojons/muster:0.2.0@sha256:02d74b7ef8...` \u2014 identical ref, so the v-prefix/stripping bug (MANIFEST_UNKNOWN on run 46550139486) is gone. Back-compat: main push run 46563802786 of the same commit also success. (d) No product code change: `git show HEAD --name-only` lists only .github/workflows/docker-build.yml plus .coding-hermes board bookkeeping. (e) Fresh tests per .gitreins/config.yaml test_command (`go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security)`) \u2192 EXITCODE=0 in /tmp/gotest.log. [resolution 0.08; docker-build.yml]\nThe Scan image ref now comes from the metadata-action output the push step used, and the tag-triggered run at this exact commit pushed and scanned ghcr.io/wojons/muster:0.2.0 and concluded success with only workflow/board files changed and the Go suite green (exit 0).\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T04:33:35.872148",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T04:33:35.971203+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 20265,
+        "truncated": false,
+        "source": "git show 5109be587e88"
+      }
+    ],
+    "task_id": "RELEASE-031"
+  }
+}

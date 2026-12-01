@@ -1,0 +1,452 @@
+{
+  "task_id": "REVIEW-MUSTER-14",
+  "task_title": "OAuth2 client-credentials grant wired into the CLI auth path",
+  "task_criteria": [
+    "PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config. FAILIF: zero non-test callers of the OAuth2 flow types remain, --type oauth2 is absent from auth add options, or the pkg/auth test suite fails."
+  ],
+  "passed": false,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "50025e64db0ca0fd1d24f4c7c2137bf62b1d14a1",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "7c9793f8ca11f3bbe4db693e0c5b95135a626e009e0a7a1955e8936d88d77805",
+  "working_tree_dirty_path_count": 5,
+  "items": [
+    {
+      "criterion": "PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config.",
+      "status": "PASS",
+      "detail": "(1) `go test ./pkg/auth -count=1` exit_code=0 \u2192 \"ok github.com/wojons/muster/pkg/auth 7.225s\"; the new integration test TestOAuth2ClientCredentialsIntegration (pkg/auth/oauth2_integration_test.go:142) drives a local httptest mock whose /token endpoint issues the first mint already expired (expires_in=0, line 74) and whose /api answers 401 for that expired token (line 94); the client (OAuth2Transport over OAuth2TokenSource over ClientCredentialsFlow, lines 114-121, http.DefaultTransport base) re-mints and the retry returns 200, asserted with tokenHits==2 and apiHits==2 (lines 152-164) \u2014 no test-only flags, no build tags, no fake clock; also passed with -race. (2) `git grep -n 'ClientCredentialsFlow' -- '*.go'` finds non-test callers wiring the CLI auth add path: internal/builtin/auth.go:204 (auth.NewClientCredentialsFlow validation inside addOAuth2Credential) and pkg/auth/oauth2_credential.go:209 (ResolveOAuth2Credential mint path). (3) internal/builtin/auth.go:108-113 registers --type/--token-url/--client-id/--client-secret/--scope flags on `auth add` (the command is registered in the CLI root at internal/builtin/root.go:116); addOAuth2Credential (auth.go:179-224) stores TokenURL/ClientID/Scopes/Grant=client_credentials in oauth2_credentials.json via auth.SaveOAuth2CredentialConfig (auth.go:214-220, written 0600) with the secret kept in the keychain only; `go test ./internal/builtin -run 'OAuth2|Auth' -count=1 -v` shows TestAuthAddOAuth2StoresConfig/Validation/ListShowsOAuth2Type/RemoveCleansOAuth2Config all --- PASS. FAILIF conditions all absent. [resolution 0.15; pkg/auth/oauth2_flow.go, non-_test.go]"
+    },
+    {
+      "criterion": "Reachability: the oauth2 grant is reachable from the real CLI entrypoint (root command \u2192 auth add; request/generated/reloaded commands \u2192 --auth resolution \u2192 mint)",
+      "status": "PASS",
+      "detail": "internal/builtin/root.go:116 registers newAuthCommand; internal/builtin/request.go:119 resolves --auth via auth.ResolveCredentialHeader \u2192 ResolveCredentialHeaderFrom (pkg/auth/credential.go:112) which routes type oauth2 to ResolveOAuth2Credential (credential.go:125-127) minting through NewClientCredentialsFlow (oauth2_credential.go:209); pkg/generator/generator.go:236,1327 and pkg/cmdstore/loader.go:39,304 resolve through auth.ResolveStored \u2014 same chain, so generated and reloaded commands reach the grant too. TestAuthAddOAuth2StoresConfig exercises the production resolve path end-to-end and observes grant_type=client_credentials, client_id, scope and client_secret arriving at the token endpoint (internal/builtin/auth_oauth2_test.go:145-152).",
+      "derived": true
+    },
+    {
+      "criterion": "Failure path: auth add --type oauth2 rejects missing --token-url/--client-id before storing anything, and auth remove cleans the grant config",
+      "status": "PASS",
+      "detail": "internal/builtin/auth.go:183-186 returns the required-flag errors before kc.Set/storeCredentialMeta; TestAuthAddOAuth2Validation subtests 'missing token url' and 'missing client id' both --- PASS asserting empty keychain store and NoFileExists(oauth2_credentials.json); auth remove deletes the grant config non-fatally for non-oauth2 types (auth.go:153-159); TestAuthRemoveCleansOAuth2Config --- PASS.",
+      "derived": true
+    },
+    {
+      "criterion": "Concurrency/idempotency: token minting is mutex-guarded and repeated resolution reuses the cached token without re-minting",
+      "status": "PASS",
+      "detail": "OAuth2TokenSource.Token holds ts.mu for check-and-mint (pkg/auth/oauth2_credential.go:145-160); sources are shared per (dir,name) via sync.Map registry (oauth2_credential.go:168-186); the integration test asserts the cached follow-up call does not mint again \u2014 tokenHits stays 2 after the second GET (pkg/auth/oauth2_integration_test.go:166-193), --- PASS; `go test ./pkg/auth -race -run OAuth2 -count=1` \u2192 ok 1.039s.",
+      "derived": true
+    },
+    {
+      "criterion": "Secret hygiene: the client secret never lands in the config file and is not echoed in errors",
+      "status": "PASS",
+      "detail": "Secret stored via kc.Set(authServiceName, name, clientSecret) (internal/builtin/auth.go:207); oauth2_credentials.json written 0600 holding only TokenURL/ClientID/Scopes/Grant (pkg/auth/oauth2_credential.go:94-97); test asserts require.NotContains(string(cfgData), \"cc-secret\") (internal/builtin/auth_oauth2_test.go:132-133); error paths in oauth2_credential.go:187-216 never interpolate the secret.",
+      "derived": true
+    },
+    {
+      "criterion": "Back-compat: api-key/bearer/basic credential add/remove keep their exact storage behavior",
+      "status": "PASS",
+      "detail": "TestAuthAddOtherTypesUnchanged --- PASS (internal/builtin/auth_oauth2_test.go:234-255): api-key add writes keychain + credentials.json and creates no oauth2 grant config; ResolveCredentialHeaderFrom only diverts when stored type == \"oauth2\" (pkg/auth/credential.go:124-127), leaving bearer/basic/api-key formatting untouched. Suites: go test ./internal/builtin -count=1 \u2192 ok 10.036s; ./cmd/openapi-cli, ./pkg/generator, ./pkg/cmdstore -count=1 \u2192 all ok; go vet on both packages clean; LSP diagnostics 0.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.023s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n6:24AM INF scanned ~32704945 bytes (32.70 MB) in 1.97s\n6:24AM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.023s\nok  \tgithub.com/wojons/muster/cmd/daemon\t20.500s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t24.775s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.492s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.016s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t12.249s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.112s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.282s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.222s\nok  \tgithub.com/wojons/muster/internal/builtin\t11.782s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.271s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.028s\nok  \tgithub.com/wojons/muster/internal/version\t0.024s\nok  \tgithub.com/wojons/muster/packaging\t0.344s\nok  \tgithub.com/wojons/muster/pkg/auth\t12.538s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.312s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.407s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.023s\nok  \tgithub.com/wojons/muster/pkg/client\t5.655s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.595s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.482s\nok  \tgithub.com/wojons/muster/pkg/config\t0.050s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.715s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.023s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.010s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.774s\nok  \tgithub.com/wojons/muster/pkg/log\t0.013s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.234s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.056s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.558s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.028s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.675s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.613s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.649s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.954s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t1.029s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.090s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.468s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.146s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.145s\nok  \tgithub.com/wojons/muster/pkg/request\t17.763s\nok  \tgithub.com/wojons/muster/pkg/response\t0.023s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.087s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.423s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.016s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.033s\nok  \tgithub.com/wojons/muster/test/docker\t3.080s\nok  \tgithub.com/wojons/muster/test/e2e\t11.770s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.018s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.012s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.038s\nok  \tgithub.com/wojons/muster/test/production\t6.087s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.027s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": false,
+      "any_failed": true,
+      "summary": "COMPLETE\n  \u2713 PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config.: (1) `go test ./pkg/auth -count=1` exit_code=0 \u2192 \"ok github.com/wojons/muster/pkg/auth 7.225s\"; the new integration test TestOAuth2ClientCredentialsIntegration (pkg/auth/oauth2_integration_test.go:142) drives a local httptest mock whose /token endpoint issues the first mint already expired (expires_in=0, line 74) and whose /api answers 401 for that expired token (line 94); the client (OAuth2Transport over OAuth2TokenSource over ClientCredentialsFlow, lines 114-121, http.DefaultTransport base) re-mints and the retry returns 200, asserted with tokenHits==2 and apiHits==2 (lines 152-164) \u2014 no test-only flags, no build tags, no fake clock; also passed with -race. (2) `git grep -n 'ClientCredentialsFlow' -- '*.go'` finds non-test callers wiring the CLI auth add path: internal/builtin/auth.go:204 (auth.NewClientCredentialsFlow validation inside addOAuth2Credential) and pkg/auth/oauth2_credential.go:209 (ResolveOAuth2Credential mint path). (3) internal/builtin/auth.go:108-113 registers --type/--token-url/--client-id/--client-secret/--scope flags on `auth add` (the command is registered in the CLI root at internal/builtin/root.go:116); addOAuth2Credential (auth.go:179-224) stores TokenURL/ClientID/Scopes/Grant=client_credentials in oauth2_credentials.json via auth.SaveOAuth2CredentialConfig (auth.go:214-220, written 0600) with the secret kept in the keychain only; `go test ./internal/builtin -run 'OAuth2|Auth' -count=1 -v` shows TestAuthAddOAuth2StoresConfig/Validation/ListShowsOAuth2Type/RemoveCleansOAuth2Config all --- PASS. FAILIF conditions all absent. [resolution 0.15; pkg/auth/oauth2_flow.go, non-_test.go]\n  \u2713 Reachability: the oauth2 grant is reachable from the real CLI entrypoint (root command \u2192 auth add; request/generated/reloaded commands \u2192 --auth resolution \u2192 mint): internal/builtin/root.go:116 registers newAuthCommand; internal/builtin/request.go:119 resolves --auth via auth.ResolveCredentialHeader \u2192 ResolveCredentialHeaderFrom (pkg/auth/credential.go:112) which routes type oauth2 to ResolveOAuth2Credential (credential.go:125-127) minting through NewClientCredentialsFlow (oauth2_credential.go:209); pkg/generator/generator.go:236,1327 and pkg/cmdstore/loader.go:39,304 resolve through auth.ResolveStored \u2014 same chain, so generated and reloaded commands reach the grant too. TestAuthAddOAuth2StoresConfig exercises the production resolve path end-to-end and observes grant_type=client_credentials, client_id, scope and client_secret arriving at the token endpoint (internal/builtin/auth_oauth2_test.go:145-152).\n  \u2713 Failure path: auth add --type oauth2 rejects missing --token-url/--client-id before storing anything, and auth remove cleans the grant config: internal/builtin/auth.go:183-186 returns the required-flag errors before kc.Set/storeCredentialMeta; TestAuthAddOAuth2Validation subtests 'missing token url' and 'missing client id' both --- PASS asserting empty keychain store and NoFileExists(oauth2_credentials.json); auth remove deletes the grant config non-fatally for non-oauth2 types (auth.go:153-159); TestAuthRemoveCleansOAuth2Config --- PASS.\n  \u2713 Concurrency/idempotency: token minting is mutex-guarded and repeated resolution reuses the cached token without re-minting: OAuth2TokenSource.Token holds ts.mu for check-and-mint (pkg/auth/oauth2_credential.go:145-160); sources are shared per (dir,name) via sync.Map registry (oauth2_credential.go:168-186); the integration test asserts the cached follow-up call does not mint again \u2014 tokenHits stays 2 after the second GET (pkg/auth/oauth2_integration_test.go:166-193), --- PASS; `go test ./pkg/auth -race -run OAuth2 -count=1` \u2192 ok 1.039s.\n  \u2713 Secret hygiene: the client secret never lands in the config file and is not echoed in errors: Secret stored via kc.Set(authServiceName, name, clientSecret) (internal/builtin/auth.go:207); oauth2_credentials.json written 0600 holding only TokenURL/ClientID/Scopes/Grant (pkg/auth/oauth2_credential.go:94-97); test asserts require.NotContains(string(cfgData), \"cc-secret\") (internal/builtin/auth_oauth2_test.go:132-133); error paths in oauth2_credential.go:187-216 never interpolate the secret.\n  \u2713 Back-compat: api-key/bearer/basic credential add/remove keep their exact storage behavior: TestAuthAddOtherTypesUnchanged --- PASS (internal/builtin/auth_oauth2_test.go:234-255): api-key add writes keychain + credentials.json and creates no oauth2 grant config; ResolveCredentialHeaderFrom only diverts when stored type == \"oauth2\" (pkg/auth/credential.go:124-127), leaving bearer/basic/api-key formatting untouched. Suites: go test ./internal/builtin -count=1 \u2192 ok 10.036s; ./cmd/openapi-cli, ./pkg/generator, ./pkg/cmdstore -count=1 \u2192 all ok; go vet on both packages clean; LSP diagnostics 0.\n  \u2717 Coverage FAILED \u2014 ungraded: PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config. FAILIF: zero non-test callers of the OAuth2 flow types remain, --type oauth2 is absent from auth add options, or the pkg/auth test suite fails.\nThe client-credentials grant is fully wired and proven: the pkg/auth suite passes (-count=1 and -race) including the mock-server 200\u2192401\u2192re-mint\u2192200 integration test with no test-only flags, git grep finds non-test ClientCredentialsFlow callers wiring both auth add and the resolution path, and auth add --type oauth2 with token-url/client-id/client-secret/scope persists to oauth2_credentials.json (secret keychain-only) \u2014 the one residual gap (production request path lacks the 401-retry transport) is outside the stated criteria. [uncovered failure paths: failure mode 0 (A cached token that is still client-live but revoked/expired server-side surfaces a raw 401 to the user: the production request path (internal/builtin/request.go:119 \u2192 AttachCredential, a static Authorization header) does not wrap its transport in OAuth2Transport, so the 401-driven re-mint-and-retry exists only in the pkg/auth library component, not in the command execution path \u2014 expiry-driven re-minting (the common case) works, server-side revocation before expiry does not self-heal): detected_by is empty \u2014 uncovered failure path]",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": false,
+          "output": "COMPLETE\n  \u2713 PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config.: (1) `go test ./pkg/auth -count=1` exit_code=0 \u2192 \"ok github.com/wojons/muster/pkg/auth 7.225s\"; the new integration test TestOAuth2ClientCredentialsIntegration (pkg/auth/oauth2_integration_test.go:142) drives a local httptest mock whose /token endpoint issues the first mint already expired (expires_in=0, line 74) and whose /api answers 401 for that expired token (line 94); the client (OAuth2Transport over OAuth2TokenSource over ClientCredentialsFlow, lines 114-121, http.DefaultTransport base) re-mints and the retry returns 200, asserted with tokenHits==2 and apiHits==2 (lines 152-164) \u2014 no test-only flags, no build tags, no fake clock; also passed with -race. (2) `git grep -n 'ClientCredentialsFlow' -- '*.go'` finds non-test callers wiring the CLI auth add path: internal/builtin/auth.go:204 (auth.NewClientCredentialsFlow validation inside addOAuth2Credential) and pkg/auth/oauth2_credential.go:209 (ResolveOAuth2Credential mint path). (3) internal/builtin/auth.go:108-113 registers --type/--token-url/--client-id/--client-secret/--scope flags on `auth add` (the command is registered in the CLI root at internal/builtin/root.go:116); addOAuth2Credential (auth.go:179-224) stores TokenURL/ClientID/Scopes/Grant=client_credentials in oauth2_credentials.json via auth.SaveOAuth2CredentialConfig (auth.go:214-220, written 0600) with the secret kept in the keychain only; `go test ./internal/builtin -run 'OAuth2|Auth' -count=1 -v` shows TestAuthAddOAuth2StoresConfig/Validation/ListShowsOAuth2Type/RemoveCleansOAuth2Config all --- PASS. FAILIF conditions all absent. [resolution 0.15; pkg/auth/oauth2_flow.go, non-_test.go]\n\n\u2026 [3792 chars omitted \u2014 6 line(s)] \u2026\nThe client-credentials grant is fully wired and proven: the pkg/auth suite passes (-count=1 and -race) including the mock-server 200\u2192401\u2192re-mint\u2192200 integration test with no test-only flags, git grep finds non-test ClientCredentialsFlow callers wiring both auth add and the resolution path, and auth add --type oauth2 with token-url/client-id/client-secret/scope persists to oauth2_credentials.json (secret keychain-only) \u2014 the one residual gap (production request path lacks the 401-retry transport) is outside the stated criteria. [uncovered failure paths: failure mode 0 (A cached token that is still client-live but revoked/expired server-side surfaces a raw 401 to the user: the production request path (internal/builtin/request.go:119 \u2192 AttachCredential, a static Authorization header) does not wrap its transport in OAuth2Transport, so the 401-driven re-mint-and-retry exists only in the pkg/auth library component, not in the command execution path \u2014 expiry-driven re-minting (the common case) works, server-side revocation before expiry does not self-heal): detected_by is empty \u2014 uncovered failure path]",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config.",
+                "status": "PASS",
+                "detail": "(1) `go test ./pkg/auth -count=1` exit_code=0 \u2192 \"ok github.com/wojons/muster/pkg/auth 7.225s\"; the new integration test TestOAuth2ClientCredentialsIntegration (pkg/auth/oauth2_integration_test.go:142) drives a local httptest mock whose /token endpoint issues the first mint already expired (expires_in=0, line 74) and whose /api answers 401 for that expired token (line 94); the client (OAuth2Transport over OAuth2TokenSource over ClientCredentialsFlow, lines 114-121, http.DefaultTransport base) re-mints and the retry returns 200, asserted with tokenHits==2 and apiHits==2 (lines 152-164) \u2014 no test-only flags, no build tags, no fake clock; also passed with -race. (2) `git grep -n 'ClientCredentialsFlow' -- '*.go'` finds non-test callers wiring the CLI auth add path: internal/builtin/auth.go:204 (auth.NewClientCredentialsFlow validation inside addOAuth2Credential) and pkg/auth/oauth2_credential.go:209 (ResolveOAuth2Credential mint path). (3) internal/builtin/auth.go:108-113 registers --type/--token-url/--client-id/--client-secret/--scope flags on `auth add` (the command is registered in the CLI root at internal/builtin/root.go:116); addOAuth2Credential (auth.go:179-224) stores TokenURL/ClientID/Scopes/Grant=client_credentials in oauth2_credentials.json via auth.SaveOAuth2CredentialConfig (auth.go:214-220, written 0600) with the secret kept in the keychain only; `go test ./internal/builtin -run 'OAuth2|Auth' -count=1 -v` shows TestAuthAddOAuth2StoresConfig/Validation/ListShowsOAuth2Type/RemoveCleansOAuth2Config all --- PASS. FAILIF conditions all absent. [resolution 0.15; pkg/auth/oauth2_flow.go, non-_test.go]",
+                "resolution_probability": 0.15,
+                "cited_path": "pkg/auth/oauth2_flow.go, non-_test.go"
+              },
+              {
+                "criterion": "Reachability: the oauth2 grant is reachable from the real CLI entrypoint (root command \u2192 auth add; request/generated/reloaded commands \u2192 --auth resolution \u2192 mint)",
+                "status": "PASS",
+                "detail": "internal/builtin/root.go:116 registers newAuthCommand; internal/builtin/request.go:119 resolves --auth via auth.ResolveCredentialHeader \u2192 ResolveCredentialHeaderFrom (pkg/auth/credential.go:112) which routes type oauth2 to ResolveOAuth2Credential (credential.go:125-127) minting through NewClientCredentialsFlow (oauth2_credential.go:209); pkg/generator/generator.go:236,1327 and pkg/cmdstore/loader.go:39,304 resolve through auth.ResolveStored \u2014 same chain, so generated and reloaded commands reach the grant too. TestAuthAddOAuth2StoresConfig exercises the production resolve path end-to-end and observes grant_type=client_credentials, client_id, scope and client_secret arriving at the token endpoint (internal/builtin/auth_oauth2_test.go:145-152).",
+                "derived": true
+              },
+              {
+                "criterion": "Failure path: auth add --type oauth2 rejects missing --token-url/--client-id before storing anything, and auth remove cleans the grant config",
+                "status": "PASS",
+                "detail": "internal/builtin/auth.go:183-186 returns the required-flag errors before kc.Set/storeCredentialMeta; TestAuthAddOAuth2Validation subtests 'missing token url' and 'missing client id' both --- PASS asserting empty keychain store and NoFileExists(oauth2_credentials.json); auth remove deletes the grant config non-fatally for non-oauth2 types (auth.go:153-159); TestAuthRemoveCleansOAuth2Config --- PASS.",
+                "derived": true
+              },
+              {
+                "criterion": "Concurrency/idempotency: token minting is mutex-guarded and repeated resolution reuses the cached token without re-minting",
+                "status": "PASS",
+                "detail": "OAuth2TokenSource.Token holds ts.mu for check-and-mint (pkg/auth/oauth2_credential.go:145-160); sources are shared per (dir,name) via sync.Map registry (oauth2_credential.go:168-186); the integration test asserts the cached follow-up call does not mint again \u2014 tokenHits stays 2 after the second GET (pkg/auth/oauth2_integration_test.go:166-193), --- PASS; `go test ./pkg/auth -race -run OAuth2 -count=1` \u2192 ok 1.039s.",
+                "derived": true
+              },
+              {
+                "criterion": "Secret hygiene: the client secret never lands in the config file and is not echoed in errors",
+                "status": "PASS",
+                "detail": "Secret stored via kc.Set(authServiceName, name, clientSecret) (internal/builtin/auth.go:207); oauth2_credentials.json written 0600 holding only TokenURL/ClientID/Scopes/Grant (pkg/auth/oauth2_credential.go:94-97); test asserts require.NotContains(string(cfgData), \"cc-secret\") (internal/builtin/auth_oauth2_test.go:132-133); error paths in oauth2_credential.go:187-216 never interpolate the secret.",
+                "derived": true
+              },
+              {
+                "criterion": "Back-compat: api-key/bearer/basic credential add/remove keep their exact storage behavior",
+                "status": "PASS",
+                "detail": "TestAuthAddOtherTypesUnchanged --- PASS (internal/builtin/auth_oauth2_test.go:234-255): api-key add writes keychain + credentials.json and creates no oauth2 grant config; ResolveCredentialHeaderFrom only diverts when stored type == \"oauth2\" (pkg/auth/credential.go:124-127), leaving bearer/basic/api-key formatting untouched. Suites: go test ./internal/builtin -count=1 \u2192 ok 10.036s; ./cmd/openapi-cli, ./pkg/generator, ./pkg/cmdstore -count=1 \u2192 all ok; go vet on both packages clean; LSP diagnostics 0.",
+                "derived": true
+              }
+            ],
+            "summary": "The client-credentials grant is fully wired and proven: the pkg/auth suite passes (-count=1 and -race) including the mock-server 200\u2192401\u2192re-mint\u2192200 integration test with no test-only flags, git grep finds non-test ClientCredentialsFlow callers wiring both auth add and the resolution path, and auth add --type oauth2 with token-url/client-id/client-secret/scope persists to oauth2_credentials.json (secret keychain-only) \u2014 the one residual gap (production request path lacks the 401-retry transport) is outside the stated criteria. [uncovered failure paths: failure mode 0 (A cached token that is still client-live but revoked/expired server-side surfaces a raw 401 to the user: the production request path (internal/builtin/request.go:119 \u2192 AttachCredential, a static Authorization header) does not wrap its transport in OAuth2Transport, so the 401-driven re-mint-and-retry exists only in the pkg/auth library component, not in the command execution path \u2014 expiry-driven re-minting (the common case) works, server-side revocation before expiry does not self-heal): detected_by is empty \u2014 uncovered failure path]",
+            "ungraded_criteria": [
+              "PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config. FAILIF: zero non-test callers of the OAuth2 flow types remain, --type oauth2 is absent from auth add options, or the pkg/auth test suite fails."
+            ],
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 7292
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "ungraded_criteria": [
+        "PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config. FAILIF: zero non-test callers of the OAuth2 flow types remain, --type oauth2 is absent from auth add options, or the pkg/auth test suite fails."
+      ],
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 7292
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"REVIEW-MUSTER-14\"}",
+          "exit_code": 0,
+          "output_sha": "07aaf5f00ef7a38ab79d262c9c56fad791936e31f5adffb8a79528bd7b1e33c5"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log --oneline -15 && git status --short | head -20",
+          "exit_code": 0,
+          "output_sha": "a7dd3377fcf45e23891c679730d20eaae862dd08788cf93852719337841a63ff"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show --stat a7e480bb | head -40",
+          "exit_code": 0,
+          "output_sha": "91fb68dfbacb32196bf0c4ea818bb09ce01d54bfbcbd5208b925be0753bbb1ba"
+        },
+        {
+          "tool": "run_command",
+          "command": "git grep -n 'ClientCredentialsFlow' -- '*.go'",
+          "exit_code": 0,
+          "output_sha": "37fb8a9734a31b5fac8503f8a63da12a99c18b9d7d764b81bc5b59334be4473b"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"pkg/auth/oauth2_client_credentials.go\"}",
+          "exit_code": 0,
+          "output_sha": "1315ac2ea5baccbc1a7cb3050cafb0a61de2b0b2c2c6f98401a7276ee857c4ad"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls pkg/auth/ | head -40 && wc -l pkg/auth/oauth2*.go",
+          "exit_code": 0,
+          "output_sha": "0321b6e9230ec6ced84e1417d5a15dbb829d1cf905db53e6dda54ef09bf59d48"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"pkg/auth/oauth2_credential.go\"}",
+          "exit_code": 0,
+          "output_sha": "53d3cb0189507ca01aead506c8b6cca8f9bd3fe14d784c5c8f523beb332e3d5f"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"pkg/auth/oauth2_transport.go\"}",
+          "exit_code": 0,
+          "output_sha": "a85afdf1e994c62d2d87f5e59d22e779aba5749e7d60914c2cbe7a9b9c4933df"
+        },
+        {
+          "tool": "run_command",
+          "command": "git grep -n \"oauth2\" -- internal/builtin/auth.go | head -60",
+          "exit_code": 0,
+          "output_sha": "f20846b87e279cd59839abebc563f8631990f800e0a5bb7ec26ca5457f11cb3c"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 340, \"path\": \"internal/builtin/auth.go\"}",
+          "exit_code": 0,
+          "output_sha": "ee56ed3804e6987fee9473ff2e5080412e1b76770e6182090cc37cfb1187f7eb"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 340,478p internal/builtin/auth.go",
+          "exit_code": 0,
+          "output_sha": "bb8c7c6b0f97b387f674df9c71afca0644e0c762e9d00dd3dd398f8786b94b5d"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"pkg/auth/oauth2_integration_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "52bfcd72c39967c1895062b8ab2fff1ee67ee683fad7835307b5902dcc91bc38"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 60, \"path\": \"pkg/auth/oauth2_flow.go\"}",
+          "exit_code": 0,
+          "output_sha": "ef0b51e025f4f27c0bed149ef0796587f890f1dd749ddfde6336ca3ad7656ab4"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./pkg/auth -count=1 2>&1 | tail -20",
+          "exit_code": 0,
+          "output_sha": "9ba9517c37082106eb1eb4d3830bdc8a4f3c5955cb159f31c1c747931817d151"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: (1) `go test ./pkg/auth -count=1` exit_code=0, output \\\"ok github.com/wojons/muster/pkg/auth 7.225s\\\". New integration test pkg/auth/oauth2_integration_test.go:142 TestOAuth2ClientCredentialsIntegration drives a local httptest token endpoint mock: first mint expires_in=0 (oauth2_integration_test.go:74), protected /api answers 401 for expired token (line 94), transport invalidates+re-mints and retry yields 200 with tokenHits==2 asserted (lines 152-164). No test-only flags: client built from OAuth2Transport{Base: http.DefaultTransport, Source: NewOAuth2TokenSource(flow)} with no build tags, no env toggles, no stubbed time (oauth2_integration_test.go:117-121). (2) git grep -n 'ClientCredentialsFlow' -- '*.go' shows non-test caller internal/builtin/auth.go:204 (auth.NewClientCredentialsFlow validation inside addOAuth2Credential, which backs `auth add --type oauth2`) plus pkg/auth/oauth2_credential.go:209 (ResolveOAuth2Credential mint path). (3) internal/builtin/auth.go:108-113 registers --type/--token-url/--client-id/--client-secret/--scope flags; addOAuth2Credential (auth.go:179-224) stores TokenURL/ClientID/Scopes/Grant in oauth2_credentials.json via auth.SaveOAuth2CredentialConfig (auth.go:214-220).\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "49459237ad9e96044fa3d811caab23994cecdc1cab692e59a239cb3acd5c3ea2"
+        },
+        {
+          "tool": "run_command",
+          "command": "go vet ./pkg/auth ./internal/builtin 2>&1 | head; go test ./pkg/auth -run 'TestOAuth2' -count=1 -v 2>&1 | grep -E '^(=== RUN|--- (PASS|FAIL)|ok|FAIL)' | head -30",
+          "exit_code": 0,
+          "output_sha": "b098a6efa26cdb937ae594f575d1874baea2fc5ac808b3881bbd147fe704b7b2"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/builtin -run 'OAuth2|Auth' -count=1 -v 2>&1 | grep -E '^(--- (PASS|FAIL)|ok|FAIL|=== RUN)' | head -40",
+          "exit_code": 0,
+          "output_sha": "b96cb7095e83d4ab723e72a9baf39a2d61110edc453e687df111b6f3f6d2703e"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 120, \"path\": \"pkg/auth/credential.go\"}",
+          "exit_code": 0,
+          "output_sha": "4ed1dd7be4a72a9109793dd183de32369664d476036e694ecc782f7d1e59135f"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"offset\": 120, \"path\": \"pkg/auth/credential.go\"}",
+          "exit_code": 0,
+          "output_sha": "888c760884f82efbbb2c8889aca292163f00ac02487f635f7e959e5897bc05b1"
+        },
+        {
+          "tool": "run_command",
+          "command": "git grep -n \"ResolveCredentialHeaderFrom\\|ResolveCredentialHeader(\" -- '*.go' | grep -v _test | head -20",
+          "exit_code": 0,
+          "output_sha": "db8041cce87d8f011eadca36462287d885af2053007d5ea038a420dfa0ef7cd5"
+        },
+        {
+          "tool": "run_command",
+          "command": "git grep -n \"ResolveStored\\|ResetOAuth2TokenSources\" -- '*.go' | grep -v 'pkg/auth' | head -20; echo ---; git grep -rn \"oauth2\" -- internal/builtin/request.go | head; echo ---; ls internal/builtin/*auth*test* 2>/dev/null; git grep -ln \"TestAuthAddOAuth2StoresConfig\" -- '*.go'",
+          "exit_code": 0,
+          "output_sha": "3dc1574c90f238ff21f9d9390804fa11c309f880a26c3b3e9503823be0d839a4"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/builtin/auth_oauth2_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "043e717bf2c2a93f28fb90c9c79809e52d6048d1c1e8ae3d966dad6ae26519aa"
+        },
+        {
+          "tool": "run_command",
+          "command": "git grep -n \"newAuthCommand\" -- '*.go'; echo ---; git grep -n \"LoadCredentialType\" -- '*.go' | head; echo ---; git grep -n \"func.*IsExpired\\|expiryGrace\\|grace\" -- pkg/auth/token.go",
+          "exit_code": 0,
+          "output_sha": "76a754435297eca3d3115ad206efb72cc16964bcd1bfb2ee5c9c6d517d474637"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"pkg/auth/token.go\"}",
+          "exit_code": 0,
+          "output_sha": "f7115c5197f2dce8fe3eef4ec6da701063f64e368184d9e580fe59404c1e5573"
+        },
+        {
+          "tool": "scan_security",
+          "command": "scan_security {\"path\": \"pkg/auth\"}",
+          "exit_code": 1,
+          "output_sha": "5e0d7bc741a81111ae0de095711667c687dd96144bddb05f9ada127954bef57f"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 105,125p internal/builtin/root.go; echo ---; gofmt -l pkg/auth internal/builtin | head; echo 'gofmt-done'",
+          "exit_code": 0,
+          "output_sha": "76a82dd4a91ca8dea05e9f70f157cce8c838a80ab5a5feb7dfb39f281bd3f85a"
+        },
+        {
+          "tool": "run_command",
+          "command": "git grep -n \"AuthorizationCodeFlow\" -- '*.go' | grep -v _test; echo '---END-NONTEST---'; git grep -n \"NewAuthorizationCodeFlow\\|AuthorizationCodeFlow{\" -- '*.go' | head",
+          "exit_code": 0,
+          "output_sha": "789afe97ceb2234fb5a9878a23c708962417bf660f61e05bebcc0d893a55a28f"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"resolveStoredFn\\|ResolveStored\" pkg/generator/generator.go pkg/cmdstore/loader.go | head -20; sed -n 225,245p pkg/generator/generator.go",
+          "exit_code": 0,
+          "output_sha": "a48ffb01dc806361a8f72b9549db3ac2d6c1c27f96f184837a30b20707815de9"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Derived criteria (proposed before grading):\\n- derived_0: Reachability \\u2014 the oauth2 credential resolution path is reachable from the real CLI entrypoint: root.go registers newAuthCommand (internal/builtin/root.go:116) and request/generated/reloaded command surfaces resolve --auth through auth.ResolveStored -> ResolveCredentialHeaderFrom -> ResolveOAuth2Credential (pkg/auth/credential.go:125-127), i.e. the ClientCredentialsFlow non-test call chain runs in production, not only in tests.\\n- derived_1: Failure path \\u2014 `auth add --type oauth2` with missing --token-url / --client-id returns an error and stores nothing (no keychain entry, no oauth2_credentials.json), and removal cleans the grant config; TestAuthAddOAuth2Validation + TestAuthRemoveCleansOAuth2Config cover this.\\n- derived_2: Concurrency/idempotency \\u2014 OAuth2TokenSource.Token is mutex-guarded (single mint per call), and the per-(dir,name) source registry means repeated resolution reuses the cached token; the integration test asserts a follow-up call does NOT mint again (tokenHits stays 2).\\n- derived_3: Secret hygiene \\u2014 the client secret is stored only in the keychain; oauth2_credentials.json never contains it (0600 perms), asserted by require.NotContains(cfgData, \\\"cc-secret\\\") in TestAuthAddOAuth2StoresConfig.\\n- derived_4: Non-regression/back-compat \\u2014 api-key/bearer/basic add/remove keep their exact storage behavior (TestAuthAddOtherTypesUnchanged) and the full openapi-cli + pkg/auth suites pass.\\n\", \"key\": \"derived_list\"}",
+          "exit_code": 0,
+          "output_sha": "57abd73b4090d4676ef7003927f8b3a32409dc5eb76cf1e203913b8dda061eb7"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./cmd/openapi-cli ./pkg/generator ./pkg/cmdstore -count=1 2>&1 | tail -5",
+          "exit_code": 0,
+          "output_sha": "841e7101ca24533ad5fcaf72dae874e9bc33ecd365f7ac929b9a1a1f30ec54a4"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/builtin -count=1 2>&1 | tail -3; go test ./pkg/auth -race -count=1 -run 'OAuth2' 2>&1 | tail -3",
+          "exit_code": 0,
+          "output_sha": "ae4a4e9312c2aebdbd18d89755ef3c8a93403fc499aa902aa319268a2379620b"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: derived_0 \\u2014 Reachability: internal/builtin/root.go:116 registers newAuthCommand in the CLI root command; internal/builtin/request.go:119 resolves --auth via auth.ResolveCredentialHeader(kc, name) \\u2192 ResolveCredentialHeaderFrom (pkg/auth/credential.go:112) which routes oauth2-typed credentials to ResolveOAuth2Credential (pkg/auth/credential.go:125-127), which mints via NewClientCredentialsFlow (pkg/auth/oauth2_credential.go:209). Generated commands (pkg/generator/generator.go:236,1327) and reloaded commands (pkg/cmdstore/loader.go:39,304) go through auth.ResolveStored \\u2014 the same chain. Verified the wiring in production (non-test) files; TestAuthAddOAuth2StoresConfig observes the mint end-to-end through the real resolve path.\\n\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "5d7d1d8a372e1b23a5831d14642ca2b59f50b7a585b7e09f107df231182aece4"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: derived_1 \\u2014 Failure path: internal/builtin/auth.go:183-186 returns \\\"--token-url is required for --type oauth2\\\" / \\\"--client-id is required for --type oauth2\\\" before any store; TestAuthAddOAuth2Validation (internal/builtin/auth_oauth2_test.go:184-212, ran via `go test ./internal/builtin -run 'OAuth2|Auth' -count=1 -v`, both subtests --- PASS) asserts kc.store empty and NoFileExists(oauth2_credentials.json). auth remove also cleans grant config (auth.go:154-159; TestAuthRemoveCleansOAuth2Config PASS). Invalid configs are also rejected at add time by auth.NewClientCredentialsFlow validation (auth.go:204).\\n\\nPASS: derived_2 \\u2014 Concurrency/idempotency: OAuth2TokenSource.Token is mutex-guarded, at most one mint per call (pkg/auth/oauth2_credential.go:145-160); per-(dir,name) source registry (oauth2_credential.go:168-186) reuses cached sources. Integration test asserts a cached follow-up call does not re-mint: tokenHits stays at 2 after the second GET (pkg/auth/oauth2_integration_test.go:166-193) \\u2014 TestOAuth2ClientCredentialsIntegration --- PASS; also `go test ./pkg/auth -race -run OAuth2 -count=1` \\u2192 \\\"ok github.com/wojons/muster/pkg/auth 1.039s\\\".\\n\\nPASS: derived_3 \\u2014 Secret hygiene: client secret goes to keychain only (internal/builtin/auth.go:207 kc.Set(authServiceName, name, clientSecret)); oauth2_credentials.json holds TokenURL/ClientID/Scopes/Grant and is written 0600 (pkg/auth/oauth2_credential.go:94-97 os.WriteFile(path, data, 0600)); test asserts require.NotContains(string(cfgData), \\\"cc-secret\\\") in TestAuthAddOAuth2StoresConfig (internal/builtin/auth_oauth2_test.go:132-133).\\n\\nPASS: derived_4 \\u2014 Back-compat: TestAuthAddOtherTypesUnchanged (internal/builtin/auth_oauth2_test.go:234-255, --- PASS) proves api-key add keeps keychain+credentials.json storage with no oauth2 config file; auth remove for non-oauth2 types tolerates missing grant config (auth.go:153-159). Suites: `go test ./cmd/openapi-cli ./pkg/generator ./pkg/cmdstore -count=1` \\u2192 all ok; `go test ./internal/builtin -count=1` \\u2192 ok 10.036s; pkg/auth full suite \\u2192 ok 7.225s.\\n\", \"key\": \"verified_derived_1_4\"}",
+          "exit_code": 0,
+          "output_sha": "260eea90c81a9b42d75d787af6831edbf2df8778698762fdedab4fbdd646c188"
+        },
+        {
+          "tool": "read_lsp_diagnostics",
+          "command": "read_lsp_diagnostics {}",
+          "exit_code": 0,
+          "output_sha": "ef420cbeebd549fc8c5438d6ea41a3e521fa58e29563c4cae80f491b9bfe2143"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"oauth2\\|OAuth2\" docs/ --include='*.md' -il | head -5; git grep -n \"auth add\" -- docs/*.md | grep -i oauth | head -5",
+          "exit_code": 0,
+          "output_sha": "f8974d72274d5b89fac8731be03dce1914635826c722395ef16447da8ee8a256"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show a7e480bb --stat | tail -25",
+          "exit_code": 0,
+          "output_sha": "bc39fddbb0f0c02b5f6f78f376cb561df340638ce0b35de55128a174096f8b73"
+        },
+        {
+          "tool": "run_command",
+          "command": "git grep -n \"OAuth2Transport\" -- '*.go' | grep -v _test; echo '---END-NONTEST-TRANSPORT---'; git grep -n \"OAuth2Transport\" -- '*.go' | grep _test | head",
+          "exit_code": 0,
+          "output_sha": "ce78b076a5839177ab7996a31ff20c3ccbcca5be5f3524d28859e5281d0898b0"
+        }
+      ]
+    }
+  },
+  "ungraded_criteria": [
+    "PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config. FAILIF: zero non-test callers of the OAuth2 flow types remain, --type oauth2 is absent from auth add options, or the pkg/auth test suite fails."
+  ],
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 7292
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": ""
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.023s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.023s\n\nStage tier2: FAIL\n  COMPLETE\n  \u2713 PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config.: (1) `go test ./pkg/auth -count=1` exit_code=0 \u2192 \"ok github.com/wojons/muster/pkg/auth 7.225s\"; the new integration test TestOAuth2ClientCredentialsIntegration (pkg/auth/oauth2_integration_test.go:142) drives a local httptest mock whose /token endpoint issues the first mint already expired (expires_in=0, line 74) and whose /api answers 401 for that expired token (line 94); the client (OAuth2Transport over OAuth2TokenSource over ClientCredentialsFlow, lines 114-121, http.DefaultTransport base) re-mints and the retry returns 200, asserted with tokenHits==2 and apiHits==2 (lines 152-164) \u2014 no test-only flags, no build tags, no fake clock; also passed with -race. (2) `git grep -n 'ClientCredentialsFlow' -- '*.go'` finds non-test callers wiring the CLI auth add path: internal/builtin/auth.go:204 (auth.NewClientCredentialsFlow validation inside addOAuth2Credential) and pkg/auth/oauth2_credential.go:209 (ResolveOAuth2Credential mint path). (3) internal/builtin/auth.go:108-113 registers --type/--token-url/--client-id/--client-secret/--scope flags on `auth add` (the command is registered in the CLI root at internal/builtin/root.go:116); addOAuth2Credential (auth.go:179-224) stores TokenURL/ClientID/Scopes/Grant=client_credentials in oauth2_credentials.json via auth.SaveOAuth2CredentialConfig (auth.go:214-220, written 0600) with the secret kept in the keychain only; `go test ./internal/builtin -run 'OAuth2|Auth' -count=1 -v` shows TestAuthAddOAuth2StoresConfig/Validation/ListShowsOAuth2Type/RemoveCleansOAuth2Config all --- PASS. FAILIF conditions all absent. [resolution 0.15; pkg/auth/oauth2_flow.go, non-_test.go]\n  \u2713 Reachability: the oauth2 grant is reachable from the real CLI entrypoint (root command \u2192 auth add; request/generated/reloaded commands \u2192 --auth resolution \u2192 mint): internal/builtin/root.go:116 registers newAuthCommand; internal/builtin/request.go:119 resolves --auth via auth.ResolveCredentialHeader \u2192 ResolveCredentialHeaderFrom (pkg/auth/credential.go:112) which routes type oauth2 to ResolveOAuth2Credential (credential.go:125-127) minting through NewClientCredentialsFlow (oauth2_credential.go:209); pkg/generator/generator.go:236,1327 and pkg/cmdstore/loader.go:39,304 resolve through auth.ResolveStored \u2014 same chain, so generated and reloaded commands reach the grant too. TestAuthAddOAuth2StoresConfig exercises the production resolve path end-to-end and observes grant_type=client_credentials, client_id, scope and client_secret arriving at the token endpoint (internal/builtin/auth_oauth2_test.go:145-152).\n  \u2713 Failure path: auth add --type oauth2 rejects missing --token-url/--client-id before storing anything, and auth remove cleans the grant config: internal/builtin/auth.go:183-186 returns the required-flag errors before kc.Set/storeCredentialMeta; TestAuthAddOAuth2Validation subtests 'missing token url' and 'missing client id' both --- PASS asserting empty keychain store and NoFileExists(oauth2_credentials.json); auth remove deletes the grant config non-fatally for non-oauth2 types (auth.go:153-159); TestAuthRemoveCleansOAuth2Config --- PASS.\n  \u2713 Concurrency/idempotency: token minting is mutex-guarded and repeated resolution reuses the cached token without re-minting: OAuth2TokenSource.Token holds ts.mu for check-and-mint (pkg/auth/oauth2_credential.go:145-160); sources are shared per (dir,name) via sync.Map registry (oauth2_credential.go:168-186); the integration test asserts the cached follow-up call does not mint again \u2014 tokenHits stays 2 after the second GET (pkg/auth/oauth2_integration_test.go:166-193), --- PASS; `go test ./pkg/auth -race -run OAuth2 -count=1` \u2192 ok 1.039s.\n  \u2713 Secret hygiene: the client secret never lands in the config file and is not echoed in errors: Secret stored via kc.Set(authServiceName, name, clientSecret) (internal/builtin/auth.go:207); oauth2_credentials.json written 0600 holding only TokenURL/ClientID/Scopes/Grant (pkg/auth/oauth2_credential.go:94-97); test asserts require.NotContains(string(cfgData), \"cc-secret\") (internal/builtin/auth_oauth2_test.go:132-133); error paths in oauth2_credential.go:187-216 never interpolate the secret.\n  \u2713 Back-compat: api-key/bearer/basic credential add/remove keep their exact storage behavior: TestAuthAddOtherTypesUnchanged --- PASS (internal/builtin/auth_oauth2_test.go:234-255): api-key add writes keychain + credentials.json and creates no oauth2 grant config; ResolveCredentialHeaderFrom only diverts when stored type == \"oauth2\" (pkg/auth/credential.go:124-127), leaving bearer/basic/api-key formatting untouched. Suites: go test ./internal/builtin -count=1 \u2192 ok 10.036s; ./cmd/openapi-cli, ./pkg/generator, ./pkg/cmdstore -count=1 \u2192 all ok; go vet on both packages clean; LSP diagnostics 0.\n  \u2717 Coverage FAILED \u2014 ungraded: PROOF: (1) go test ./pkg/auth -count=1 passes with a new integration test that drives a local token endpoint mock (token request -> 200, then 401 after expiry -> refresh -> 200) with no test-only flags. (2) git grep -n 'ClientCredentialsFlow' -- '*.go' finds at least one caller outside pkg/auth/oauth2_flow.go and non-_test.go files that wires the CLI auth add path. (3) The openapi-cli auth add command supports --type oauth2 with token-url, client-id, client-secret and scope options stored in config. FAILIF: zero non-test callers of the OAuth2 flow types remain, --type oauth2 is absent from auth add options, or the pkg/auth test suite fails.\nThe client-credentials grant is fully wired and proven: the pkg/auth suite passes (-count=1 and -race) including the mock-server 200\u2192401\u2192re-mint\u2192200 integration test with no test-only flags, git grep finds non-test ClientCredentialsFlow callers wiring both auth add and the resolution path, and auth add --type oauth2 with token-url/client-id/client-secret/scope persists to oauth2_credentials.json (secret keychain-only) \u2014 the one residual gap (production request path lacks the 401-retry transport) is outside the stated criteria. [uncovered failure paths: failure mode 0 (A cached token that is still client-live but revoked/expired server-side surfaces a raw 401 to the user: the production request path (internal/builtin/request.go:119 \u2192 AttachCredential, a static Authorization header) does not wrap its transport in OAuth2Transport, so the 401-driven re-mint-and-retry exists only in the pkg/auth library component, not in the command execution path \u2014 expiry-driven re-minting (the common case) works, server-side revocation before expiry does not self-heal): detected_by is empty \u2014 uncovered failure path]\n\nOverall: FAIL \u2717",
+  "evaluated_at": "2026-12-01T11:33:31.356071",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T11:33:31.390271+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 9146,
+        "truncated": false,
+        "source": "git show 50025e64db0c"
+      }
+    ],
+    "task_id": "REVIEW-MUSTER-14"
+  }
+}

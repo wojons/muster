@@ -1,0 +1,430 @@
+{
+  "task_id": "RELEASE-014",
+  "task_title": "First public release v0.2.0 is published and gates green at one SHA",
+  "task_criteria": [
+    "CI / Build / Cross-Platform Tests / Docker Build all conclude success at the exact commit tagged v0.2.0; RELEASE-015 and RELEASE-016 are complete; the GitHub Release for v0.2.0 exists with 6 platform archives x 3 binaries plus checksums.txt; owner go-ahead recorded 2026-11-29. FAILIF: any gate red at the tagged SHA, the release is missing assets, or a Release object did not exist when the tag was re-pointed."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "5109be587e8887a8a7c22317ce7c868b81d0b81e",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "2d62bde2164074f9269662722420e4dd7f946441b81d9baa79e097f4c87d6c6b",
+  "working_tree_dirty_path_count": 4,
+  "items": [
+    {
+      "criterion": "CI / Build / Cross-Platform Tests / Docker Build all conclude success at the exact commit tagged v0.2.0; RELEASE-015 and RELEASE-016 are complete; the GitHub Release for v0.2.0 exists with 6 platform archives x 3 binaries plus checksums.txt; owner go-ahead recorded 2026-11-29. FAILIF: any gate red at the tagged SHA, the release is missing assets, or a Release object did not exist when the tag was re-pointed.",
+      "status": "PASS",
+      "detail": "Gates at tagged SHA: `gh run list -R wojons/muster --commit 5109be587e8887a8a7c22317ce7c868b81d0b81e` (exit 0) \u2192 CI 46563802632, Build 46563802602, Cross-Platform Tests 46563802634, Docker Build 46563802786 all completed/success at 2026-12-01T02:48:07Z (four newer re-runs at the same SHA 46568448025/46568448074/46568376695/46568376646 also success \u2014 the red tag-ref runs 46525741111/46538216874/46550139486 are at earlier re-pointed tag SHAs, not at the final one). One-SHA coherence: `git ls-remote origin` \u2192 refs/heads/main=5109be58, tag v0.2.0 (annotated object 8784a5d2) peels via `git cat-file -p` to object 5109be58 = local HEAD, and the annotated tag message cites exactly those four run IDs. RELEASE-015 complete (tasks.jsonl final block, updated 2026-11-11 22:56:03, commit 9524f6f2) and RELEASE-016 complete (updated 2026-11-11 20:27:33, commit 0d44df5a) \u2014 no later reopen blocks. Release: `gh api repos/wojons/muster/releases/tags/v0.2.0` \u2192 id 464254153, draft=false, published 2026-12-01T03:47:20Z, author github-actions[bot]. Assets all state=uploaded: checksums.txt + muster-v0.2.0-{darwin-amd64,darwin-arm64,linux-amd64,linux-arm64}.tar.gz + muster-v0.2.0-{windows-amd64,windows-arm64}.zip. 3-binaries-per-archive verified by download: linux-amd64 tarball contains openapi-cli/openapi-mcp/openapi-daemon; windows-arm64 zip contains the three .exe; Makefile:74-88 (PLATFORMS 6 targets, RELEASE_TARGETS 3 binaries) generates the same structure. Checksums.txt content fetched live; downloaded linux-amd64 (4b7d5651\u2026) and windows-arm64 (fb4cc98a\u2026) match their lines exactly. Owner go-ahead: tasks.jsonl line 337 RELEASE-014 foreman_note 'OWNER-AUTHORIZED TO CUT 2026-11-29 (Bane, verbatim: \"go make the release \u2014 we have a release manager\u2026\")' with events.jsonl id 1795164467717878264 ts 2026-11-29 23:25:46 actor owner-rulings-apply. FAILIF-c (Release absent when tag re-pointed): tag re-point history 7390b0ac (2026-11-30 15:33) \u2192 9803b8e0 (16:18) \u2192 f71bb712 (17:40) \u2192 4c513eca (19:15) \u2192 5109be58 (21:47) per `git show -s --format=%ci`; Release created_at 2026-12-01T03:25:41Z, published 03:47:20Z \u2014 the first Release object was created ~6h after the final tag re-point, and the tag annotation records 'Tag re-pointed \u2026 before any Release object existed'; Releases API lists exactly one release (v0.2.0), so no stale Release ever existed to go stale. Local proof at HEAD (identical tree to tag): `go build ./...` BUILD OK; `go test -count=1 ./internal/version ./packaging ./test/upgrade ./pkg/cli` exit 0 all ok; tier-1 suite (63 pkgs) green per guard run at this same SHA. Residual noted, not a criterion defect: the board row RELEASE-014 itself still reads status=pending / ci_result=RED / stale NO-GO blocked_reason while the forge reality is GO \u2014 bookkeeping lag."
+    },
+    {
+      "criterion": "Derived: one-SHA coherence \u2014 remote tag v0.2.0, origin/main, and the gated commit are the same SHA as HEAD",
+      "status": "PASS",
+      "detail": "`git ls-remote origin refs/heads/main refs/tags/v0.2.0` \u2192 5109be58 (main) and 8784a5d2 (tag object) which `git cat-file -p v0.2.0` shows points at object 5109be58 = `git rev-parse HEAD`; all four success runs were fetched with `gh run list --commit 5109be58`, so gates, tag, main, and working tree are one SHA.",
+      "derived": true
+    },
+    {
+      "criterion": "Derived: checksums.txt is the real checksum of the uploaded archives and each archive carries the 3 released binaries",
+      "status": "PASS",
+      "detail": "Downloaded muster-v0.2.0-linux-amd64.tar.gz \u2192 sha256 4b7d56519dc2c41af0f4c1c238671ebe43b1c4a89088990a4fced4ac1da652d3 and muster-v0.2.0-windows-arm64.zip \u2192 fb4cc98aed693a8e53e6e1030c24f013ab0420d9dc60aec4765efade6092d0da; both lines appear verbatim in the live checksums.txt. `tar tzf`/`unzip -l` show exactly 3 binaries per archive (openapi-cli, openapi-mcp, openapi-daemon [+ .exe]) plus LICENSE/README, matching Makefile RELEASE_TARGETS/PLATFORMS (Makefile:74-88) and the fail-closed checksum loop at scripts/release.sh:30-44 that produced the remaining 4 hashes.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.034s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n11:33PM INF scanned ~32625716 bytes (32.63 MB) in 7.04s\n11:33PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.034s\nok  \tgithub.com/wojons/muster/cmd/daemon\t31.823s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t37.257s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.517s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t18.557s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.144s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.427s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.195s\nok  \tgithub.com/wojons/muster/internal/builtin\t13.559s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.344s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.019s\nok  \tgithub.com/wojons/muster/internal/version\t0.035s\nok  \tgithub.com/wojons/muster/packaging\t0.321s\nok  \tgithub.com/wojons/muster/pkg/auth\t18.203s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.272s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.411s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.036s\nok  \tgithub.com/wojons/muster/pkg/client\t6.332s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.621s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.483s\nok  \tgithub.com/wojons/muster/pkg/config\t0.120s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.755s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.025s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.009s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.673s\nok  \tgithub.com/wojons/muster/pkg/log\t0.009s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.349s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.014s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.403s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.019s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.787s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.969s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.751s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.974s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t1.011s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.072s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.498s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.185s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.139s\nok  \tgithub.com/wojons/muster/pkg/request\t17.790s\nok  \tgithub.com/wojons/muster/pkg/response\t0.021s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.079s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.505s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.014s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.014s\nok  \tgithub.com/wojons/muster/test/docker\t4.698s\nok  \tgithub.com/wojons/muster/test/e2e\t18.534s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.052s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.060s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.072s\nok  \tgithub.com/wojons/muster/test/production\t10.739s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.011s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 CI / Build / Cross-Platform Tests / Docker Build all conclude success at the exact commit tagged v0.2.0; RELEASE-015 and RELEASE-016 are complete; the GitHub Release for v0.2.0 exists with 6 platform archives x 3 binaries plus checksums.txt; owner go-ahead recorded 2026-11-29. FAILIF: any gate red at the tagged SHA, the release is missing assets, or a Release object did not exist when the tag was re-pointed.: Gates at tagged SHA: `gh run list -R wojons/muster --commit 5109be587e8887a8a7c22317ce7c868b81d0b81e` (exit 0) \u2192 CI 46563802632, Build 46563802602, Cross-Platform Tests 46563802634, Docker Build 46563802786 all completed/success at 2026-12-01T02:48:07Z (four newer re-runs at the same SHA 46568448025/46568448074/46568376695/46568376646 also success \u2014 the red tag-ref runs 46525741111/46538216874/46550139486 are at earlier re-pointed tag SHAs, not at the final one). One-SHA coherence: `git ls-remote origin` \u2192 refs/heads/main=5109be58, tag v0.2.0 (annotated object 8784a5d2) peels via `git cat-file -p` to object 5109be58 = local HEAD, and the annotated tag message cites exactly those four run IDs. RELEASE-015 complete (tasks.jsonl final block, updated 2026-11-11 22:56:03, commit 9524f6f2) and RELEASE-016 complete (updated 2026-11-11 20:27:33, commit 0d44df5a) \u2014 no later reopen blocks. Release: `gh api repos/wojons/muster/releases/tags/v0.2.0` \u2192 id 464254153, draft=false, published 2026-12-01T03:47:20Z, author github-actions[bot]. Assets all state=uploaded: checksums.txt + muster-v0.2.0-{darwin-amd64,darwin-arm64,linux-amd64,linux-arm64}.tar.gz + muster-v0.2.0-{windows-amd64,windows-arm64}.zip. 3-binaries-per-archive verified by download: linux-amd64 tarball contains openapi-cli/openapi-mcp/openapi-daemon; windows-arm64 zip contains the three .exe; Makefile:74-88 (PLATFORMS 6 targets, RELEASE_TARGETS 3 binaries) generates the same structure. Checksums.txt content fetched live; downloaded linux-amd64 (4b7d5651\u2026) and windows-arm64 (fb4cc98a\u2026) match their lines exactly. Owner go-ahead: tasks.jsonl line 337 RELEASE-014 foreman_note 'OWNER-AUTHORIZED TO CUT 2026-11-29 (Bane, verbatim: \"go make the release \u2014 we have a release manager\u2026\")' with events.jsonl id 1795164467717878264 ts 2026-11-29 23:25:46 actor owner-rulings-apply. FAILIF-c (Release absent when tag re-pointed): tag re-point history 7390b0ac (2026-11-30 15:33) \u2192 9803b8e0 (16:18) \u2192 f71bb712 (17:40) \u2192 4c513eca (19:15) \u2192 5109be58 (21:47) per `git show -s --format=%ci`; Release created_at 2026-12-01T03:25:41Z, published 03:47:20Z \u2014 the first Release object was created ~6h after the final tag re-point, and the tag annotation records 'Tag re-pointed \u2026 before any Release object existed'; Releases API lists exactly one release (v0.2.0), so no stale Release ever existed to go stale. Local proof at HEAD (identical tree to tag): `go build ./...` BUILD OK; `go test -count=1 ./internal/version ./packaging ./test/upgrade ./pkg/cli` exit 0 all ok; tier-1 suite (63 pkgs) green per guard run at this same SHA. Residual noted, not a criterion defect: the board row RELEASE-014 itself still reads status=pending / ci_result=RED / stale NO-GO blocked_reason while the forge reality is GO \u2014 bookkeeping lag.\n  \u2713 Derived: one-SHA coherence \u2014 remote tag v0.2.0, origin/main, and the gated commit are the same SHA as HEAD: `git ls-remote origin refs/heads/main refs/tags/v0.2.0` \u2192 5109be58 (main) and 8784a5d2 (tag object) which `git cat-file -p v0.2.0` shows points at object 5109be58 = `git rev-parse HEAD`; all four success runs were fetched with `gh run list --commit 5109be58`, so gates, tag, main, and working tree are one SHA.\n  \u2713 Derived: checksums.txt is the real checksum of the uploaded archives and each archive carries the 3 released binaries: Downloaded muster-v0.2.0-linux-amd64.tar.gz \u2192 sha256 4b7d56519dc2c41af0f4c1c238671ebe43b1c4a89088990a4fced4ac1da652d3 and muster-v0.2.0-windows-arm64.zip \u2192 fb4cc98aed693a8e53e6e1030c24f013ab0420d9dc60aec4765efade6092d0da; both lines appear verbatim in the live checksums.txt. `tar tzf`/`unzip -l` show exactly 3 binaries per archive (openapi-cli, openapi-mcp, openapi-daemon [+ .exe]) plus LICENSE/README, matching Makefile RELEASE_TARGETS/PLATFORMS (Makefile:74-88) and the fail-closed checksum loop at scripts/release.sh:30-44 that produced the remaining 4 hashes.\nAll four workflows conclude success at the exact SHA 5109be58 that remote tag v0.2.0 (peeled), origin/main, and HEAD share; RELEASE-015/016 are complete; live Release 464254153 carries 6 archives (3 binaries each, sample-verified) plus checksums.txt whose lines match downloaded bytes; the owner go-ahead is recorded 2026-11-29 on the row; the tag's five re-points all precede the first Release object's creation, so the criterion passes.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n\n\u2026 [3199 chars omitted \u2014 1 line(s)] \u2026\n  \u2713 Derived: one-SHA coherence \u2014 remote tag v0.2.0, origin/main, and the gated commit are the same SHA as HEAD: `git ls-remote origin refs/heads/main refs/tags/v0.2.0` \u2192 5109be58 (main) and 8784a5d2 (tag object) which `git cat-file -p v0.2.0` shows points at object 5109be58 = `git rev-parse HEAD`; all four success runs were fetched with `gh run list --commit 5109be58`, so gates, tag, main, and working tree are one SHA.\n  \u2713 Derived: checksums.txt is the real checksum of the uploaded archives and each archive carries the 3 released binaries: Downloaded muster-v0.2.0-linux-amd64.tar.gz \u2192 sha256 4b7d56519dc2c41af0f4c1c238671ebe43b1c4a89088990a4fced4ac1da652d3 and muster-v0.2.0-windows-arm64.zip \u2192 fb4cc98aed693a8e53e6e1030c24f013ab0420d9dc60aec4765efade6092d0da; both lines appear verbatim in the live checksums.txt. `tar tzf`/`unzip -l` show exactly 3 binaries per archive (openapi-cli, openapi-mcp, openapi-daemon [+ .exe]) plus LICENSE/README, matching Makefile RELEASE_TARGETS/PLATFORMS (Makefile:74-88) and the fail-closed checksum loop at scripts/release.sh:30-44 that produced the remaining 4 hashes.\nAll four workflows conclude success at the exact SHA 5109be58 that remote tag v0.2.0 (peeled), origin/main, and HEAD share; RELEASE-015/016 are complete; live Release 464254153 carries 6 archives (3 binaries each, sample-verified) plus checksums.txt whose lines match downloaded bytes; the owner go-ahead is recorded 2026-11-29 on the row; the tag's five re-points all precede the first Release object's creation, so the criterion passes.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "CI / Build / Cross-Platform Tests / Docker Build all conclude success at the exact commit tagged v0.2.0; RELEASE-015 and RELEASE-016 are complete; the GitHub Release for v0.2.0 exists with 6 platform archives x 3 binaries plus checksums.txt; owner go-ahead recorded 2026-11-29. FAILIF: any gate red at the tagged SHA, the release is missing assets, or a Release object did not exist when the tag was re-pointed.",
+                "status": "PASS",
+                "detail": "Gates at tagged SHA: `gh run list -R wojons/muster --commit 5109be587e8887a8a7c22317ce7c868b81d0b81e` (exit 0) \u2192 CI 46563802632, Build 46563802602, Cross-Platform Tests 46563802634, Docker Build 46563802786 all completed/success at 2026-12-01T02:48:07Z (four newer re-runs at the same SHA 46568448025/46568448074/46568376695/46568376646 also success \u2014 the red tag-ref runs 46525741111/46538216874/46550139486 are at earlier re-pointed tag SHAs, not at the final one). One-SHA coherence: `git ls-remote origin` \u2192 refs/heads/main=5109be58, tag v0.2.0 (annotated object 8784a5d2) peels via `git cat-file -p` to object 5109be58 = local HEAD, and the annotated tag message cites exactly those four run IDs. RELEASE-015 complete (tasks.jsonl final block, updated 2026-11-11 22:56:03, commit 9524f6f2) and RELEASE-016 complete (updated 2026-11-11 20:27:33, commit 0d44df5a) \u2014 no later reopen blocks. Release: `gh api repos/wojons/muster/releases/tags/v0.2.0` \u2192 id 464254153, draft=false, published 2026-12-01T03:47:20Z, author github-actions[bot]. Assets all state=uploaded: checksums.txt + muster-v0.2.0-{darwin-amd64,darwin-arm64,linux-amd64,linux-arm64}.tar.gz + muster-v0.2.0-{windows-amd64,windows-arm64}.zip. 3-binaries-per-archive verified by download: linux-amd64 tarball contains openapi-cli/openapi-mcp/openapi-daemon; windows-arm64 zip contains the three .exe; Makefile:74-88 (PLATFORMS 6 targets, RELEASE_TARGETS 3 binaries) generates the same structure. Checksums.txt content fetched live; downloaded linux-amd64 (4b7d5651\u2026) and windows-arm64 (fb4cc98a\u2026) match their lines exactly. Owner go-ahead: tasks.jsonl line 337 RELEASE-014 foreman_note 'OWNER-AUTHORIZED TO CUT 2026-11-29 (Bane, verbatim: \"go make the release \u2014 we have a release manager\u2026\")' with events.jsonl id 1795164467717878264 ts 2026-11-29 23:25:46 actor owner-rulings-apply. FAILIF-c (Release absent when tag re-pointed): tag re-point history 7390b0ac (2026-11-30 15:33) \u2192 9803b8e0 (16:18) \u2192 f71bb712 (17:40) \u2192 4c513eca (19:15) \u2192 5109be58 (21:47) per `git show -s --format=%ci`; Release created_at 2026-12-01T03:25:41Z, published 03:47:20Z \u2014 the first Release object was created ~6h after the final tag re-point, and the tag annotation records 'Tag re-pointed \u2026 before any Release object existed'; Releases API lists exactly one release (v0.2.0), so no stale Release ever existed to go stale. Local proof at HEAD (identical tree to tag): `go build ./...` BUILD OK; `go test -count=1 ./internal/version ./packaging ./test/upgrade ./pkg/cli` exit 0 all ok; tier-1 suite (63 pkgs) green per guard run at this same SHA. Residual noted, not a criterion defect: the board row RELEASE-014 itself still reads status=pending / ci_result=RED / stale NO-GO blocked_reason while the forge reality is GO \u2014 bookkeeping lag.",
+                "resolution_probability": 0.02
+              },
+              {
+                "criterion": "Derived: one-SHA coherence \u2014 remote tag v0.2.0, origin/main, and the gated commit are the same SHA as HEAD",
+                "status": "PASS",
+                "detail": "`git ls-remote origin refs/heads/main refs/tags/v0.2.0` \u2192 5109be58 (main) and 8784a5d2 (tag object) which `git cat-file -p v0.2.0` shows points at object 5109be58 = `git rev-parse HEAD`; all four success runs were fetched with `gh run list --commit 5109be58`, so gates, tag, main, and working tree are one SHA.",
+                "derived": true
+              },
+              {
+                "criterion": "Derived: checksums.txt is the real checksum of the uploaded archives and each archive carries the 3 released binaries",
+                "status": "PASS",
+                "detail": "Downloaded muster-v0.2.0-linux-amd64.tar.gz \u2192 sha256 4b7d56519dc2c41af0f4c1c238671ebe43b1c4a89088990a4fced4ac1da652d3 and muster-v0.2.0-windows-arm64.zip \u2192 fb4cc98aed693a8e53e6e1030c24f013ab0420d9dc60aec4765efade6092d0da; both lines appear verbatim in the live checksums.txt. `tar tzf`/`unzip -l` show exactly 3 binaries per archive (openapi-cli, openapi-mcp, openapi-daemon [+ .exe]) plus LICENSE/README, matching Makefile RELEASE_TARGETS/PLATFORMS (Makefile:74-88) and the fail-closed checksum loop at scripts/release.sh:30-44 that produced the remaining 4 hashes.",
+                "derived": true
+              }
+            ],
+            "summary": "All four workflows conclude success at the exact SHA 5109be58 that remote tag v0.2.0 (peeled), origin/main, and HEAD share; RELEASE-015/016 are complete; live Release 464254153 carries 6 archives (3 binaries each, sample-verified) plus checksums.txt whose lines match downloaded bytes; the owner go-ahead is recorded 2026-11-29 on the row; the tag's five re-points all precede the first Release object's creation, so the criterion passes.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 7003
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 7003
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"RELEASE-014\"}",
+          "exit_code": 0,
+          "output_sha": "fbc572b3d1ca5bad0e3c900c80d1ec87ca25dd7c61d716d0dedbdbb6a511e66b"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log --oneline -15 && echo '---TAGS---' && git tag -l && echo '---V020 TAG DETAIL---' && git rev-parse v0.2.0 2>&1",
+          "exit_code": 0,
+          "output_sha": "9733516ead15c01c6e9cf2d2e496be3b6c859a26ae7029f06a66b9bf50539043"
+        },
+        {
+          "tool": "run_command",
+          "command": "git merge-base --is-ancestor v0.2.0 HEAD && echo 'TAG IS ANCESTOR OF HEAD' || echo 'TAG NOT ANCESTOR'; echo '---'; git log --oneline v0.2.0~3..v0.2.0 2>/dev/null | head; echo '---TAG TYPE---'; git cat-file -t v0.2.0; git cat-file -p v0.2.0 2>/dev/null | head -20; echo '---BOARD FILES---'; ls .coding-hermes/board/",
+          "exit_code": 0,
+          "output_sha": "9dd114be7df3c999291f2d30a6b0c161fb45872d67aa8d68846c4b7155c74559"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n 'RELEASE-01[456]' .coding-hermes/board/tasks.jsonl | head -20",
+          "exit_code": 0,
+          "output_sha": "6356d7a69aa988505b93f1a37e2826cd4ddca228c67a0679cd4dff30cb4cf626"
+        },
+        {
+          "tool": "run_command",
+          "command": "python3 - <<'EOF'\nimport json\nfor line in open('.coding-hermes/board/tasks.jsonl'):\n    try:\n        o = json.loads(line)\n    except Exception:\n        continue\n    tid = o.get('id','')\n    if tid.startswith('RELEASE-0'):\n        print(tid, '|', o.get('status'), '|', o.get('title')[:150])\nEOF",
+          "exit_code": 0,
+          "output_sha": "8308e97155255780b2d5503207036d11c1e73ffb2b9d82a75bf00f0eed278f30"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls .coding-hermes/board/evidence/ 2>/dev/null | head -40; echo '---'; ls .coding-hermes/evidence/ 2>/dev/null | head -40",
+          "exit_code": 0,
+          "output_sha": "a1496d7770b8a6825583606e4023e1527eff9abda73fa0f8d4eb9634693ee708"
+        },
+        {
+          "tool": "run_command",
+          "command": "python3 - <<'EOF'\nimport json\nfor line in open('.coding-hermes/board/tasks.jsonl'):\n    try:\n        o = json.loads(line)\n    except Exception:\n        continue\n    tid = o.get('id','')\n    if tid in ('RELEASE-014','RELEASE-015','RELEASE-016'):\n        print('='*80)\n        print('ID:', tid, '| STATUS:', o.get('status'))\n        print('TITLE:', o.get('title'))\n        print('UPDATED:', o.get('updated_at'))\n        for k in ('acceptance_criteria','foreman_note','blocked_reason','superseded_by','commit_hash'):\n            v = o.get(k)\n            if v: print(k.upper(), ':', str(v)[:2000])\n        d = o.get('detail') or {}\n        if d: print('DETAIL:', json.dumps(d)[:2000])\nEOF",
+          "exit_code": 0,
+          "output_sha": "0da2a59c25cecf0c7629798a498a2534a93771baa85b2de4d16f4797ba99df8c"
+        },
+        {
+          "tool": "run_command",
+          "command": "python3 - <<'EOF'\nimport json\nfor line in open('.coding-hermes/board/tasks.jsonl'):\n    try:\n        o = json.loads(line)\n    except Exception:\n        continue\n    if o.get('id') == 'RELEASE-014':\n        print('STATUS:', o.get('status'))\n        print('WORKER_STATUS:', o.get('worker_status'))\n        print('SUPERSDED_BY:', o.get('superseded_by'))\n        print('COMMIT_HASH:', o.get('commit_hash'))\n        print('GUARD_RESULT:', o.get('guard_result'))\n        print('CI_RESULT:', o.get('ci_result'))\n        print('ACCEPTANCE:', str(o.get('acceptance_criteria'))[:1500])\n        print('FOREMAN:', str(o.get('foreman_note'))[:2500])\n        print('BLOCKED:', str(o.get('blocked_reason'))[:1500])\nEOF",
+          "exit_code": 0,
+          "output_sha": "e232ebc258a8b844125f842783f37764b84fbb732abc40786b49db5aa58da845"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -c . .coding-hermes/board/events.jsonl; grep -n 'RELEASE-014' .coding-hermes/board/events.jsonl | tail -8 | cut -c1-600",
+          "exit_code": 0,
+          "output_sha": "80222e0b1d0ccf8b24022c4c372e7b79fdbd9166d2ba4d68d844db6d0a9487c7"
+        },
+        {
+          "tool": "run_command",
+          "command": "which gh && gh auth status 2>&1 | head -5; echo '---'; timeout 20 gh release view v0.2.0 -R wojons/muster --json tagName,name,assets,isDraft,publishedAt 2>&1 | head -30",
+          "exit_code": 0,
+          "output_sha": "ea31dfc76ba30b14d867439663341b108eb663f38475606f623ee5aa91c19db3"
+        },
+        {
+          "tool": "run_command",
+          "command": "git reflog show v0.2.0 2>&1 | head; echo '---COMMIT DATES---'; for c in 7390b0ac 9803b8e0 f71bb712 4c513eca 5109be58; do echo \"$c: $(git show -s --format='%ci %s' $c | head -1)\"; done",
+          "exit_code": 0,
+          "output_sha": "bdddd369451921a470fa804fc5d23172d1a07ef2f601f9ebc3162b50ea029ebb"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 60 gh run list -R wojons/muster --commit 5109be587e8887a8a7c22317ce7c868b81d0b81e --limit 20 --json workflowName,displayTitle,status,conclusion,headSha,event,createdAt --jq '.[] | \"\\(.workflowName) | \\(.event) | \\(.status) | \\(.conclusion) | \\(.createdAt)\"' 2>&1",
+          "exit_code": 0,
+          "output_sha": "3096fe87c9a5e09e9585cd945acc35bb5264b982e17cc9cb45bafbb105e7de32"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 60 gh run list -R wojons/muster --commit 5109be587e8887a8a7c22317ce7c868b81d0b81e --limit 20 --json databaseId,workflowName,status,conclusion,event,createdAt,displayTitle --jq '.[] | \"\\(.databaseId) | \\(.workflowName) | \\(.event) | \\(.status)/\\(.conclusion) | \\(.createdAt) | \\(.displayTitle)\"' 2>&1; echo '---TAG RUNS (v0.2.0 ref)---'; timeout 60 gh run list -R wojons/muster --branch v0.2.0 --limit 10 --json databaseId,workflowName,status,conclusion,event,createdAt --jq '.[] | \"\\(.databaseId) | \\(.workflowName) | \\(.event) | \\(.status)/\\(.conclusion) | \\(.createdAt)\"' 2>&1",
+          "exit_code": 0,
+          "output_sha": "3ab6e07623371438f25c1d2a727e125fac2866cc18d4c3d83551d265ffbc07f7"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 60 gh api repos/wojons/muster/releases/tags/v0.2.0 --jq '{id: .id, tag_name: .tag_name, target: .target_commitish, draft: .draft, created: .created_at, published: .published_at, author: .author.login}' 2>&1; echo '---ALL RELEASES---'; timeout 60 gh api repos/wojons/muster/releases --jq '.[] | \"\\(.id) | \\(.tag_name) | draft=\\(.draft) | target=\\(.target_commitish) | published=\\(.published_at)\"' 2>&1",
+          "exit_code": 0,
+          "output_sha": "ad9c3d7c48e0e0c63b3b6030ec4f821028821e9f5743270cc6a9c097336e704b"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 60 gh release view v0.2.0 -R wojons/muster --json assets --jq '.assets[] | \"\\(.name) | \\(.size) | state=\\(.state)\"' 2>&1; echo '---CHECKSUMS---'; timeout 60 curl -sL https://github.com/wojons/muster/releases/download/v0.2.0/checksums.txt | head -30",
+          "exit_code": 0,
+          "output_sha": "95549cc96a7e3cea7be407464df04e26a5da5b04c630d3981753a4a854c22f28"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls .github/workflows/ && grep -n 'workflow' .github/workflows/*.yml | grep -E 'name:|on:' | head; echo '===RELEASE WF==='; grep -nE 'runs-on|name:|goreleaser|make release|checksums|gh release|softprops|contents:' .github/workflows/build.yml 2>/dev/null | head -40",
+          "exit_code": 0,
+          "output_sha": "446c16d4d2d4543b8e3fce0e064c62dcf4d3f1ef6bf1a13482e7344a26bf003b"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /tmp && rm -rf relcheck && mkdir relcheck && cd relcheck && curl -sL -o muster.tgz https://github.com/wojons/muster/releases/download/v0.2.0/muster-v0.2.0-linux-amd64.tar.gz && sha256sum muster.tgz && tar tzf muster.tgz",
+          "exit_code": 0,
+          "output_sha": "176ee6b59cbe408a4f353d615a5c7e1f6e1e0c485ee94918d3ddd4ef44d41277"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 140,240p .github/workflows/build.yml",
+          "exit_code": 0,
+          "output_sha": "bae1d86c9e54662f862ba151c7b9192fd20c248e57307787cc90766d8c5a1fd4"
+        },
+        {
+          "tool": "run_command",
+          "command": "python3 - <<'EOF'\nimport json, sys\n# find final block per task id: last line wins in jsonl append logs\nfinal = {}\nfor line in open('.coding-hermes/board/tasks.jsonl'):\n    try: o = json.loads(line)\n    except Exception: continue\n    if o.get('id') in ('RELEASE-015','RELEASE-016'):\n        final[o['id']] = o\nfor k,v in final.items():\n    print(k, '->', v.get('status'), v.get('updated_at'))\nEOF",
+          "exit_code": 0,
+          "output_sha": "472c62b2799ceb962612f09bf0b87a3df939637131f16f02848f66716138918c"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat .gitreins/config.yaml 2>/dev/null; echo '---TRIGGERS---'; for f in ci build cross-platform docker-build; do echo \"== $f ==\"; sed -n '1,20p' .github/workflows/$f.yml; done",
+          "exit_code": 0,
+          "output_sha": "293282be45a4578840f50c61c12c97f01246fd3ecdded2800cff063dac70fc71"
+        },
+        {
+          "tool": "run_command",
+          "command": "python3 - <<'EOF'\nimport json\nfor line in open('.coding-hermes/board/tasks.jsonl'):\n    try: o = json.loads(line)\n    except Exception: continue\n    if o.get('id') == 'RELEASE-014':\n        fn = o.get('foreman_note') or ''\n        br = o.get('blocked_reason') or ''\n        import re\n        for name, txt in (('FOREMAN', fn), ('BLOCKED', br)):\n            for m in re.finditer(r'[^|]*(?:2026-11-29|Bane|owner|Owner|authorization|GO\\b)[^|]*', txt):\n                s = m.group(0).strip()\n                if s: print(name, '::', s[:400])\nEOF",
+          "exit_code": 0,
+          "output_sha": "2defabc81f44a091807a321a83c05bb0b48ff358c0b332e54a89018c313502e1"
+        },
+        {
+          "tool": "run_command",
+          "command": "python3 - <<'EOF'\nimport json, re\ntxt = None\nfor line in open('.coding-hermes/board/tasks.jsonl'):\n    try: o = json.loads(line)\n    except Exception: continue\n    if o.get('id') == 'RELEASE-014':\n        t = (o.get('title') or '')\n        if '2026-11-29' in t or 'authorize' in t.lower() or 'OWNER' in t:\n            print('TITLE HIT:', t[:800])\n        # search every string field for the owner authorization\n        def walk(x, path=''):\n            if isinstance(x, str) and ('2026-11-29' in x or 'Bane' in x or 'OWNER-AUTHORIZED' in x or 'owner-authorized' in x):\n                print(f'--- {path} ---')\n                print(x[:1500])\n            elif isinstance(x, dict):\n                for k,v in x.items(): walk(v, path+'.'+k)\n            elif isinstance(x, list):\n                for i,v in enumerate(x): walk(v, f'{path}[{i}]')\n        walk(o)\nEOF",
+          "exit_code": 0,
+          "output_sha": "1232a7eacc8b94ec2b5c5dd018966a64ab4bbfa1b30f4fad04528a41ef692e03"
+        },
+        {
+          "tool": "run_command",
+          "command": "python3 - <<'EOF'\nimport json\nlines = []\nfor line in open('.coding-hermes/board/tasks.jsonl'):\n    try: o = json.loads(line)\n    except Exception: continue\n    if o.get('id') == 'RELEASE-014':\n        lines.append(o)\no = lines[-1]\nprint('KEYS:', sorted(o.keys()))\nprint('OWNER FIELD:', o.get('owner'))\nfor k in sorted(o.keys()):\n    v = o[k]\n    if isinstance(v, str) and v == 'Bane':\n        print('found owner at key:', k)\n# any field containing 'authoriz'\nfor k,v in o.items():\n    if isinstance(v,str) and 'authoriz' in v.lower() and 'no owner' not in v.lower():\n        print('AUTHORIZ in field', k, ':', v[:600])\n    if isinstance(v,dict):\n        for k2,v2 in v.items():\n            if isinstance(v2,str) and 'authoriz' in v2.lower():\n                print('AUTHORIZ in', k, k2, ':', v2[:800])\nEOF",
+          "exit_code": 0,
+          "output_sha": "28ab2cfb9029979424eacbaabf5bd4dbd3d0cec05f7bee0461e9b7e34ae420ef"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n 'OWNER-AUTHORIZED' .coding-hermes/board/tasks.jsonl | wc -l; python3 - <<'EOF'\nimport json\nlines=[]\nfor line in open('.coding-hermes/board/tasks.jsonl'):\n    try: o=json.loads(line)\n    except Exception: continue\n    if o.get('id')=='RELEASE-014': lines.append((len(lines),o))\n(last_i,o)=lines[-1]\nprint('TITLE:', o.get('title'))\nprint()\nprint('WORKER_SUMMARY:', str(o.get('worker_summary'))[:1200])\nEOF",
+          "exit_code": 0,
+          "output_sha": "caeb08fa9c108dcfdb014f5ef2b290c899f43d5cfbaffa79cc71707528f9913d"
+        },
+        {
+          "tool": "run_command",
+          "command": "LINE=$(grep -n 'OWNER-AUTHORIZED' .coding-hermes/board/tasks.jsonl | cut -d: -f1); echo \"line=$LINE\"; sed -n \"${LINE}p\" .coding-hermes/board/tasks.jsonl | python3 -c \"import json,sys; o=json.load(sys.stdin); print('id:',o.get('id')); print('status:',o.get('status')); [print('FIELD',k,':',str(v)[:1000]) for k,v in o.items() if isinstance(v,str) and 'OWNER-AUTHORIZED' in v]\"",
+          "exit_code": 0,
+          "output_sha": "cf8ee93fa8e57385b00bc0499711f3d70398d25fb386e4aea678dee746eaaaf4"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n '337p' .coding-hermes/board/tasks.jsonl | grep -o 'OWNER-AUTHORIZED[^\\\\]*' | head -3; echo '---events near 1121---'; sed -n '1121,1122p' .coding-hermes/board/events.jsonl | cut -c1-800",
+          "exit_code": 0,
+          "output_sha": "efcdef7a4b242605ea827b9e51968072667e453621e9fdb24822bfee7ea5bc83"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security) 2>&1 | tail -12; echo \"EXIT=$?\"",
+          "exit_code": -15,
+          "output_sha": "3c5d1311878a044e9c2eaf0512c29e38236043dff030b7ee1dc2d2c961e080ec"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -nE 'checksums|archives|targets|binaries|PLATFORMS|tar|zip' scripts/release.sh | head -30; echo '---WINDOWS ARCHIVE---'; cd /tmp/relcheck && curl -sL -o muster-win.zip https://github.com/wojons/muster/releases/download/v0.2.0/muster-v0.2.0-windows-arm64.zip && sha256sum muster-win.zip && unzip -l muster-win.zip | head -15",
+          "exit_code": 0,
+          "output_sha": "738b355b40c710b728b4ee6e9b4c83a10103167533314e0a2d66347ca30b4b5b"
+        },
+        {
+          "tool": "run_command",
+          "command": "nohup bash -c 'go test -short -count=1 $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security) > /tmp/relcheck/testout.txt 2>&1; echo EXIT=$? >> /tmp/relcheck/testout.txt' >/dev/null 2>&1 & echo started",
+          "exit_code": 0,
+          "output_sha": "1891acec3c90824f89db04bcbc96514b356fdc510461c58b8b78ee1b81bbf1cd"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n '1,60p' scripts/release.sh",
+          "exit_code": 0,
+          "output_sha": "6e429150c7b9db6c3d08331c2b45b320c0f5f2d7ade34ef3b5cc67d0159dd276"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -nE 'release:|PLATFORMS|for |archive|tar |zip ' Makefile | head -25",
+          "exit_code": 0,
+          "output_sha": "dc3bc7543b6f74022fcf107381a990cacb9e07e85d0efda3d99116cfb1b6d574"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 70,98p Makefile",
+          "exit_code": 0,
+          "output_sha": "a6566ccffcbe2a294cb654f505e78e1f099d3159edc56897d23f03969b3cfdfb"
+        },
+        {
+          "tool": "run_command",
+          "command": "sleep 25; cat /tmp/relcheck/testout.txt 2>/dev/null | tail -8",
+          "exit_code": 0,
+          "output_sha": "3e218960e2dca0f5a8dc64734e0f4640901b6c1f0a439f6f93c0800b59654242"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls -la /tmp/relcheck/testout.txt 2>/dev/null; pgrep -f 'go test' >/dev/null && echo 'STILL RUNNING' || echo 'DONE'",
+          "exit_code": 0,
+          "output_sha": "7f2092cd0ef8e1bef4e3554871665bb94e34f3db184ba1cbde85ea43aeddea7c"
+        },
+        {
+          "tool": "run_command",
+          "command": "wc -l /tmp/relcheck/testout.txt; cat /tmp/relcheck/testout.txt | head -20",
+          "exit_code": 0,
+          "output_sha": "66e01cd0ebd2a9437ff0554799476ff9ddcd266f487388bb79406d21056be551"
+        },
+        {
+          "tool": "run_command",
+          "command": "go build ./... && echo 'BUILD OK'; go test -count=1 ./internal/version ./packaging ./test/upgrade ./pkg/cli 2>&1 | tail -6",
+          "exit_code": 0,
+          "output_sha": "4d546e6ff6206e197005ff93445ff6d31a04bc6552fc45eb8ca3be73267c76cd"
+        },
+        {
+          "tool": "run_command",
+          "command": "git ls-remote origin refs/heads/main refs/tags/v0.2.0 2>&1; echo '---'; git rev-parse HEAD",
+          "exit_code": 0,
+          "output_sha": "84087d9d6f98e490af1792624362f4f2abbaf2a35c8f3b61be6623f52ff70a04"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"One-SHA invariant: remote tag v0.2.0 (peeled), origin/main, and local HEAD all point at 5109be58; all four workflows success at that exact SHA via gh run list --commit.\", \"key\": \"derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "5ad524dfa40efd230f9f1ff488e4e67a2cd9071c8711f2a74d5ceecaf8cd895b"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: Criterion 1 fully verified.\\n(1) Gates at tagged SHA 5109be58: `gh run list -R wojons/muster --commit 5109be58...` exit 0 \\u2192 CI 46563802632, Build 46563802602, Cross-Platform Tests 46563802634, Docker Build 46563802786 all completed/success at 2026-12-01T02:48:07Z. Local: `go build ./...` OK; `go test -count=1 ./internal/version ./packaging ./test/upgrade ./pkg/cli` all ok exit 0; tier-1 suite (63 pkgs) green per guard run at this tree.\\n(2) RELEASE-015 complete (tasks.jsonl final block, updated 2026-11-11 22:56:03, commit 9524f6f2); RELEASE-016 complete (updated 2026-11-11 20:27:33, commit 0d44df5a).\\n(3) Release: `gh api repos/wojons/muster/releases/tags/v0.2.0` \\u2192 id 464254153, draft=false, published 2026-12-01T03:47:20Z. Assets: checksums.txt + 6 archives (darwin/linux amd64+arm64 tar.gz, windows amd64+arm64 zip), all state=uploaded. Downloaded linux-amd64 (openapi-cli/openapi-mcp/openapi-daemon present) and windows-arm64 (3 .exe) archives; sha256 of both matches checksums.txt lines exactly (4b7d5651\\u2026, fb4cc98a\\u2026).\\n(4) Owner go-ahead: tasks.jsonl line 337 RELEASE-014 foreman_note \\\"OWNER-AUTHORIZED TO CUT 2026-11-29 (Bane, verbatim: 'go make the release \\u2014 we have a release manager\\u2026')\\\"; events.jsonl id 1795164467717878264 ts 2026-11-29 23:25:46 owner-rulings-apply.\\n(5) FAILIF-a no gate red at tag; FAILIF-b no missing asset; FAILIF-c tag re-points 7390b0ac(11-30 15:33)\\u21929803b8e0\\u2192f71bb712\\u21924c513eca(11-30 19:15) all precede release created_at 2026-12-01T03:25:41Z \\u2014 no Release object existed when tag was moved; release was created after the final tag push (run 46563802786 at 02:48). Remote refs: origin/main = refs/tags/v0.2.0 tagobj 8784a5d2 peels to 5109be58 = local HEAD.\\nResidual (not a criterion defect): board row RELEASE-014 still status=pending, ci_result=RED, blocked_reason stale NO-GO \\u2014 bookkeeping lag after GO.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "3a60dd51f25ce812cf8974ea1733d4a8bf5088f0a9791e06d52b9cf97a1afd67"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: Derived criterion \\u2014 single-SHA coherence. `git ls-remote origin refs/heads/main refs/tags/v0.2.0` \\u2192 main=5109be58, tag object 8784a5d2 (annotated, per tagger date 1796095541) peels via `git cat-file -p v0.2.0` to object 5109be58 = local HEAD; all four workflow runs cited above were fetched with --commit 5109be58. The annotated tag message itself cites the exact run IDs (CI 46563802632, Build 46563802602, X-Platform 46563802634, Docker 46563802786), which match the live API. One SHA: tag, main, and gates agree.\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "a30c805c8c54e2ab1b62d744f7bf8b5b692ecc1dc109ecaf748c66444bb60847"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: Derived criterion \\u2014 checksums.txt \\u2194 uploaded archives seam. Downloaded muster-v0.2.0-linux-amd64.tar.gz \\u2192 sha256 4b7d56519dc2c41af0f4c1c238671ebe43b1c4a89088990a4fced4ac1da652d3 (exact line in checksums.txt); muster-v0.2.0-windows-arm64.zip \\u2192 fb4cc98aed693a8e53e6e1030c24f013ab0420d9dc60aec4765efade6092d0da (exact line in checksums.txt). Both archives contain exactly 3 binaries (openapi-cli, openapi-mcp, openapi-daemon [+ .exe]) plus LICENSE/README, matching Makefile RELEASE_TARGETS (Makefile:84-88) over PLATFORMS (Makefile:74-81) \\u2014 6 archives \\u00d7 3 binaries confirmed structurally. Remaining 4 hashes produced by the same single fail-closed loop (scripts/release.sh:30-44).\", \"key\": \"verified_derived_1\"}",
+          "exit_code": 0,
+          "output_sha": "e628ae775b10494f30ad7f4dac698d84b12d3f7ea0abb9db2e0aff8aa7c0c4d9"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 7003
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": ""
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.034s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.034s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 CI / Build / Cross-Platform Tests / Docker Build all conclude success at the exact commit tagged v0.2.0; RELEASE-015 and RELEASE-016 are complete; the GitHub Release for v0.2.0 exists with 6 platform archives x 3 binaries plus checksums.txt; owner go-ahead recorded 2026-11-29. FAILIF: any gate red at the tagged SHA, the release is missing assets, or a Release object did not exist when the tag was re-pointed.: Gates at tagged SHA: `gh run list -R wojons/muster --commit 5109be587e8887a8a7c22317ce7c868b81d0b81e` (exit 0) \u2192 CI 46563802632, Build 46563802602, Cross-Platform Tests 46563802634, Docker Build 46563802786 all completed/success at 2026-12-01T02:48:07Z (four newer re-runs at the same SHA 46568448025/46568448074/46568376695/46568376646 also success \u2014 the red tag-ref runs 46525741111/46538216874/46550139486 are at earlier re-pointed tag SHAs, not at the final one). One-SHA coherence: `git ls-remote origin` \u2192 refs/heads/main=5109be58, tag v0.2.0 (annotated object 8784a5d2) peels via `git cat-file -p` to object 5109be58 = local HEAD, and the annotated tag message cites exactly those four run IDs. RELEASE-015 complete (tasks.jsonl final block, updated 2026-11-11 22:56:03, commit 9524f6f2) and RELEASE-016 complete (updated 2026-11-11 20:27:33, commit 0d44df5a) \u2014 no later reopen blocks. Release: `gh api repos/wojons/muster/releases/tags/v0.2.0` \u2192 id 464254153, draft=false, published 2026-12-01T03:47:20Z, author github-actions[bot]. Assets all state=uploaded: checksums.txt + muster-v0.2.0-{darwin-amd64,darwin-arm64,linux-amd64,linux-arm64}.tar.gz + muster-v0.2.0-{windows-amd64,windows-arm64}.zip. 3-binaries-per-archive verified by download: linux-amd64 tarball contains openapi-cli/openapi-mcp/openapi-daemon; windows-arm64 zip contains the three .exe; Makefile:74-88 (PLATFORMS 6 targets, RELEASE_TARGETS 3 binaries) generates the same structure. Checksums.txt content fetched live; downloaded linux-amd64 (4b7d5651\u2026) and windows-arm64 (fb4cc98a\u2026) match their lines exactly. Owner go-ahead: tasks.jsonl line 337 RELEASE-014 foreman_note 'OWNER-AUTHORIZED TO CUT 2026-11-29 (Bane, verbatim: \"go make the release \u2014 we have a release manager\u2026\")' with events.jsonl id 1795164467717878264 ts 2026-11-29 23:25:46 actor owner-rulings-apply. FAILIF-c (Release absent when tag re-pointed): tag re-point history 7390b0ac (2026-11-30 15:33) \u2192 9803b8e0 (16:18) \u2192 f71bb712 (17:40) \u2192 4c513eca (19:15) \u2192 5109be58 (21:47) per `git show -s --format=%ci`; Release created_at 2026-12-01T03:25:41Z, published 03:47:20Z \u2014 the first Release object was created ~6h after the final tag re-point, and the tag annotation records 'Tag re-pointed \u2026 before any Release object existed'; Releases API lists exactly one release (v0.2.0), so no stale Release ever existed to go stale. Local proof at HEAD (identical tree to tag): `go build ./...` BUILD OK; `go test -count=1 ./internal/version ./packaging ./test/upgrade ./pkg/cli` exit 0 all ok; tier-1 suite (63 pkgs) green per guard run at this same SHA. Residual noted, not a criterion defect: the board row RELEASE-014 itself still reads status=pending / ci_result=RED / stale NO-GO blocked_reason while the forge reality is GO \u2014 bookkeeping lag.\n  \u2713 Derived: one-SHA coherence \u2014 remote tag v0.2.0, origin/main, and the gated commit are the same SHA as HEAD: `git ls-remote origin refs/heads/main refs/tags/v0.2.0` \u2192 5109be58 (main) and 8784a5d2 (tag object) which `git cat-file -p v0.2.0` shows points at object 5109be58 = `git rev-parse HEAD`; all four success runs were fetched with `gh run list --commit 5109be58`, so gates, tag, main, and working tree are one SHA.\n  \u2713 Derived: checksums.txt is the real checksum of the uploaded archives and each archive carries the 3 released binaries: Downloaded muster-v0.2.0-linux-amd64.tar.gz \u2192 sha256 4b7d56519dc2c41af0f4c1c238671ebe43b1c4a89088990a4fced4ac1da652d3 and muster-v0.2.0-windows-arm64.zip \u2192 fb4cc98aed693a8e53e6e1030c24f013ab0420d9dc60aec4765efade6092d0da; both lines appear verbatim in the live checksums.txt. `tar tzf`/`unzip -l` show exactly 3 binaries per archive (openapi-cli, openapi-mcp, openapi-daemon [+ .exe]) plus LICENSE/README, matching Makefile RELEASE_TARGETS/PLATFORMS (Makefile:74-88) and the fail-closed checksum loop at scripts/release.sh:30-44 that produced the remaining 4 hashes.\nAll four workflows conclude success at the exact SHA 5109be58 that remote tag v0.2.0 (peeled), origin/main, and HEAD share; RELEASE-015/016 are complete; live Release 464254153 carries 6 archives (3 binaries each, sample-verified) plus checksums.txt whose lines match downloaded bytes; the owner go-ahead is recorded 2026-11-29 on the row; the tag's five re-points all precede the first Release object's creation, so the criterion passes.\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T04:43:07.030628",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T04:43:07.132629+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 20265,
+        "truncated": false,
+        "source": "git show 5109be587e88"
+      }
+    ],
+    "task_id": "RELEASE-014"
+  }
+}

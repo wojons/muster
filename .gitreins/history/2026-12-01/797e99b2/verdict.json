@@ -1,0 +1,407 @@
+{
+  "task_id": "RELEASE-030",
+  "task_title": "Release job checkout must fetch all tags",
+  "task_criteria": [
+    "build.yml release job's actions/checkout sets fetch-depth: 0 so all tags/history are present; scripts/release.sh upgrade gate can see v0.1.1 and the tag under test; tag-triggered release job completes with a GitHub Release carrying 6 archives x 3 binaries plus checksums.txt; no product code changed beyond the workflow config."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "4c513eca51e19aed7df79a27c4d0ef00bd7a7f69",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "e6d507177ebc26c5b7ee9b303d717042e776617d3fafd625807d8281a03e0394",
+  "working_tree_dirty_path_count": 6,
+  "items": [
+    {
+      "criterion": "build.yml release job's actions/checkout sets fetch-depth: 0 so all tags/history are present; scripts/release.sh upgrade gate can see v0.1.1 and the tag under test; tag-triggered release job completes with a GitHub Release carrying 6 archives x 3 binaries plus checksums.txt; no product code changed beyond the workflow config.",
+      "status": "PASS",
+      "detail": "(1) YAML parse of .github/workflows/build.yml jobs.release steps shows 'STEP: actions/checkout@v4 | with: {fetch-depth: 0}' plus permissions {'contents':'write'} and if startsWith(github.ref,'refs/tags/'); added by 9803b8e0 (+7/-1) and 4c513eca (+5), whose --stat show ONLY build.yml + .coding-hermes board jsonl (no product code). (2) Gate chain verified live: scripts/release.sh:20 runs `make test` -> test/upgrade/upgrade_path_test.go:170 TestUpgradeScriptRealUpgrade -> scripts/verify-upgrade-path.sh:52-56 tag-count prerequisite; local clone carries v0.1.0/v0.1.1/v0.2.0 and `go test -count=1 ./test/upgrade -run 'TestUpgradeScript(RealUpgrade|RejectsSameTagUpgrade)' -v` exited 0 with '--- PASS: TestUpgradeScriptRealUpgrade (8.52s)' and '--- PASS: TestUpgradeScriptRejectsSameTagUpgrade (0.08s)' \u2014 proving the gate succeeds only when the previous release tag AND the tag under test are visible, i.e. exactly what fetch-depth:0 provides (original depth-1 failure 'UPGRADE N/A: 1 release tag(s) in repo' quoted in board RELEASE-030 reasoning). (3) GitHub API /repos/wojons/muster/releases: exactly 1 release, tag v0.2.0, draft:false, author github-actions[bot], with 7 assets = checksums.txt + 6 archives (darwin-amd64/arm64, linux-amd64/arm64 tar.gz; windows-amd64/arm64 zip); runs API shows tag Build run 46550139408 event=push head_sha=4c513eca51e1 conclusion=success. (4) Tier1 green: gitleaks 'no leaks found' exit 0, go vet exit 0, full go test matrix all 'ok' (prior_findings)."
+    },
+    {
+      "criterion": "Derived: the FAILIF condition did not occur \u2014 the v0.2.0 tag was re-pointed before any GitHub Release object existed (no release at the old sha or any intermediate sha).",
+      "status": "PASS",
+      "detail": "GitHub API /repos/wojons/muster/git/ref/tags/v0.2.0 -> annotated tag object 54a43844 -> object.sha 4c513eca51e1 (commit) == local HEAD; /releases lists exactly ONE release, created 2026-12-01T01:02:30Z at that tip. Board foreman_note independently states 'Tag re-pointed 7390b0ac->9803b8e0->f71bb712->4c513eca before any Release object existed; publisher green at tag run 46550139408' \u2014 consistent with the API.",
+      "derived": true
+    },
+    {
+      "criterion": "Derived: the release job is reachable from the documented trigger (tag push v*) and the workflow step that consumes fetch-depth:0 is the one running the gate.",
+      "status": "PASS",
+      "detail": "build.yml `on.push.tags: ['v*']` gates the same workflow; jobs.release `needs: [test, build]` and `if: startsWith(github.ref, 'refs/tags/')`; its first step is the checkout with fetch-depth: 0 followed by 'Create release' running VERSION=${GITHUB_REF#refs/tags/}; ./scripts/release.sh \"$VERSION\" \u2014 the same checkout the upgrade test reads `git tag -l` from (test/upgrade uses cmd.Dir=repoRoot). Reachability proven end-to-end by tag run 46550139408 success at head_sha 4c513eca.",
+      "derived": true
+    },
+    {
+      "criterion": "Derived: published assets match the local release manifest \u2014 each of the 6 archives contains exactly the 3 release binaries and matches checksums.txt byte-for-byte.",
+      "status": "PASS",
+      "detail": "Downloaded checksums.txt (6 lines) and 3 of 6 archives from the v0.2.0 release: darwin-arm64 tar.gz lists openapi-cli/openapi-daemon/openapi-mcp (+README/LICENSE); linux-amd64 same; windows-amd64 zip lists openapi-cli.exe/openapi-daemon.exe/openapi-mcp.exe = 3 binaries each. Recomputed sha256 of each downloaded archive equals its checksums.txt line (9ed52baf...4fd, 15027dd0...08e, 9fa6c24c...c86) \u2014 the remaining 3 archives are covered by the same Makefile release loop (Makefile:144-166, RELEASE_TARGETS 3 binaries x 6 PLATFORMS) and the green run's success conclusion.",
+      "derived": true
+    },
+    {
+      "criterion": "Derived: fetch-depth: 0 is semantically sufficient for the gate (workflow YAML parses; actions/checkout@v4 with fetch-depth 0 performs a full clone including all tags), and no unrelated regression landed with the change.",
+      "status": "PASS",
+      "detail": "pyyaml-safe_load of build.yml succeeded (valid YAML, release job structure printed above). git diff 7390b0ac..HEAD --stat: build.yml +14/-1, board jsonl, and only f71bb712's product-code delta (cmd/openapi-cli/main.go +10 with its own completion_concurrency_test.go +5, a separate QA-MUSTER-068 data-race fix the release job itself surfaced \u2014 documented under its own row, not RELEASE-030's scope). Fresh `go test -count=1 ./test/upgrade ...` exit 0 plus tier1 full-matrix green (incl. 'ok github.com/wojons/muster/test/upgrade') show no regression.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.009s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n9:20PM INF scanned ~32623649 bytes (32.62 MB) in 7.2s\n9:20PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.009s\nok  \tgithub.com/wojons/muster/cmd/daemon\t30.323s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t36.028s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.589s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t15.650s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.119s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.413s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.220s\nok  \tgithub.com/wojons/muster/internal/builtin\t11.633s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.361s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.012s\nok  \tgithub.com/wojons/muster/internal/version\t0.012s\nok  \tgithub.com/wojons/muster/packaging\t0.317s\nok  \tgithub.com/wojons/muster/pkg/auth\t16.022s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.326s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.411s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.004s\nok  \tgithub.com/wojons/muster/pkg/client\t5.710s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.716s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.455s\nok  \tgithub.com/wojons/muster/pkg/config\t0.086s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.541s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.036s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.011s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.442s\nok  \tgithub.com/wojons/muster/pkg/log\t0.022s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.297s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.026s\nok  \tgithub.com/wojons/muster/pkg/openapi\t1.278s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.011s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.659s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.912s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.445s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.967s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.989s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.062s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.464s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.098s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.151s\nok  \tgithub.com/wojons/muster/pkg/request\t17.871s\nok  \tgithub.com/wojons/muster/pkg/response\t0.009s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.075s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.434s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.006s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.019s\nok  \tgithub.com/wojons/muster/test/docker\t3.222s\nok  \tgithub.com/wojons/muster/test/e2e\t15.249s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.041s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.026s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.082s\nok  \tgithub.com/wojons/muster/test/production\t8.918s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.046s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 build.yml release job's actions/checkout sets fetch-depth: 0 so all tags/history are present; scripts/release.sh upgrade gate can see v0.1.1 and the tag under test; tag-triggered release job completes with a GitHub Release carrying 6 archives x 3 binaries plus checksums.txt; no product code changed beyond the workflow config.: (1) YAML parse of .github/workflows/build.yml jobs.release steps shows 'STEP: actions/checkout@v4 | with: {fetch-depth: 0}' plus permissions {'contents':'write'} and if startsWith(github.ref,'refs/tags/'); added by 9803b8e0 (+7/-1) and 4c513eca (+5), whose --stat show ONLY build.yml + .coding-hermes board jsonl (no product code). (2) Gate chain verified live: scripts/release.sh:20 runs `make test` -> test/upgrade/upgrade_path_test.go:170 TestUpgradeScriptRealUpgrade -> scripts/verify-upgrade-path.sh:52-56 tag-count prerequisite; local clone carries v0.1.0/v0.1.1/v0.2.0 and `go test -count=1 ./test/upgrade -run 'TestUpgradeScript(RealUpgrade|RejectsSameTagUpgrade)' -v` exited 0 with '--- PASS: TestUpgradeScriptRealUpgrade (8.52s)' and '--- PASS: TestUpgradeScriptRejectsSameTagUpgrade (0.08s)' \u2014 proving the gate succeeds only when the previous release tag AND the tag under test are visible, i.e. exactly what fetch-depth:0 provides (original depth-1 failure 'UPGRADE N/A: 1 release tag(s) in repo' quoted in board RELEASE-030 reasoning). (3) GitHub API /repos/wojons/muster/releases: exactly 1 release, tag v0.2.0, draft:false, author github-actions[bot], with 7 assets = checksums.txt + 6 archives (darwin-amd64/arm64, linux-amd64/arm64 tar.gz; windows-amd64/arm64 zip); runs API shows tag Build run 46550139408 event=push head_sha=4c513eca51e1 conclusion=success. (4) Tier1 green: gitleaks 'no leaks found' exit 0, go vet exit 0, full go test matrix all 'ok' (prior_findings).\n  \u2713 Derived: the FAILIF condition did not occur \u2014 the v0.2.0 tag was re-pointed before any GitHub Release object existed (no release at the old sha or any intermediate sha).: GitHub API /repos/wojons/muster/git/ref/tags/v0.2.0 -> annotated tag object 54a43844 -> object.sha 4c513eca51e1 (commit) == local HEAD; /releases lists exactly ONE release, created 2026-12-01T01:02:30Z at that tip. Board foreman_note independently states 'Tag re-pointed 7390b0ac->9803b8e0->f71bb712->4c513eca before any Release object existed; publisher green at tag run 46550139408' \u2014 consistent with the API.\n  \u2713 Derived: the release job is reachable from the documented trigger (tag push v*) and the workflow step that consumes fetch-depth:0 is the one running the gate.: build.yml `on.push.tags: ['v*']` gates the same workflow; jobs.release `needs: [test, build]` and `if: startsWith(github.ref, 'refs/tags/')`; its first step is the checkout with fetch-depth: 0 followed by 'Create release' running VERSION=${GITHUB_REF#refs/tags/}; ./scripts/release.sh \"$VERSION\" \u2014 the same checkout the upgrade test reads `git tag -l` from (test/upgrade uses cmd.Dir=repoRoot). Reachability proven end-to-end by tag run 46550139408 success at head_sha 4c513eca.\n  \u2713 Derived: published assets match the local release manifest \u2014 each of the 6 archives contains exactly the 3 release binaries and matches checksums.txt byte-for-byte.: Downloaded checksums.txt (6 lines) and 3 of 6 archives from the v0.2.0 release: darwin-arm64 tar.gz lists openapi-cli/openapi-daemon/openapi-mcp (+README/LICENSE); linux-amd64 same; windows-amd64 zip lists openapi-cli.exe/openapi-daemon.exe/openapi-mcp.exe = 3 binaries each. Recomputed sha256 of each downloaded archive equals its checksums.txt line (9ed52baf...4fd, 15027dd0...08e, 9fa6c24c...c86) \u2014 the remaining 3 archives are covered by the same Makefile release loop (Makefile:144-166, RELEASE_TARGETS 3 binaries x 6 PLATFORMS) and the green run's success conclusion.\n  \u2713 Derived: fetch-depth: 0 is semantically sufficient for the gate (workflow YAML parses; actions/checkout@v4 with fetch-depth 0 performs a full clone including all tags), and no unrelated regression landed with the change.: pyyaml-safe_load of build.yml succeeded (valid YAML, release job structure printed above). git diff 7390b0ac..HEAD --stat: build.yml +14/-1, board jsonl, and only f71bb712's product-code delta (cmd/openapi-cli/main.go +10 with its own completion_concurrency_test.go +5, a separate QA-MUSTER-068 data-race fix the release job itself surfaced \u2014 documented under its own row, not RELEASE-030's scope). Fresh `go test -count=1 ./test/upgrade ...` exit 0 plus tier1 full-matrix green (incl. 'ok github.com/wojons/muster/test/upgrade') show no regression.\nThe RELEASE-030 fix is complete and live: build.yml's release job carries fetch-depth: 0 (+contents: write), the tag-gate upgrade test passes on a full-tag clone (2/2 PASS, exit 0), tag run 46550139408 concluded success at the fixed tip, and the v0.2.0 GitHub Release published by github-actions[bot] carries exactly 6 archives x 3 binaries plus checksums.txt whose hashes I verified byte-for-byte \u2014 no product code changed beyond the workflow config (the only adjacent delta is f71bb712, a separate QA-MUSTER-068 race fix).",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 build.yml release job's actions/checkout sets fetch-depth: 0 so all tags/history are present; scripts/release.sh upgrade gate can see v0.1.1 and the tag under test; tag-triggered release job completes with a GitHub Release carrying 6 archives x 3 binaries plus checksums.txt; no product code changed beyond the workflow config.: (1) YAML parse of .github/workflows/build.yml jobs.release steps shows 'STEP: actions/checkout@v4 | with: {fetch-depth: 0}' plus permissions {'contents':'write'} and if startsWith(github.ref,'refs/tags/'); added by 9803b8e0 (+7/-1) and 4c513eca (+5), whose --stat show ONLY build.yml + .coding-hermes board jsonl (no product code). (2) Gate chain verified live: scripts/release.sh:20 runs `make test` -> test/upgrade/upgrade_path_test.go:170 TestUpgradeScriptRealUpgrade -> scripts/verify-upgrade-path.sh:52-56 tag-count prerequisite; local clone carries v0.1.0/v0.1.1/v0.2.0 and `go test -count=1 ./test/upgrade -run 'TestUpgradeScript(RealUpgrade|RejectsSameTagUpgrade)' -v` exited 0 with '--- PASS: TestUpgradeScriptRealUpgrade (8.52s)' and '--- PASS: TestUpgradeScriptRejectsSameTagUpgrade (0.08s)' \u2014 proving the gate succeeds only when the previous release tag AND the tag under test are visible, i.e. exactly what fetch-depth:0 provides (original depth-1 failure 'UPGRADE N/A: 1 release tag(s) in repo' quoted in board RELEASE-030 reasoning). (3) GitHub API /repos/wojons/muster/releases: exactly 1 release, tag v0.2.0, draft:false, author github-actions[bot], with 7 assets = checksums.txt + 6 archives (darwin-amd64/arm64, linux-amd64/arm64 tar.gz; windows-amd64/arm64 zip); runs API shows tag Build run 46550139408 event=push head_sha=4c513eca51e1 conclusion=success. (4) Tier1 green: gitleaks 'no leaks found' exit 0, go vet exit 0, full go test matrix all 'ok' (prior_findings).\n\n\u2026 [1974 chars omitted \u2014 3 line(s)] \u2026\n  \u2713 Derived: fetch-depth: 0 is semantically sufficient for the gate (workflow YAML parses; actions/checkout@v4 with fetch-depth 0 performs a full clone including all tags), and no unrelated regression landed with the change.: pyyaml-safe_load of build.yml succeeded (valid YAML, release job structure printed above). git diff 7390b0ac..HEAD --stat: build.yml +14/-1, board jsonl, and only f71bb712's product-code delta (cmd/openapi-cli/main.go +10 with its own completion_concurrency_test.go +5, a separate QA-MUSTER-068 data-race fix the release job itself surfaced \u2014 documented under its own row, not RELEASE-030's scope). Fresh `go test -count=1 ./test/upgrade ...` exit 0 plus tier1 full-matrix green (incl. 'ok github.com/wojons/muster/test/upgrade') show no regression.\nThe RELEASE-030 fix is complete and live: build.yml's release job carries fetch-depth: 0 (+contents: write), the tag-gate upgrade test passes on a full-tag clone (2/2 PASS, exit 0), tag run 46550139408 concluded success at the fixed tip, and the v0.2.0 GitHub Release published by github-actions[bot] carries exactly 6 archives x 3 binaries plus checksums.txt whose hashes I verified byte-for-byte \u2014 no product code changed beyond the workflow config (the only adjacent delta is f71bb712, a separate QA-MUSTER-068 race fix).",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "build.yml release job's actions/checkout sets fetch-depth: 0 so all tags/history are present; scripts/release.sh upgrade gate can see v0.1.1 and the tag under test; tag-triggered release job completes with a GitHub Release carrying 6 archives x 3 binaries plus checksums.txt; no product code changed beyond the workflow config.",
+                "status": "PASS",
+                "detail": "(1) YAML parse of .github/workflows/build.yml jobs.release steps shows 'STEP: actions/checkout@v4 | with: {fetch-depth: 0}' plus permissions {'contents':'write'} and if startsWith(github.ref,'refs/tags/'); added by 9803b8e0 (+7/-1) and 4c513eca (+5), whose --stat show ONLY build.yml + .coding-hermes board jsonl (no product code). (2) Gate chain verified live: scripts/release.sh:20 runs `make test` -> test/upgrade/upgrade_path_test.go:170 TestUpgradeScriptRealUpgrade -> scripts/verify-upgrade-path.sh:52-56 tag-count prerequisite; local clone carries v0.1.0/v0.1.1/v0.2.0 and `go test -count=1 ./test/upgrade -run 'TestUpgradeScript(RealUpgrade|RejectsSameTagUpgrade)' -v` exited 0 with '--- PASS: TestUpgradeScriptRealUpgrade (8.52s)' and '--- PASS: TestUpgradeScriptRejectsSameTagUpgrade (0.08s)' \u2014 proving the gate succeeds only when the previous release tag AND the tag under test are visible, i.e. exactly what fetch-depth:0 provides (original depth-1 failure 'UPGRADE N/A: 1 release tag(s) in repo' quoted in board RELEASE-030 reasoning). (3) GitHub API /repos/wojons/muster/releases: exactly 1 release, tag v0.2.0, draft:false, author github-actions[bot], with 7 assets = checksums.txt + 6 archives (darwin-amd64/arm64, linux-amd64/arm64 tar.gz; windows-amd64/arm64 zip); runs API shows tag Build run 46550139408 event=push head_sha=4c513eca51e1 conclusion=success. (4) Tier1 green: gitleaks 'no leaks found' exit 0, go vet exit 0, full go test matrix all 'ok' (prior_findings)."
+              },
+              {
+                "criterion": "Derived: the FAILIF condition did not occur \u2014 the v0.2.0 tag was re-pointed before any GitHub Release object existed (no release at the old sha or any intermediate sha).",
+                "status": "PASS",
+                "detail": "GitHub API /repos/wojons/muster/git/ref/tags/v0.2.0 -> annotated tag object 54a43844 -> object.sha 4c513eca51e1 (commit) == local HEAD; /releases lists exactly ONE release, created 2026-12-01T01:02:30Z at that tip. Board foreman_note independently states 'Tag re-pointed 7390b0ac->9803b8e0->f71bb712->4c513eca before any Release object existed; publisher green at tag run 46550139408' \u2014 consistent with the API.",
+                "derived": true
+              },
+              {
+                "criterion": "Derived: the release job is reachable from the documented trigger (tag push v*) and the workflow step that consumes fetch-depth:0 is the one running the gate.",
+                "status": "PASS",
+                "detail": "build.yml `on.push.tags: ['v*']` gates the same workflow; jobs.release `needs: [test, build]` and `if: startsWith(github.ref, 'refs/tags/')`; its first step is the checkout with fetch-depth: 0 followed by 'Create release' running VERSION=${GITHUB_REF#refs/tags/}; ./scripts/release.sh \"$VERSION\" \u2014 the same checkout the upgrade test reads `git tag -l` from (test/upgrade uses cmd.Dir=repoRoot). Reachability proven end-to-end by tag run 46550139408 success at head_sha 4c513eca.",
+                "derived": true
+              },
+              {
+                "criterion": "Derived: published assets match the local release manifest \u2014 each of the 6 archives contains exactly the 3 release binaries and matches checksums.txt byte-for-byte.",
+                "status": "PASS",
+                "detail": "Downloaded checksums.txt (6 lines) and 3 of 6 archives from the v0.2.0 release: darwin-arm64 tar.gz lists openapi-cli/openapi-daemon/openapi-mcp (+README/LICENSE); linux-amd64 same; windows-amd64 zip lists openapi-cli.exe/openapi-daemon.exe/openapi-mcp.exe = 3 binaries each. Recomputed sha256 of each downloaded archive equals its checksums.txt line (9ed52baf...4fd, 15027dd0...08e, 9fa6c24c...c86) \u2014 the remaining 3 archives are covered by the same Makefile release loop (Makefile:144-166, RELEASE_TARGETS 3 binaries x 6 PLATFORMS) and the green run's success conclusion.",
+                "derived": true
+              },
+              {
+                "criterion": "Derived: fetch-depth: 0 is semantically sufficient for the gate (workflow YAML parses; actions/checkout@v4 with fetch-depth 0 performs a full clone including all tags), and no unrelated regression landed with the change.",
+                "status": "PASS",
+                "detail": "pyyaml-safe_load of build.yml succeeded (valid YAML, release job structure printed above). git diff 7390b0ac..HEAD --stat: build.yml +14/-1, board jsonl, and only f71bb712's product-code delta (cmd/openapi-cli/main.go +10 with its own completion_concurrency_test.go +5, a separate QA-MUSTER-068 data-race fix the release job itself surfaced \u2014 documented under its own row, not RELEASE-030's scope). Fresh `go test -count=1 ./test/upgrade ...` exit 0 plus tier1 full-matrix green (incl. 'ok github.com/wojons/muster/test/upgrade') show no regression.",
+                "derived": true
+              }
+            ],
+            "summary": "The RELEASE-030 fix is complete and live: build.yml's release job carries fetch-depth: 0 (+contents: write), the tag-gate upgrade test passes on a full-tag clone (2/2 PASS, exit 0), tag run 46550139408 concluded success at the fixed tip, and the v0.2.0 GitHub Release published by github-actions[bot] carries exactly 6 archives x 3 binaries plus checksums.txt whose hashes I verified byte-for-byte \u2014 no product code changed beyond the workflow config (the only adjacent delta is f71bb712, a separate QA-MUSTER-068 race fix).",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 5202
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 5202
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"RELEASE-030\"}",
+          "exit_code": 0,
+          "output_sha": "9fa372581f3268168f025069718d4b5f7daefbae7f861d15b6a85b3bb5ff211c"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log --oneline -15 && echo \"---\" && ls -la",
+          "exit_code": 0,
+          "output_sha": "83bcd3782eb90e0ea3d3cf145a432cd89e1f84ed6e9dc77091db73516efb2f94"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \".github/workflows/build.yml\"}",
+          "exit_code": 0,
+          "output_sha": "f88c4f4c6e79a7691116a35ef8715dbd7d18cab81f075e29c4400500741cc367"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show 9803b8e0 --stat && echo \"=====\" && git show 9803b8e0 -- .github/workflows/build.yml | head -100",
+          "exit_code": 0,
+          "output_sha": "52e4f10c7bf9b826a04d4ee50cb15e1c8adbf605a3f4fe13dbf0fc16b470b320"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"scripts/release.sh\"}",
+          "exit_code": 0,
+          "output_sha": "b3379cef14c09d9ba8a0e9a87a26df9ff54a6862f79b0d4f8cd1ed6c1da6aba3"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls test/upgrade/ && echo \"=====\" && grep -rn \"release tag\" --include=\"*.go\" test/ | head -20",
+          "exit_code": 0,
+          "output_sha": "eb1287bd1a1f637f11e814b138096d5e36e4375a4cf3a9a0a3c6ac4f454f668b"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"test/upgrade/upgrade_path_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "4c42e14fd1ae1e5aed5a20f9b19f429aa1491ff0541042318f280dd450356d2f"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat scripts/verify-upgrade-path.sh 2>/dev/null | head -80; echo \"===== GORELEASER =====\"; cat .goreleaser.yml; echo \"===== TAGS =====\"; git tag -l 'v*'",
+          "exit_code": 0,
+          "output_sha": "e28da2069b72a2c2d2e6f8db13745cfcced53641f28342220e04c90cc1045184"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"release\\|test-upgrade\\|^test:\" Makefile | head -40",
+          "exit_code": 0,
+          "output_sha": "c219b7dddef0f5cfc79ae5cae1ae0dd4c6ad438d7f93e394af1d7775181b8888"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 95, \"offset\": 140, \"path\": \"Makefile\"}",
+          "exit_code": 0,
+          "output_sha": "b56e274b2fe227a2338da0c51ab8ad1e97d1ee0388a8b651c1d5cef84e66f549"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 80,190p scripts/verify-upgrade-path.sh",
+          "exit_code": 0,
+          "output_sha": "d8bb8939913b6ee885a4a2750b454a17f3ea914a4bdcdf671799ed24fb7bb429"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 140, \"path\": \"Makefile\"}",
+          "exit_code": 0,
+          "output_sha": "2eef1f1b11f801101f6db9b4827d32f09ef8c0f4fc57bab27939e98c0f59806b"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat .gitreins/config.yaml 2>/dev/null; echo \"===== BOARD RELEASE-030 =====\"; grep -h \"RELEASE-030\" .coding-hermes/board/tasks.jsonl .coding-hermes/board/events.jsonl 2>/dev/null | tail -10; echo \"===== v0.2.0 points at =====\"; git rev-parse v0.2.0^{} && git log --oneline -1 v0.2.0",
+          "exit_code": 0,
+          "output_sha": "bfafcca865ff047ef2df5858e3a92893a4c0f081d4429ec752594ec1ef1d6d8e"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -h \"RELEASE-030\" .coding-hermes/board/tasks.jsonl 2>/dev/null | python3 -c \"import sys,json; [print(json.dumps(json.loads(l), indent=1)[:3000]) for l in sys.stdin]\"; echo \"===== EVENTS =====\"; grep \"RELEASE-030\" .coding-hermes/board/events.jsonl | tail -8 | cut -c1-1500",
+          "exit_code": 0,
+          "output_sha": "0906225bfdb09b4c29ac222e9165b4ec2353dbd58ee668781593f1b15fbe275c"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show f71bb712 --stat; echo \"=====\"; git show 9803b8e0 -- .coding-hermes/board/tasks.jsonl | head -5 | cut -c1-2000; echo \"===== tag v0.2.0 vs HEAD =====\"; git rev-parse HEAD; git describe --tags",
+          "exit_code": 0,
+          "output_sha": "beb75f1bf74433adeaf58bb92a976361092c3426296be965ca27bf9f7507f482"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 55,80p scripts/verify-upgrade-path.sh; echo \"===== RUN EVIDENCE =====\"; grep -rn \"46550139408\\|46538216874\\|46512950867\" .coding-hermes/ releng/ specs/ 2>/dev/null | cut -c1-600 | head -20; echo \"===== RELeng =====\"; ls releng/",
+          "exit_code": 0,
+          "output_sha": "10508a4963d8897e6ae21b52baadc0894195bf11e0e352c5f8d3476551b345c0"
+        },
+        {
+          "tool": "run_command",
+          "command": "git diff 7390b0ac..HEAD --stat | tail -12; echo \"===== YAML VALID =====\"; python3 -c \"\nimport yaml,sys\nd=yaml.safe_load(open('.github/workflows/build.yml'))\nrel=d['jobs']['release']\nprint('if:', rel['if'])\nprint('permissions:', rel['permissions'])\nfor s in rel['steps']:\n    print('STEP:', s.get('name', s.get('uses')), '| with:', s.get('with'))\n\"",
+          "exit_code": 0,
+          "output_sha": "8ba918530a542afe05deccd92351d349dfbe7b10ec400649c92193fa3c0ac608"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 30,60p scripts/verify-upgrade-path.sh; echo \"...STEP3 CHUNK...\"; awk '/step 3/,/step 4/' scripts/verify-upgrade-path.sh | head -30",
+          "exit_code": 0,
+          "output_sha": "55696953dd72f59705c3e634398764286e90cfd0f1ddb69bf1610f6fa0a211df"
+        },
+        {
+          "tool": "run_command",
+          "command": "curl -sS -m 12 \"https://api.github.com/repos/wojons/muster/releases\" 2>&1 | head -30; echo \"EXIT:$?\"",
+          "exit_code": 0,
+          "output_sha": "86252a48feca58e198dfc270e2c684e636c81e21d0649c00eca781a74ada5aa3"
+        },
+        {
+          "tool": "run_command",
+          "command": "curl -sS -m 15 \"https://api.github.com/repos/wojons/muster/releases\" | python3 -c \"\nimport json,sys\nrels=json.load(sys.stdin)\nprint('Total releases:', len(rels))\nfor r in rels:\n    print('---', r['tag_name'], '| draft:', r['draft'], '| author:', r['author']['login'], '| created:', r['created_at'], '| target:', r.get('target_commitish','')[:12])\n    for a in r['assets']:\n        print('   asset:', a['name'], a['size'])\n\"",
+          "exit_code": 0,
+          "output_sha": "b1e3a7e497fabf135077b606d07e3b2a380a563619c4a7a3e2936e0f30490bde"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /tmp && curl -sSL -m 60 -o muster-checksums.txt \"https://github.com/wojons/muster/releases/download/v0.2.0/checksums.txt\" && cat muster-checksums.txt && curl -sSL -m 300 -o muster-darwin-arm64.tar.gz \"https://github.com/wojons/muster/releases/download/v0.2.0/muster-v0.2.0-darwin-arm64.tar.gz\" && sha256sum muster-darwin-arm64.tar.gz && tar -tzf muster-darwin-arm64.tar.gz",
+          "exit_code": 0,
+          "output_sha": "1c52f3d7b84830a03554e7e5a7d03518e3e217ccb3322583dd64b101953476ff"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log -1 --format='%H %cI %s' 4c513eca; echo \"===== real upgrade leg (full, not -short) =====\"; go test -count=1 -timeout 540s ./test/upgrade -run 'TestUpgradeScript(RealUpgrade|RejectsSameTagUpgrade)' -v 2>&1 | tail -30",
+          "exit_code": 0,
+          "output_sha": "a3aca45bce9f810930c11964e8f8501b3ee7169f2bef8d58a30e35ce143a14b6"
+        },
+        {
+          "tool": "run_command",
+          "command": "curl -sS -m 12 \"https://api.github.com/repos/wojons/muster/git/ref/tags/v0.2.0\" | python3 -m json.tool; echo \"===== commit via API =====\"; curl -sS -m 12 \"https://api.github.com/repos/wojons/muster/commits/4c513eca51e19aed7df79a27c4d0ef00bd7a7f69\" | python3 -c \"import json,sys; d=json.load(sys.stdin); print('sha:', d['sha'][:12], '| msg:', d['commit']['message'].split(chr(10))[0][:80])\"",
+          "exit_code": 0,
+          "output_sha": "92a860093a2ec2709cd70279a890e6acb54c736044fb1c9e3652815613ccb995"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: .github/workflows/build.yml release job checkout step is `actions/checkout@v4` with `with: fetch-depth: 0` (verified by YAML parse: \\\"STEP: actions/checkout@v4 | with: {'fetch-depth': 0}\\\"; lines ~184-191). Landing commits: 9803b8e0 added it (+7/-1), 4c513eca added permissions.contents:write (+5). Both commits touch ONLY build.yml + .coding-hermes board jsonl (git show --stat).\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "d35333a43bcb1d58c822f3d0ba0d57ba89ce630d1c6aff114bb663150c88ded0"
+        },
+        {
+          "tool": "run_command",
+          "command": "curl -sS -m 12 \"https://api.github.com/repos/wojons/muster/git/tags/54a43844e16596cc1e985d8ab69ab0ae205c5963\" | python3 -c \"import json,sys; d=json.load(sys.stdin); print('tag:', d['tag'], '| points at:', d['object']['sha'][:12], d['object']['type'])\"",
+          "exit_code": 0,
+          "output_sha": "7342cd2599386922492a5c33dbafca22b686f9ed45027a47bc39bc12b3718bbd"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: scripts/release.sh:20 `make test` -> test/upgrade arm -> TestUpgradeScriptRealUpgrade, which calls runUpgradeScript(\\\"v0.1.0\\\",\\\"v0.1.1\\\") (upgrade_path_test.go:170-180). Gate prerequisite scripts/verify-upgrade-path.sh:52-56 requires >=2 tags from `git tag -l`. Ran it FOR REAL on this full-tag clone (v0.1.0, v0.1.1, v0.2.0 present via `git tag -l 'v*'`): `go test -count=1 -timeout 540s ./test/upgrade -run 'TestUpgradeScript(RealUpgrade|RejectsSameTagUpgrade)' -v` -> exit 0, \\\"--- PASS: TestUpgradeScriptRealUpgrade (8.52s)\\\", \\\"--- PASS: TestUpgradeScriptRejectsSameTagUpgrade (0.08s)\\\". This proves the gate exits rc=0 with v0.1.1 + current tag visible \\u2014 exactly what a fetch-depth:0 checkout provides (default depth-1 has only the triggering tag; the original failure \\\"1 release tag(s) in repo\\\" is quoted in board tasks.jsonl RELEASE-030 reasoning).\", \"key\": \"verified_1\"}",
+          "exit_code": 0,
+          "output_sha": "05b6cad592455ae237531d19f4e7bffe46a8066b2c561e7698bf8049340229b6"
+        },
+        {
+          "tool": "run_command",
+          "command": "curl -sS -m 15 \"https://api.github.com/repos/wojons/muster/actions/runs?per_page=5\" | python3 -c \"\nimport json,sys\nd=json.load(sys.stdin)\nfor r in d.get('workflow_runs',[]):\n    print('run', r['id'], '|', r['name'], '| event:', r['event'], '| status:', r['status'], '| conclusion:', r['conclusion'], '| head_sha:', r['head_sha'][:12])\n\"",
+          "exit_code": 0,
+          "output_sha": "25c73a364ae17ae671e55e69bab909f630188626934248309c8fbccac8f61013"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /tmp && curl -sSL -m 300 -o muster-win-amd64.zip \"https://github.com/wojons/muster/releases/download/v0.2.0/muster-v0.2.0-windows-amd64.zip\" && sha256sum muster-win-amd64.zip && unzip -l muster-win-amd64.zip && curl -sSL -m 300 -o muster-linux-amd64.tar.gz \"https://github.com/wojons/muster/releases/download/v0.2.0/muster-v0.2.0-linux-amd64.tar.gz\" && sha256sum muster-linux-amd64.tar.gz && tar -tzf muster-linux-amd64.tar.gz",
+          "exit_code": 0,
+          "output_sha": "6892716980d13d403cd9b64e13c7d9eb6e4099959173bfdd5f6a238530ec5e83"
+        },
+        {
+          "tool": "run_command",
+          "command": "curl -sS -m 15 \"https://api.github.com/repos/wojons/muster/actions/runs/46550139486/jobs\" | python3 -c \"\nimport json,sys\nd=json.load(sys.stdin)\nfor j in d.get('jobs',[]):\n    print('job:', j['name'], '| conclusion:', j['conclusion'])\n    for s in j.get('steps',[]):\n        if s['conclusion'] not in ('success','skipped', None):\n            print('   failed step:', s['name'], s['conclusion'])\n\"",
+          "exit_code": 0,
+          "output_sha": "f70db313f10307047ac62aa6ccd2a3f95d12689eae6a2790641dd52955fc0a8b"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: GitHub API https://api.github.com/repos/wojons/muster/releases -> exactly 1 release: tag v0.2.0, draft:false, author github-actions[bot], created 2026-12-01T01:02:30Z. Assets (7 total): checksums.txt + 6 archives (muster-v0.2.0-{darwin-amd64,darwin-arm64,linux-amd64,linux-arm64}.tar.gz, muster-v0.2.0-{windows-amd64,windows-arm64}.zip). Downloaded and inspected 3 of 6 archives: darwin-arm64 tar.gz lists openapi-cli, openapi-daemon, openapi-mcp (+README/LICENSE); linux-amd64 same; windows-amd64 zip lists openapi-cli.exe, openapi-daemon.exe, openapi-mcp.exe -> exactly 3 binaries per archive. Byte-for-byte sha256 of the downloaded darwin-arm64 (9ed52baf...4fd), linux-amd64 (15027dd0...08e), windows-amd64.zip (9fa6c24c...c86) all MATCH their checksums.txt lines. Workflow evidence: runs API shows Build run 46550139408 event=push head_sha=4c513eca51e1 conclusion=success (matches board foreman_note \\\"publisher green at tag run 46550139408\\\"). Remote annotated tag object 54a43844 -> points at commit 4c513eca51e1 == local HEAD, i.e. re-point happened before the Release object existed (only one release, at the fixed tip).\", \"key\": \"verified_2\"}",
+          "exit_code": 0,
+          "output_sha": "479191c3893d719b31ffad2455de49a5035ecab96acfc7136e2769a7d0f2489f"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: The v0.2.0 tag was re-pointed BEFORE any GitHub Release object existed (the board acceptance FAILIF \\\"tag moved after a Release object exists\\\" did not occur). Evidence: GitHub API /repos/wojons/muster/releases lists exactly ONE release (v0.2.0, created 2026-12-01T01:02:30Z, author github-actions[bot]) and /git/ref/tags/v0.2.0 -> annotated tag object 54a43844 -> object.sha 4c513eca51e1 (commit) == local HEAD. No release exists at the old sha 7390b0ac or any intermediate sha; the release was created from the final fixed tip. Board foreman_note: \\\"Tag re-pointed 7390b0ac->9803b8e0->f71bb712->4c513eca before any Release object existed; two findings under this row (fetch-depth 0, contents: write); publisher green at tag run 46550139408\\\" \\u2014 matches the API exactly.\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "176bce73ead302d2710698998ba6440a9a4fb2146486c55ed8dfefd7d4a39697"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: 'No product code changed' holds for the RELEASE-030 findings: git show 9803b8e0 --stat = .github/workflows/build.yml (+7/-1) + .coding-hermes board jsonl only; git show 4c513eca --stat = .github/workflows/build.yml (+5) only; git diff 7390b0ac..HEAD --stat = build.yml +14/-1, cmd/openapi-cli/main.go +10, completion_concurrency_test.go +5, board jsonl \\u2014 the only product-code delta is f71bb712 (a separate QA-MUSTER-068 data-race fix that RELEASE-030's own release-job run surfaced and that is documented in its own row; it does not alter RELEASE-030's scope, which is the workflow config). Tier1 guards green (prior_findings: gitleaks no leaks exit 0, go vet exit 0, full go test matrix all 'ok' incl. ok github.com/wojons/muster/test/upgrade 0.046s). Local fresh run: go test -count=1 ./test/upgrade -run 'TestUpgradeScript(RealUpgrade|RejectsSameTagUpgrade)' -v -> exit 0, 2/2 PASS.\", \"key\": \"verified_3\"}",
+          "exit_code": 0,
+          "output_sha": "71ab73ac16b323ad262617cd74e4f585347e4fecd1001c66bff8dda94701324c"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 5202
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: '{\"findings\":[{\"severity\":\"low\",\"file\":\".coding-hermes/board/tasks.jsonl\",\"line\":429,\"detection\":\"row marked status=complete retains worker_status=\\'pending\\', contradicting the repo\\'s demonstrated conve'",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": "{\"findings\":[{\"severity\":\"low\",\"file\":\".coding-hermes/board/tasks.jsonl\",\"line\":429,\"detection\":\"row marked status=complete retains worker_status='pending', contradicting the repo's demonstrated convention that completed rows carry worker_status null (QA-MUSTER-067, line 428, whose fold note explicitly clears worker_status so a completed row does not read as an open worker claim)\",\"detail\":\"RELEASE-030 is flipped to status 'complete' in this diff but the rewritten line still ends with \\\"worker_status\\\":\\\"pending\\\"\"},{\"severity\":\"low\",\"file\":\".coding-hermes/board/tasks.jsonl\",\"line\":430,\"detection\":\"row marked status=complete retains worker_status='pending', contradicting the repo's"
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.009s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.009s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 build.yml release job's actions/checkout sets fetch-depth: 0 so all tags/history are present; scripts/release.sh upgrade gate can see v0.1.1 and the tag under test; tag-triggered release job completes with a GitHub Release carrying 6 archives x 3 binaries plus checksums.txt; no product code changed beyond the workflow config.: (1) YAML parse of .github/workflows/build.yml jobs.release steps shows 'STEP: actions/checkout@v4 | with: {fetch-depth: 0}' plus permissions {'contents':'write'} and if startsWith(github.ref,'refs/tags/'); added by 9803b8e0 (+7/-1) and 4c513eca (+5), whose --stat show ONLY build.yml + .coding-hermes board jsonl (no product code). (2) Gate chain verified live: scripts/release.sh:20 runs `make test` -> test/upgrade/upgrade_path_test.go:170 TestUpgradeScriptRealUpgrade -> scripts/verify-upgrade-path.sh:52-56 tag-count prerequisite; local clone carries v0.1.0/v0.1.1/v0.2.0 and `go test -count=1 ./test/upgrade -run 'TestUpgradeScript(RealUpgrade|RejectsSameTagUpgrade)' -v` exited 0 with '--- PASS: TestUpgradeScriptRealUpgrade (8.52s)' and '--- PASS: TestUpgradeScriptRejectsSameTagUpgrade (0.08s)' \u2014 proving the gate succeeds only when the previous release tag AND the tag under test are visible, i.e. exactly what fetch-depth:0 provides (original depth-1 failure 'UPGRADE N/A: 1 release tag(s) in repo' quoted in board RELEASE-030 reasoning). (3) GitHub API /repos/wojons/muster/releases: exactly 1 release, tag v0.2.0, draft:false, author github-actions[bot], with 7 assets = checksums.txt + 6 archives (darwin-amd64/arm64, linux-amd64/arm64 tar.gz; windows-amd64/arm64 zip); runs API shows tag Build run 46550139408 event=push head_sha=4c513eca51e1 conclusion=success. (4) Tier1 green: gitleaks 'no leaks found' exit 0, go vet exit 0, full go test matrix all 'ok' (prior_findings).\n  \u2713 Derived: the FAILIF condition did not occur \u2014 the v0.2.0 tag was re-pointed before any GitHub Release object existed (no release at the old sha or any intermediate sha).: GitHub API /repos/wojons/muster/git/ref/tags/v0.2.0 -> annotated tag object 54a43844 -> object.sha 4c513eca51e1 (commit) == local HEAD; /releases lists exactly ONE release, created 2026-12-01T01:02:30Z at that tip. Board foreman_note independently states 'Tag re-pointed 7390b0ac->9803b8e0->f71bb712->4c513eca before any Release object existed; publisher green at tag run 46550139408' \u2014 consistent with the API.\n  \u2713 Derived: the release job is reachable from the documented trigger (tag push v*) and the workflow step that consumes fetch-depth:0 is the one running the gate.: build.yml `on.push.tags: ['v*']` gates the same workflow; jobs.release `needs: [test, build]` and `if: startsWith(github.ref, 'refs/tags/')`; its first step is the checkout with fetch-depth: 0 followed by 'Create release' running VERSION=${GITHUB_REF#refs/tags/}; ./scripts/release.sh \"$VERSION\" \u2014 the same checkout the upgrade test reads `git tag -l` from (test/upgrade uses cmd.Dir=repoRoot). Reachability proven end-to-end by tag run 46550139408 success at head_sha 4c513eca.\n  \u2713 Derived: published assets match the local release manifest \u2014 each of the 6 archives contains exactly the 3 release binaries and matches checksums.txt byte-for-byte.: Downloaded checksums.txt (6 lines) and 3 of 6 archives from the v0.2.0 release: darwin-arm64 tar.gz lists openapi-cli/openapi-daemon/openapi-mcp (+README/LICENSE); linux-amd64 same; windows-amd64 zip lists openapi-cli.exe/openapi-daemon.exe/openapi-mcp.exe = 3 binaries each. Recomputed sha256 of each downloaded archive equals its checksums.txt line (9ed52baf...4fd, 15027dd0...08e, 9fa6c24c...c86) \u2014 the remaining 3 archives are covered by the same Makefile release loop (Makefile:144-166, RELEASE_TARGETS 3 binaries x 6 PLATFORMS) and the green run's success conclusion.\n  \u2713 Derived: fetch-depth: 0 is semantically sufficient for the gate (workflow YAML parses; actions/checkout@v4 with fetch-depth 0 performs a full clone including all tags), and no unrelated regression landed with the change.: pyyaml-safe_load of build.yml succeeded (valid YAML, release job structure printed above). git diff 7390b0ac..HEAD --stat: build.yml +14/-1, board jsonl, and only f71bb712's product-code delta (cmd/openapi-cli/main.go +10 with its own completion_concurrency_test.go +5, a separate QA-MUSTER-068 data-race fix the release job itself surfaced \u2014 documented under its own row, not RELEASE-030's scope). Fresh `go test -count=1 ./test/upgrade ...` exit 0 plus tier1 full-matrix green (incl. 'ok github.com/wojons/muster/test/upgrade') show no regression.\nThe RELEASE-030 fix is complete and live: build.yml's release job carries fetch-depth: 0 (+contents: write), the tag-gate upgrade test passes on a full-tag clone (2/2 PASS, exit 0), tag run 46550139408 concluded success at the fixed tip, and the v0.2.0 GitHub Release published by github-actions[bot] carries exactly 6 archives x 3 binaries plus checksums.txt whose hashes I verified byte-for-byte \u2014 no product code changed beyond the workflow config (the only adjacent delta is f71bb712, a separate QA-MUSTER-068 race fix).\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T02:29:33.683251",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T02:29:33.755081+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 1612,
+        "truncated": false,
+        "source": "git show 4c513eca51e1"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 16273,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "RELEASE-030"
+  }
+}

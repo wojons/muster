@@ -1,0 +1,438 @@
+{
+  "task_id": "PROTO-023",
+  "task_title": "AsyncAPI Kafka demo leg - real-binary numbered demo script",
+  "task_criteria": [
+    "PROOF: (1) The next free ordinal under demo/ (append-only queue) contains a numbered demo script that drives the REAL built bin/openapi-cli: ingest a local AsyncAPI 3.x fixture, publish, then consume with a bounded limit, fully network-free (in-repo fixtures or loopback harness; no external broker, no containers). (2) The repo demo run-all entry exits 0 with the new leg included. FAILIF: the script requires an external broker or network access, the run-all entry fails with the new leg, or the script never executes bin/openapi-cli."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "dc65c6a291da680c5a1209ee046b23d78f027b37",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "4ed27be13c2fd254a477220b5cd9d2c0ce81eaf61ed79406eb908b3571bfacf3",
+  "working_tree_dirty_path_count": 7,
+  "items": [
+    {
+      "criterion": "PROOF: (1) The next free ordinal under demo/ (append-only queue) contains a numbered demo script that drives the REAL built bin/openapi-cli: ingest a local AsyncAPI 3.x fixture, publish, then consume with a bounded limit, fully network-free (in-repo fixtures or loopback harness; no external broker, no containers). (2) The repo demo run-all entry exits 0 with the new leg included. FAILIF: the script requires an external broker or network access, the run-all entry fails with the new leg, or the script never executes bin/openapi-cli.",
+      "status": "PASS",
+      "detail": "(1) demo/demos listing shows 22-graphql-subscriptions.sh as max ordinal, so 23 is the next free slot; demo/demos/23-asyncapi-kafka.sh (added by commit fc2a1020, 160 lines) drives the REAL bin/openapi-cli five times: binary guard '[ -x \"$BIN\" ] || fail' (line 32), Step 1 ingest '\"$BIN\" protocol asyncapi list --doc \"$FIXTURE\"' against a local AsyncAPI 3.0.0 fixture written by the script (lines 55-73), Step 2 publish x2 with leader-ack assertions, Step 3 bounded drain consume '--max-messages 10 --timeout 15s' asserting exit 0 + 3 NDJSON lines + complete envelope, Step 4 bounded cap consume '--max-messages 1' asserting exit 4 + limit_reason max-items. Network-free: the broker is the in-process Kafka stub pkg/protocol/asyncapi/kafkatest/broker.go:109 ('net.Listen(\"tcp\", \"127.0.0.1:0\")') served via go-test wrapper demo/services/kafka-broker-harness/harness_test.go:35 (TestServeKafkaStubBroker), loopback-only assertion at script lines 102-104, no docker/curl/external host anywhere in the script. EXECUTED: 'go build -o bin/openapi-cli ./cmd/openapi-cli' \u2192 BUILD_OK exit 0; 'bash demo/demos/23-asyncapi-kafka.sh' \u2192 EXIT_CODE=0 with all steps PASS ('Kafka broker harness ready at 127.0.0.1:43805', 'bounded drain \u2192 exit 0, 2 NDJSON items + complete envelope', 'cap bound \u2192 exit 4 with limit_reason max-items'). (2) demo/run-all.sh:124 picks the leg up by glob 'for script in demo/demos/[0-9]*.sh'; EXECUTED 'DEMO_PYTHON=/usr/bin/python3 ./demo/run-all.sh' (detached via setsid, waited to completion) \u2192 log tail shows '23-asyncapi-kafka.sh... \u2713', 'Passed: 35', 'All 35 checks passed!' and 'RUNALL_EXIT=0'. All three FAILIF conditions are absent: loopback stub only, run-all exit 0 with the leg included, bin/openapi-cli executed throughout."
+    },
+    {
+      "criterion": "Re-run idempotency and no leftover broker: the demo can be re-run cleanly and leaves no orphan broker process behind",
+      "status": "PASS",
+      "detail": "Second consecutive run 'bash demo/demos/23-asyncapi-kafka.sh' \u2192 RERUN_EXIT=0 with identical PASS output. 'pgrep -af \"[k]afka-broker-harness.test\"' returns rc=1 both immediately and 3s after runs \u2014 no orphan broker. Cleanup is doubly bounded: script's EXIT trap (stop file + kill fallback, lines 38-51) and the harness hard max-life (DEMO_KAFKA_HARNESS_MAX_LIFE default 120s, harness_test.go:61-79) so a SIGKILLed script still cannot leave a broker running indefinitely.",
+      "derived": true
+    },
+    {
+      "criterion": "Plain 'go test ./...' stays unaffected and the kafkatest closure guard holds (stub linked only by test code, product closure untouched)",
+      "status": "PASS",
+      "detail": "'go test ./demo/services/kafka-broker-harness -count=1 -v' unarmed \u2192 '--- SKIP: TestServeKafkaStubBroker (0.00s) / PASS / ok ... 0.017s'; tier-1 suite shows 'ok github.com/wojons/muster/demo/services/kafka-broker-harness 0.047s'. Repo-wide grep finds no non-test .go file importing kafkatest (only a comment at pkg/protocol/graphql/wstest/wstest.go:4). Commit fc2a1020 touches only demo/ (2 files, 240 insertions); 'git diff HEAD --stat -- demo/ pkg/ internal/ cmd/' is empty \u2014 product closure untouched at judged HEAD dc65c6a2.",
+      "derived": true
+    },
+    {
+      "criterion": "Fail-loud failure path: the script errors with a diagnosis if the harness dies, times out, or binds a non-loopback address, instead of hanging or silently succeeding",
+      "status": "PASS",
+      "detail": "Script lines 82-107: bounded readiness poll (200 \u00d7 0.25s = 50s window) that checks 'kill -0 \"$HARNESS_PID\"' each iteration and fails with the harness log on early exit ('Kafka harness exited before readiness marker'), '[ -n \"$BROKER_ADDR\" ] || fail' on timeout with the log attached, case guard '127.0.0.1:*) ;; *) fail \"Kafka harness bound a non-loopback address\"'; every CLI invocation is '|| fail \"...: $OUT\"' so any binary failure surfaces with its output and exits non-zero under 'set -euo pipefail'.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.012s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n6:57AM INF scanned ~32757751 bytes (32.76 MB) in 2.72s\n6:57AM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.012s\nok  \tgithub.com/wojons/muster/cmd/daemon\t30.543s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t31.849s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.389s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.047s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t11.123s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.072s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.246s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.179s\nok  \tgithub.com/wojons/muster/internal/builtin\t21.332s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.360s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.023s\nok  \tgithub.com/wojons/muster/internal/version\t0.007s\nok  \tgithub.com/wojons/muster/packaging\t0.271s\nok  \tgithub.com/wojons/muster/pkg/auth\t11.156s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.281s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.398s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.011s\nok  \tgithub.com/wojons/muster/pkg/client\t5.904s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.636s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.484s\nok  \tgithub.com/wojons/muster/pkg/config\t0.113s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.574s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.031s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.012s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.448s\nok  \tgithub.com/wojons/muster/pkg/log\t0.026s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.107s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.036s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.400s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.005s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.679s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.702s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.406s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.595s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.988s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.028s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.468s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.111s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.136s\nok  \tgithub.com/wojons/muster/pkg/request\t17.769s\nok  \tgithub.com/wojons/muster/pkg/response\t0.015s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.072s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.359s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.006s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.011s\nok  \tgithub.com/wojons/muster/test/docker\t2.899s\nok  \tgithub.com/wojons/muster/test/e2e\t9.746s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.020s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.007s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.056s\nok  \tgithub.com/wojons/muster/test/production\t5.449s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.030s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: (1) The next free ordinal under demo/ (append-only queue) contains a numbered demo script that drives the REAL built bin/openapi-cli: ingest a local AsyncAPI 3.x fixture, publish, then consume with a bounded limit, fully network-free (in-repo fixtures or loopback harness; no external broker, no containers). (2) The repo demo run-all entry exits 0 with the new leg included. FAILIF: the script requires an external broker or network access, the run-all entry fails with the new leg, or the script never executes bin/openapi-cli.: (1) demo/demos listing shows 22-graphql-subscriptions.sh as max ordinal, so 23 is the next free slot; demo/demos/23-asyncapi-kafka.sh (added by commit fc2a1020, 160 lines) drives the REAL bin/openapi-cli five times: binary guard '[ -x \"$BIN\" ] || fail' (line 32), Step 1 ingest '\"$BIN\" protocol asyncapi list --doc \"$FIXTURE\"' against a local AsyncAPI 3.0.0 fixture written by the script (lines 55-73), Step 2 publish x2 with leader-ack assertions, Step 3 bounded drain consume '--max-messages 10 --timeout 15s' asserting exit 0 + 3 NDJSON lines + complete envelope, Step 4 bounded cap consume '--max-messages 1' asserting exit 4 + limit_reason max-items. Network-free: the broker is the in-process Kafka stub pkg/protocol/asyncapi/kafkatest/broker.go:109 ('net.Listen(\"tcp\", \"127.0.0.1:0\")') served via go-test wrapper demo/services/kafka-broker-harness/harness_test.go:35 (TestServeKafkaStubBroker), loopback-only assertion at script lines 102-104, no docker/curl/external host anywhere in the script. EXECUTED: 'go build -o bin/openapi-cli ./cmd/openapi-cli' \u2192 BUILD_OK exit 0; 'bash demo/demos/23-asyncapi-kafka.sh' \u2192 EXIT_CODE=0 with all steps PASS ('Kafka broker harness ready at 127.0.0.1:43805', 'bounded drain \u2192 exit 0, 2 NDJSON items + complete envelope', 'cap bound \u2192 exit 4 with limit_reason max-items'). (2) demo/run-all.sh:124 picks the leg up by glob 'for script in demo/demos/[0-9]*.sh'; EXECUTED 'DEMO_PYTHON=/usr/bin/python3 ./demo/run-all.sh' (detached via setsid, waited to completion) \u2192 log tail shows '23-asyncapi-kafka.sh... \u2713', 'Passed: 35', 'All 35 checks passed!' and 'RUNALL_EXIT=0'. All three FAILIF conditions are absent: loopback stub only, run-all exit 0 with the leg included, bin/openapi-cli executed throughout.\n  \u2713 Re-run idempotency and no leftover broker: the demo can be re-run cleanly and leaves no orphan broker process behind: Second consecutive run 'bash demo/demos/23-asyncapi-kafka.sh' \u2192 RERUN_EXIT=0 with identical PASS output. 'pgrep -af \"[k]afka-broker-harness.test\"' returns rc=1 both immediately and 3s after runs \u2014 no orphan broker. Cleanup is doubly bounded: script's EXIT trap (stop file + kill fallback, lines 38-51) and the harness hard max-life (DEMO_KAFKA_HARNESS_MAX_LIFE default 120s, harness_test.go:61-79) so a SIGKILLed script still cannot leave a broker running indefinitely.\n  \u2713 Plain 'go test ./...' stays unaffected and the kafkatest closure guard holds (stub linked only by test code, product closure untouched): 'go test ./demo/services/kafka-broker-harness -count=1 -v' unarmed \u2192 '--- SKIP: TestServeKafkaStubBroker (0.00s) / PASS / ok ... 0.017s'; tier-1 suite shows 'ok github.com/wojons/muster/demo/services/kafka-broker-harness 0.047s'. Repo-wide grep finds no non-test .go file importing kafkatest (only a comment at pkg/protocol/graphql/wstest/wstest.go:4). Commit fc2a1020 touches only demo/ (2 files, 240 insertions); 'git diff HEAD --stat -- demo/ pkg/ internal/ cmd/' is empty \u2014 product closure untouched at judged HEAD dc65c6a2.\n  \u2713 Fail-loud failure path: the script errors with a diagnosis if the harness dies, times out, or binds a non-loopback address, instead of hanging or silently succeeding: Script lines 82-107: bounded readiness poll (200 \u00d7 0.25s = 50s window) that checks 'kill -0 \"$HARNESS_PID\"' each iteration and fails with the harness log on early exit ('Kafka harness exited before readiness marker'), '[ -n \"$BROKER_ADDR\" ] || fail' on timeout with the log attached, case guard '127.0.0.1:*) ;; *) fail \"Kafka harness bound a non-loopback address\"'; every CLI invocation is '|| fail \"...: $OUT\"' so any binary failure surfaces with its output and exits non-zero under 'set -euo pipefail'.\nThe PROTO-023 AsyncAPI Kafka demo leg is fully delivered and verified by execution: 23-asyncapi-kafka.sh (next free ordinal) drives the real built bin/openapi-cli through ingest/publish/bounded consume against the loopback-only kafkatest stub with zero external network, exits 0 on repeat runs, and demo/run-all.sh exits 0 with the new leg included (All 35 checks passed, RUNALL_EXIT=0).",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: (1) The next free ordinal under demo/ (append-only queue) contains a numbered demo script that drives the REAL built bin/openapi-cli: ingest a local AsyncAPI 3.x fixture, publish, then consume with a bounded limit, fully network-free (in-repo fixtures or loopback harness; no external broker, no containers). (2) The repo demo run-all entry exits 0 with the new leg included. FAILIF: the script requires an external broker or network access, the run-all entry fails with the new leg, or the script never executes bin/openapi-cli.: (1) demo/demos listing shows 22-graphql-subscriptions.sh as max ordinal, so 23 is the next free slot; demo/demos/23-asyncapi-kafka.sh (added by commit fc2a1020, 160 lines) drives the REAL bin/openapi-cli five times: binary guard '[ -x \"$BIN\" ] || fail' (line 32), Step 1 ingest '\"$BIN\" protocol asyncapi list --doc \"$FIXTURE\"' against a local AsyncAPI 3.0.0 fixture written by the script (lines 55-73), Step 2 publish x2 with leader-ack assertions, Step 3 bounded drain consume '--max-messages 10 --timeout 15s' asserting exit 0 + 3 NDJSON lines + complete envelope, Step 4 bounded cap consume '--max-messages 1' asserting exit 4 + limit_reason max-items. Network-free: the broker is the in-process Kafka stub pkg/protocol/asyncapi/kafkatest/broker.go:109 ('net.Listen(\"tcp\", \"127.0.0.1:0\")') served via go-test wrapper demo/services/kafka-broker-harness/harness_test.go:35 (TestServeKafkaStubBroker), loopback-only assertion at script lines 102-104, no docker/curl/external host anywhere in the script. EXECUTED: 'go build -o bin/openapi-cli ./cmd/openapi-cli' \u2192 BUILD_OK exit 0; 'bash demo/demos/23-asyncapi-kafka.sh' \u2192 EXIT_CODE=0 with all steps PASS ('Kafka broker harness ready at 127.0.0.1:43805', 'bounded drain \u2192 exit 0, 2 NDJSON items + complete envelope', 'cap bound \u2192 exit 4 with limit_reason max-items'). (2) demo/run-all.sh:124 picks the leg up by glob 'for script in demo/demos/[0-9]*.sh'; EXECUTED 'DEMO_PYTHON=/usr/bin/python3 ./demo/run-all.sh' (detached via setsid, waited to completion) \u2192 log tail shows '23-asyncapi-kafka.sh... \u2713', 'Passed: 35', 'All 35 checks passed!' and 'RUNALL_EXIT=0'. All three FAILIF conditions are absent: loopback stub only, run-all exit 0 with the leg included, bin/openapi-cli executed throughout.\n\n\u2026 [1262 chars omitted \u2014 2 line(s)] \u2026\n  \u2713 Fail-loud failure path: the script errors with a diagnosis if the harness dies, times out, or binds a non-loopback address, instead of hanging or silently succeeding: Script lines 82-107: bounded readiness poll (200 \u00d7 0.25s = 50s window) that checks 'kill -0 \"$HARNESS_PID\"' each iteration and fails with the harness log on early exit ('Kafka harness exited before readiness marker'), '[ -n \"$BROKER_ADDR\" ] || fail' on timeout with the log attached, case guard '127.0.0.1:*) ;; *) fail \"Kafka harness bound a non-loopback address\"'; every CLI invocation is '|| fail \"...: $OUT\"' so any binary failure surfaces with its output and exits non-zero under 'set -euo pipefail'.\nThe PROTO-023 AsyncAPI Kafka demo leg is fully delivered and verified by execution: 23-asyncapi-kafka.sh (next free ordinal) drives the real built bin/openapi-cli through ingest/publish/bounded consume against the loopback-only kafkatest stub with zero external network, exits 0 on repeat runs, and demo/run-all.sh exits 0 with the new leg included (All 35 checks passed, RUNALL_EXIT=0).",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: (1) The next free ordinal under demo/ (append-only queue) contains a numbered demo script that drives the REAL built bin/openapi-cli: ingest a local AsyncAPI 3.x fixture, publish, then consume with a bounded limit, fully network-free (in-repo fixtures or loopback harness; no external broker, no containers). (2) The repo demo run-all entry exits 0 with the new leg included. FAILIF: the script requires an external broker or network access, the run-all entry fails with the new leg, or the script never executes bin/openapi-cli.",
+                "status": "PASS",
+                "detail": "(1) demo/demos listing shows 22-graphql-subscriptions.sh as max ordinal, so 23 is the next free slot; demo/demos/23-asyncapi-kafka.sh (added by commit fc2a1020, 160 lines) drives the REAL bin/openapi-cli five times: binary guard '[ -x \"$BIN\" ] || fail' (line 32), Step 1 ingest '\"$BIN\" protocol asyncapi list --doc \"$FIXTURE\"' against a local AsyncAPI 3.0.0 fixture written by the script (lines 55-73), Step 2 publish x2 with leader-ack assertions, Step 3 bounded drain consume '--max-messages 10 --timeout 15s' asserting exit 0 + 3 NDJSON lines + complete envelope, Step 4 bounded cap consume '--max-messages 1' asserting exit 4 + limit_reason max-items. Network-free: the broker is the in-process Kafka stub pkg/protocol/asyncapi/kafkatest/broker.go:109 ('net.Listen(\"tcp\", \"127.0.0.1:0\")') served via go-test wrapper demo/services/kafka-broker-harness/harness_test.go:35 (TestServeKafkaStubBroker), loopback-only assertion at script lines 102-104, no docker/curl/external host anywhere in the script. EXECUTED: 'go build -o bin/openapi-cli ./cmd/openapi-cli' \u2192 BUILD_OK exit 0; 'bash demo/demos/23-asyncapi-kafka.sh' \u2192 EXIT_CODE=0 with all steps PASS ('Kafka broker harness ready at 127.0.0.1:43805', 'bounded drain \u2192 exit 0, 2 NDJSON items + complete envelope', 'cap bound \u2192 exit 4 with limit_reason max-items'). (2) demo/run-all.sh:124 picks the leg up by glob 'for script in demo/demos/[0-9]*.sh'; EXECUTED 'DEMO_PYTHON=/usr/bin/python3 ./demo/run-all.sh' (detached via setsid, waited to completion) \u2192 log tail shows '23-asyncapi-kafka.sh... \u2713', 'Passed: 35', 'All 35 checks passed!' and 'RUNALL_EXIT=0'. All three FAILIF conditions are absent: loopback stub only, run-all exit 0 with the leg included, bin/openapi-cli executed throughout.",
+                "resolution_probability": 0.0
+              },
+              {
+                "criterion": "Re-run idempotency and no leftover broker: the demo can be re-run cleanly and leaves no orphan broker process behind",
+                "status": "PASS",
+                "detail": "Second consecutive run 'bash demo/demos/23-asyncapi-kafka.sh' \u2192 RERUN_EXIT=0 with identical PASS output. 'pgrep -af \"[k]afka-broker-harness.test\"' returns rc=1 both immediately and 3s after runs \u2014 no orphan broker. Cleanup is doubly bounded: script's EXIT trap (stop file + kill fallback, lines 38-51) and the harness hard max-life (DEMO_KAFKA_HARNESS_MAX_LIFE default 120s, harness_test.go:61-79) so a SIGKILLed script still cannot leave a broker running indefinitely.",
+                "derived": true
+              },
+              {
+                "criterion": "Plain 'go test ./...' stays unaffected and the kafkatest closure guard holds (stub linked only by test code, product closure untouched)",
+                "status": "PASS",
+                "detail": "'go test ./demo/services/kafka-broker-harness -count=1 -v' unarmed \u2192 '--- SKIP: TestServeKafkaStubBroker (0.00s) / PASS / ok ... 0.017s'; tier-1 suite shows 'ok github.com/wojons/muster/demo/services/kafka-broker-harness 0.047s'. Repo-wide grep finds no non-test .go file importing kafkatest (only a comment at pkg/protocol/graphql/wstest/wstest.go:4). Commit fc2a1020 touches only demo/ (2 files, 240 insertions); 'git diff HEAD --stat -- demo/ pkg/ internal/ cmd/' is empty \u2014 product closure untouched at judged HEAD dc65c6a2.",
+                "derived": true
+              },
+              {
+                "criterion": "Fail-loud failure path: the script errors with a diagnosis if the harness dies, times out, or binds a non-loopback address, instead of hanging or silently succeeding",
+                "status": "PASS",
+                "detail": "Script lines 82-107: bounded readiness poll (200 \u00d7 0.25s = 50s window) that checks 'kill -0 \"$HARNESS_PID\"' each iteration and fails with the harness log on early exit ('Kafka harness exited before readiness marker'), '[ -n \"$BROKER_ADDR\" ] || fail' on timeout with the log attached, case guard '127.0.0.1:*) ;; *) fail \"Kafka harness bound a non-loopback address\"'; every CLI invocation is '|| fail \"...: $OUT\"' so any binary failure surfaces with its output and exits non-zero under 'set -euo pipefail'.",
+                "derived": true
+              }
+            ],
+            "summary": "The PROTO-023 AsyncAPI Kafka demo leg is fully delivered and verified by execution: 23-asyncapi-kafka.sh (next free ordinal) drives the real built bin/openapi-cli through ingest/publish/bounded consume against the loopback-only kafkatest stub with zero external network, exits 0 on repeat runs, and demo/run-all.sh exits 0 with the new leg included (All 35 checks passed, RUNALL_EXIT=0).",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 7061
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 7061
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"PROTO-023\"}",
+          "exit_code": 0,
+          "output_sha": "619f5450969d4dabbebe6a24e40bdf47e3a3ea84409e8c7397ad51d0fca58f87"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat .gitreins/config.yaml 2>/dev/null | head -50",
+          "exit_code": 0,
+          "output_sha": "e7ca30c490733911b0b49bcb8af0b5bfed9d89c653cc2a9d5616391ed2ea4234"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls demo/ && echo \"---\" && ls demo/ | sort",
+          "exit_code": 0,
+          "output_sha": "4622a2a697431429615e854ddfad48bac38ca688049ca002343846ab46107c90"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log --oneline -15",
+          "exit_code": 0,
+          "output_sha": "8f2852cda7ee522d9f49dbf659d27be4796147ac367d5bf47782fca67cc93bf7"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show --stat fc2a1020",
+          "exit_code": 0,
+          "output_sha": "6dd424a4aee9a2391c9ebd61154196f2fe7d9ab409eeb695831af3cee8baeccf"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls demo/demos/",
+          "exit_code": 0,
+          "output_sha": "abd588509872fe869f9b61d79cf576e1e94cfa91950c3977885628c51b8e90f7"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"demo/demos/23-asyncapi-kafka.sh\"}",
+          "exit_code": 0,
+          "output_sha": "d4c5c87bf213fcddc650350a4dacdbfc1cbaae77b58c4aedde4bd72bab31dedd"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"demo/services/kafka-broker-harness/harness_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "9cc4f10a13bc6d43882c3bbd3de095215c3410a0b208b15b215f4106131e3e5c"
+        },
+        {
+          "tool": "run_command",
+          "command": "head -100 demo/run-all.sh",
+          "exit_code": 0,
+          "output_sha": "9157988d776a2cef023ca8b4c19841c2150122bd476f405a59d927ee1b4d51cd"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 100,200p demo/run-all.sh",
+          "exit_code": 0,
+          "output_sha": "2b3721398aa5b9999b8dc41b0aeae4ca9dce2f6e39462457a5646b3b117dcf0c"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"CreateTopic\\|func Start\\|net.Listen\\|Listen(\" pkg/protocol/asyncapi/kafkatest/*.go | head -40",
+          "exit_code": 0,
+          "output_sha": "4bf47d4bc21ddda4df6f416212942d2b1245398d586aca89df245795a7b8e77d"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"demo/demos\" demo/run-all.sh demo/test-suites/run-all.sh 2>/dev/null; echo \"---\"; grep -c \"\" demo/run-all.sh",
+          "exit_code": 0,
+          "output_sha": "4cbdb779f81ad3f363be916195b93ac9fd3feb02574db5b9fd7cb3ca6cced909"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"limit_reason\\|max-items\\|max-messages\\|ExitError\\|exitCode\" internal/builtin/*.go pkg/protocol/asyncapi/*.go 2>/dev/null | grep -iv test | head -30",
+          "exit_code": 0,
+          "output_sha": "feec1e5bff815cae4d266325a791b79556c80a3f7abb91bd63b959c164af3af8"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"network\\|127.0.0.1\\|loopback\" demo/demos/23-asyncapi-kafka.sh | head; echo \"---\"; grep -rn \"http\\|docker\\|curl\" demo/demos/23-asyncapi-kafka.sh | grep -v \"^.*#\" | head",
+          "exit_code": 0,
+          "output_sha": "911f4c3eb29b4b12c05f91b840c0000c26a36db71a7e25d1058cf17246d553e3"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"max-messages\\|MaxMessages\" pkg/protocol/asyncapi/*.go internal/builtin/asyncapi.go 2>/dev/null | grep -i \"flag\\|default\\|Uint\\|Int\\|bound\" | head -10",
+          "exit_code": 0,
+          "output_sha": "663f06f9c501b73fc3026b2c7b89bb28632afbf48d850676db633c71b7db3e60"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls bin/ 2>/dev/null; echo \"---\"; grep -rn \"demo/demos\\|demos/\" demo/README.md | head -10",
+          "exit_code": 0,
+          "output_sha": "d121b51e96ac8d448a4c3436c7fefc309e4f1f4d6cc3950995d4c0bfae0f9620"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PROTO-023 review progress.\\n- Task: demo/demos/23-asyncapi-kafka.sh numbered demo leg driving real bin/openapi-cli (ingest AsyncAPI 3.x fixture, publish, bounded consume, network-free) + run-all exits 0 with new leg.\\n- Commit fc2a1020 added demo/demos/23-asyncapi-kafka.sh (160 lines) + demo/services/kafka-broker-harness/harness_test.go (80 lines).\\n- Next free ordinal confirmed: demo/demos listing shows 22-graphql-subscriptions.sh is max existing; 23 appended. run-all.sh:124 globs demo/demos/[0-9]*.sh so new leg is picked up by glob.\\n- Script drives REAL bin/openapi-cli: $BIN at lines with `\\\"$BIN\\\" protocol asyncapi list/publish/consume`. Network-free: loopback 127.0.0.1 only (kafkatest broker.go:109 net.Listen(\\\"tcp\\\",\\\"127.0.0.1:0\\\")), no docker/curl in script.\\n- kafkatest stub has CreateTopic (broker.go:208). Harness test skips unless DEMO_KAFKA_HARNESS=1.\\n- bin/openapi-cli exists in bin/.\\nPENDING: run the demo script itself, run run-all.sh exit 0 check, run go test on new harness package.\", \"key\": \"progress\"}",
+          "exit_code": 0,
+          "output_sha": "aff4d071016462af35e9001684d279106826593c65636c548f4a2b52d99aba36"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /repo && go build -o bin/openapi-cli ./cmd/openapi-cli && echo BUILD_OK",
+          "exit_code": 2,
+          "output_sha": "df37e6f8353db168938e32a550b3634b49f2032f592572261e8ec06de97af692"
+        },
+        {
+          "tool": "run_command",
+          "command": "pwd && ls",
+          "exit_code": 0,
+          "output_sha": "ed9da899bf9990b00ff0db8d846601e048aac0b9d00c749d6602e075dd105c5d"
+        },
+        {
+          "tool": "run_command",
+          "command": "go build -o bin/openapi-cli ./cmd/openapi-cli && echo BUILD_OK",
+          "exit_code": 0,
+          "output_sha": "c35b00c0f344a6d601479907bf614008ed46341e1f5020c5d40b04cc8f25d041"
+        },
+        {
+          "tool": "run_command",
+          "command": "bash demo/demos/23-asyncapi-kafka.sh; echo \"EXIT_CODE=$?\"",
+          "exit_code": 0,
+          "output_sha": "6a478ff4f22d1ad59185b103c216565ee98d45860a72c8f13f0bbdbefbc8c9d2"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls .venv/bin/python3 2>/dev/null; /usr/bin/python3 -c \"import flask; print('FLASK_OK', flask.__version__)\" 2>&1 | head -2",
+          "exit_code": 0,
+          "output_sha": "ce2bdc8ba382db06309bc0f5bff54eb2e1b18c99f8c22cb2b43ea74213b641f4"
+        },
+        {
+          "tool": "run_command",
+          "command": "DEMO_PYTHON=/usr/bin/python3 ./demo/run-all.sh > /tmp/runall_proto023.log 2>&1; echo \"RUNALL_EXIT=$?\"; tail -60 /tmp/runall_proto023.log",
+          "exit_code": -15,
+          "output_sha": "dbe9b26b35fa753208cff9214d8fcf336b752844e84a58a2e551acd742d79cef"
+        },
+        {
+          "tool": "run_command",
+          "command": "rm -f /tmp/runall_proto023.log; nohup bash -c 'DEMO_PYTHON=/usr/bin/python3 ./demo/run-all.sh > /tmp/runall_proto023.log 2>&1; echo \"RUNALL_EXIT=$?\" >> /tmp/runall_proto023.log' >/dev/null 2>&1 & echo \"detached pid=$!\"",
+          "exit_code": 0,
+          "output_sha": "1683b756bbc988f638dc5f1cdb0ec83ad8bfcabc0fd3e3fdeabec99eeb3eaa5b"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./demo/services/kafka-broker-harness -count=1 -v 2>&1 | tail -10",
+          "exit_code": 0,
+          "output_sha": "601ba18db2baf5037f08576643b2bf8719dbcb4e36b38a1496523b2923448b80"
+        },
+        {
+          "tool": "run_command",
+          "command": "sleep 25; tail -5 /tmp/runall_proto023.log 2>/dev/null; echo \"---\"; grep -c \"\" /tmp/runall_proto023.log 2>/dev/null",
+          "exit_code": 0,
+          "output_sha": "80ce0ed1d803fbc3119065e9b01114caf0a96752b5ab8ac52f4e83795121d3e9"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat /tmp/runall_proto023.log; echo \"===\"; pgrep -f \"run-all.sh\" >/dev/null && echo STILL_RUNNING || echo DONE",
+          "exit_code": 0,
+          "output_sha": "00b5837ef5990a8972534bdabdcc910e8162e33e44544ad7c3953eb5ae3e61fb"
+        },
+        {
+          "tool": "run_command",
+          "command": "ss -tlnp 2>/dev/null | grep -E \"980[0-9]\" ; pgrep -af \"server.py\" | head; echo \"---\"; pgrep -af \"run-all\" | head",
+          "exit_code": 0,
+          "output_sha": "8e508e09c8911391814fbd586aefe6812e9cac67cf0de216f5b03e4a9b5050cc"
+        },
+        {
+          "tool": "run_command",
+          "command": "rm -f /tmp/runall_proto023.log; setsid bash -c 'DEMO_PYTHON=/usr/bin/python3 ./demo/run-all.sh > /tmp/runall_proto023.log 2>&1; echo \"RUNALL_EXIT=$?\" >> /tmp/runall_proto023.log' < /dev/null > /dev/null 2>&1 & disown; echo launched",
+          "exit_code": 0,
+          "output_sha": "c49095414f1dc9dd251bf897be24b129cd4fca7ee36c053bb47fd802dd26dcb2"
+        },
+        {
+          "tool": "run_command",
+          "command": "sleep 28; cat /tmp/runall_proto023.log; echo \"===\"; pgrep -af \"[r]un-all.sh\" || echo NOT_RUNNING",
+          "exit_code": 0,
+          "output_sha": "5afdf7b9a9030e3581e42025b8dd09b11faac51e374787a3d530086059312837"
+        },
+        {
+          "tool": "run_command",
+          "command": "sleep 30; tail -c 1500 /tmp/runall_proto023.log; echo; echo \"===\"; grep -E \"RUNALL_EXIT|Results|Failed|passed\" /tmp/runall_proto023.log | tail -8",
+          "exit_code": -15,
+          "output_sha": "442dac57926ffabaa363d4fd1f457cec51bafd8b1f901fd42f30f553976ad15e"
+        },
+        {
+          "tool": "run_command",
+          "command": "bash demo/demos/23-asyncapi-kafka.sh >/tmp/demo23_rerun.log 2>&1; echo \"RERUN_EXIT=$?\"; tail -3 /tmp/demo23_rerun.log",
+          "exit_code": 0,
+          "output_sha": "7f51c0d7ec13b3f1d174e5a7bce890109d75df6670a66f225e39c5d3ef12308b"
+        },
+        {
+          "tool": "run_command",
+          "command": "sleep 2; pgrep -af \"TestServeKafkaStubBroker|kafka-broker-harness\" || echo NO_LEFTOVER_HARNESS; ls /tmp | grep -c \"tmp\\.\" | head -1; grep -rn \"kafkatest\" cmd/ internal/builtin/ 2>/dev/null | grep -v \"_test.go\" | head -3; echo CLOSURE_CHECKED",
+          "exit_code": 0,
+          "output_sha": "a2c93cd5e58a1da3b738bb3184c97a64089adc57f4f08015c58e219ab945b09a"
+        },
+        {
+          "tool": "run_command",
+          "command": "pgrep -af \"kafka-broker-harness.test\" ; echo \"PGREP_RC=$? (1 = none found)\"; sleep 3; pgrep -af \"kafka-broker-harness.test\"; echo \"PGREP_RC_AFTER=$?\"; git status --porcelain | head -5",
+          "exit_code": 0,
+          "output_sha": "82b6f2140d33756c2aa1e329bbb8a3d928aee481c47b3f70df84faec65ec462c"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show fc2a1020 --stat -- demo/ | grep -E \"files? changed\"; git diff HEAD --stat -- demo/ pkg/ internal/ cmd/ | tail -3; echo \"---\"; grep -rn \"kafkatest\" pkg/closure* test/ scripts/ Makefile 2>/dev/null | grep -iv \"kafkatest_test\\|\\.md\" | head -5",
+          "exit_code": 0,
+          "output_sha": "efaa5cc055450afdff797f6dc9a30cd73640f3ffff9b2033f6015b91243512db"
+        },
+        {
+          "tool": "run_command",
+          "command": "git diff HEAD --stat -- demo/ | tail -3; echo \"DIFF_END\"; grep -rln \"kafkatest\" --include=\"*.go\" internal/ cmd/ 2>/dev/null | head -3; echo \"IMPORT_SCAN_DONE\"",
+          "exit_code": 0,
+          "output_sha": "f0ae7732454ab21b8e56a39589ca5bbd7c06549f47326221bebcc6223cb850da"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"kafkatest\" internal/builtin/asyncapi_test.go | head -3; ls test/ | grep -i \"closure\\|build\" ; grep -rn \"TestMain\\|closure\" test/buildscript/*.go 2>/dev/null | grep -i \"kafka\\|stub\" | head -3",
+          "exit_code": 0,
+          "output_sha": "7cc2a1fda26e52f6aa3c375b088b1a80d59423801d52e53afc9995570a972242"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"kafkatest\" --include=\"*.go\" . 2>/dev/null | grep -v \"^./pkg/protocol/asyncapi/kafkatest\" | grep -v \"_test.go\" | head -5; echo \"NON_TEST_IMPORT_SCAN_DONE\"",
+          "exit_code": 0,
+          "output_sha": "44ec9ec002338e2f811124baaaf0997011a7f54a673881c28503c8e7ba1fdf1b"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"verified_0 = PASS: \\n(1) Next free ordinal + real-binary demo leg: demo/demos listing confirms 22-graphql-subscriptions.sh is the max existing ordinal; 23 is next free (gap 12-18 predates, untouched). demo/demos/23-asyncapi-kafka.sh (160 lines) drives the REAL bin/openapi-cli five times: guard `[ -x \\\"$BIN\\\" ] || fail` (line 32); Step 1 `\\\"$BIN\\\" protocol asyncapi list --doc \\\"$FIXTURE\\\"` (ingest of local AsyncAPI 3.0.0 fixture JSON written at lines 55-73); Step 2 publish x2 with leader-ack greps; Step 3 bounded drain consume `--max-messages 10 --timeout 15s` asserting exit 0 + 3 NDJSON lines + complete envelope + kind event-source; Step 4 bounded cap consume `--max-messages 1` asserting exit 4 + limit_reason max-items + earliest replay. Network-free: broker is in-process stub kafkatest (pkg/protocol/asyncapi/kafkatest/broker.go:109 `net.Listen(\\\"tcp\\\", \\\"127.0.0.1:0\\\")`) served via go-test wrapper demo/services/kafka-broker-harness/harness_test.go (TestServeKafkaStubBroker, armed only by DEMO_KAFKA_HARNESS=1); script asserts loopback-only at lines 102-104; no docker/curl/external host in the script. EXECUTED: `go build -o bin/openapi-cli ./cmd/openapi-cli` \\u2192 BUILD_OK (exit 0); `bash demo/demos/23-asyncapi-kafka.sh` \\u2192 EXIT_CODE=0, all 5 steps PASS incl \\\"Kafka broker harness ready at 127.0.0.1:43805\\\", \\\"bounded drain \\u2192 exit 0, 2 NDJSON items + complete envelope\\\", \\\"cap bound \\u2192 exit 4 with limit_reason max-items\\\". Re-run \\u2192 RERUN_EXIT=0 (idempotent).\\n(2) run-all entry: demo/run-all.sh:124 globs `demo/demos/[0-9]*.sh` so the new leg is included without renumbering. EXECUTED: `DEMO_PYTHON=/usr/bin/python3 ./demo/run-all.sh` (detached via setsid, waited) \\u2192 log /tmp/runall_proto023.log ends \\\"Passed: 35 / All 35 checks passed!\\\" + RUNALL_EXIT=0, with line `23-asyncapi-kafka.sh... \\u2713` among 16 demo legs and all 6 integration suites green. FAILIF conditions all absent: no external broker/network (loopback stub), run-all exits 0 with the leg included, script executes bin/openapi-cli.\\n\\nverified_derived_0 = PASS: re-run idempotency + no leftover broker \\u2014 second demo run EXIT=0; `pgrep -af \\\"[k]afka-broker-harness.test\\\"` rc=1 both immediately and 3s after runs (no orphan broker); cleanup trap (stop file + kill fallback, script lines 38-51) + hard max-life bound (harness_test.go:61-79).\\n\\nverified_derived_1 = PASS: plain `go test ./...` unaffected + kafkatest closure intact \\u2014 `go test ./demo/services/kafka-broker-harness -count=1 -v` \\u2192 \\\"--- SKIP: TestServeKafkaStubBroker (0.00s) / PASS / ok ... 0.017s\\\" without DEMO_KAFKA_HARNESS=1; repo-wide grep shows no non-test .go file imports kafkatest (only a comment in pkg/protocol/graphql/wstest/wstest.go:4); commit fc2a1020 touches only demo/ (2 files, 240 insertions); `git diff HEAD --stat -- demo/ pkg/ internal/ cmd/` empty (product closure untouched at HEAD); tier-1 tests included the new package: \\\"ok github.com/wojons/muster/demo/services/kafka-broker-harness 0.047s\\\".\\n\\nverified_derived_2 = PASS: fail-loud readiness/failure path \\u2014 script lines 86-107: bounded readiness poll (200 x 0.25s), `fail \\\"Kafka harness exited before readiness marker: $(cat \\\"$HARNESS_LOG\\\")\\\"` if harness dies early, `[ -n \\\"$BROKER_ADDR\\\" ] || fail` on timeout, loopback assertion `127.0.0.1:*) ;; *) fail`; every CLI step is `|| fail` with the captured output.\\n\", \"key\": \"verified_all\"}",
+          "exit_code": 0,
+          "output_sha": "54c8a8498e57b86eb36cac7ae44f827e3fe7b6c149d95ccf4e7a2b1e91064f9c"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 7061
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": ""
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.012s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.012s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: (1) The next free ordinal under demo/ (append-only queue) contains a numbered demo script that drives the REAL built bin/openapi-cli: ingest a local AsyncAPI 3.x fixture, publish, then consume with a bounded limit, fully network-free (in-repo fixtures or loopback harness; no external broker, no containers). (2) The repo demo run-all entry exits 0 with the new leg included. FAILIF: the script requires an external broker or network access, the run-all entry fails with the new leg, or the script never executes bin/openapi-cli.: (1) demo/demos listing shows 22-graphql-subscriptions.sh as max ordinal, so 23 is the next free slot; demo/demos/23-asyncapi-kafka.sh (added by commit fc2a1020, 160 lines) drives the REAL bin/openapi-cli five times: binary guard '[ -x \"$BIN\" ] || fail' (line 32), Step 1 ingest '\"$BIN\" protocol asyncapi list --doc \"$FIXTURE\"' against a local AsyncAPI 3.0.0 fixture written by the script (lines 55-73), Step 2 publish x2 with leader-ack assertions, Step 3 bounded drain consume '--max-messages 10 --timeout 15s' asserting exit 0 + 3 NDJSON lines + complete envelope, Step 4 bounded cap consume '--max-messages 1' asserting exit 4 + limit_reason max-items. Network-free: the broker is the in-process Kafka stub pkg/protocol/asyncapi/kafkatest/broker.go:109 ('net.Listen(\"tcp\", \"127.0.0.1:0\")') served via go-test wrapper demo/services/kafka-broker-harness/harness_test.go:35 (TestServeKafkaStubBroker), loopback-only assertion at script lines 102-104, no docker/curl/external host anywhere in the script. EXECUTED: 'go build -o bin/openapi-cli ./cmd/openapi-cli' \u2192 BUILD_OK exit 0; 'bash demo/demos/23-asyncapi-kafka.sh' \u2192 EXIT_CODE=0 with all steps PASS ('Kafka broker harness ready at 127.0.0.1:43805', 'bounded drain \u2192 exit 0, 2 NDJSON items + complete envelope', 'cap bound \u2192 exit 4 with limit_reason max-items'). (2) demo/run-all.sh:124 picks the leg up by glob 'for script in demo/demos/[0-9]*.sh'; EXECUTED 'DEMO_PYTHON=/usr/bin/python3 ./demo/run-all.sh' (detached via setsid, waited to completion) \u2192 log tail shows '23-asyncapi-kafka.sh... \u2713', 'Passed: 35', 'All 35 checks passed!' and 'RUNALL_EXIT=0'. All three FAILIF conditions are absent: loopback stub only, run-all exit 0 with the leg included, bin/openapi-cli executed throughout.\n  \u2713 Re-run idempotency and no leftover broker: the demo can be re-run cleanly and leaves no orphan broker process behind: Second consecutive run 'bash demo/demos/23-asyncapi-kafka.sh' \u2192 RERUN_EXIT=0 with identical PASS output. 'pgrep -af \"[k]afka-broker-harness.test\"' returns rc=1 both immediately and 3s after runs \u2014 no orphan broker. Cleanup is doubly bounded: script's EXIT trap (stop file + kill fallback, lines 38-51) and the harness hard max-life (DEMO_KAFKA_HARNESS_MAX_LIFE default 120s, harness_test.go:61-79) so a SIGKILLed script still cannot leave a broker running indefinitely.\n  \u2713 Plain 'go test ./...' stays unaffected and the kafkatest closure guard holds (stub linked only by test code, product closure untouched): 'go test ./demo/services/kafka-broker-harness -count=1 -v' unarmed \u2192 '--- SKIP: TestServeKafkaStubBroker (0.00s) / PASS / ok ... 0.017s'; tier-1 suite shows 'ok github.com/wojons/muster/demo/services/kafka-broker-harness 0.047s'. Repo-wide grep finds no non-test .go file importing kafkatest (only a comment at pkg/protocol/graphql/wstest/wstest.go:4). Commit fc2a1020 touches only demo/ (2 files, 240 insertions); 'git diff HEAD --stat -- demo/ pkg/ internal/ cmd/' is empty \u2014 product closure untouched at judged HEAD dc65c6a2.\n  \u2713 Fail-loud failure path: the script errors with a diagnosis if the harness dies, times out, or binds a non-loopback address, instead of hanging or silently succeeding: Script lines 82-107: bounded readiness poll (200 \u00d7 0.25s = 50s window) that checks 'kill -0 \"$HARNESS_PID\"' each iteration and fails with the harness log on early exit ('Kafka harness exited before readiness marker'), '[ -n \"$BROKER_ADDR\" ] || fail' on timeout with the log attached, case guard '127.0.0.1:*) ;; *) fail \"Kafka harness bound a non-loopback address\"'; every CLI invocation is '|| fail \"...: $OUT\"' so any binary failure surfaces with its output and exits non-zero under 'set -euo pipefail'.\nThe PROTO-023 AsyncAPI Kafka demo leg is fully delivered and verified by execution: 23-asyncapi-kafka.sh (next free ordinal) drives the real built bin/openapi-cli through ingest/publish/bounded consume against the loopback-only kafkatest stub with zero external network, exits 0 on repeat runs, and demo/run-all.sh exits 0 with the new leg included (All 35 checks passed, RUNALL_EXIT=0).\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T12:06:09.569590",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T12:06:09.717842+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 20702,
+        "truncated": false,
+        "source": "git show dc65c6a291da"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 40136,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "PROTO-023"
+  }
+}

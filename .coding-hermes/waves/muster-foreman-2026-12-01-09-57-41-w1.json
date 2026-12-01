@@ -1,0 +1,73 @@
+{
+  "tick_id": "muster-foreman-2026-12-01-09-57-41",
+  "wave_id": "muster-foreman-2026-12-01-09-57-41-w1",
+  "status": "complete",
+  "finished_at": "2026-12-01T12:05Z",
+  "base_sha": "83ee1df982144eff4a2f2d93ca0f97a77608d23d",
+  "merged_tip": "dc65c6a291da680c5a1209ee046b23d78f027b37",
+  "push": "main pushed 83ee1df9..50025e64 then 50025e64..dc65c6a2; rev-list origin/main..HEAD = 0",
+  "worker_model_requested": "glm-5.3-flash",
+  "worker_provider_requested": "opencode-go",
+  "worker_model_used": "morph-kimik31",
+  "worker_provider_used": "morph",
+  "seat_substitution_reason": "CONFIGURED SEAT UNAVAILABLE: 3 dispatches + bare seat probe on glm-5.3-flash/opencode-go all died 'Gateway did not answer session.create'; `hermes chat` session.create was gateway-side down fleet-wide (gateway.log + 25 gateway-hang dumps 02:31-05:21 local incl. wedged boardctl/lore/task-router lanes on mimo-v2.6-flash @ ollama-cloud). Fallback allowed by tick rule (actual unavailable failure). `hermes -z` on morph/morph-kimik31 answered OK; workers executed via delegate_task subagents on the working plane (same rule: dispatch path concretely blocked).",
+  "strand_inventory": {
+    "checked_at": "2026-12-01T10:05Z",
+    "note": "All ahead branches checked content-wise vs origin/main; none carry unlanded product work. Reap-eligible after content-identity rule; no reaping done during the wave.",
+    "branches": [
+      {"branch": "wt/df064-nudge1", "tip": "238afce5", "ahead": 2, "verdict": "superseded — DF-064 complete; main carries evolved filelock.* (fix present on main)", "worktree": "/home/kara/muster-wt-df064-nudge1"},
+      {"branch": "wt/proto022-nudge1", "tip": "ad8cad27", "ahead": 1, "verdict": "full content duplicate of origin/main", "worktree": "/home/kara/muster-wt-proto022-nudge1"},
+      {"branch": "wt/INT-CI-14-guard", "tip": "b09136f1", "ahead": 1, "verdict": "full content duplicate", "worktree": "/home/kara/wojons/muster-wt-int-ci-14-guard"},
+      {"branch": "wt/INT-CI-14-tenant", "tip": "301596eb", "ahead": 1, "verdict": "superseded — INT-CI-14 complete 11-20, main evolved on loader.go", "worktree": "/home/kara/wojons/muster-wt-int-ci-14-tenant"},
+      {"branch": "wt/PERF-002", "tip": "ab734dd2", "ahead": 2, "verdict": "superseded — PERF-002 complete, main evolved on root.go; dirty=1 runtime residue", "worktree": "/home/kara/worktrees/muster-PERF-002"},
+      {"branch": "wt/GAP-032-recheck-20261111-194840", "tip": "45b2a90f", "ahead": 3, "verdict": "board/evidence-only diff from 11-11, superseded", "worktree": "/home/kara/worktrees/muster-GAP-032-recheck-20261111-194840"},
+      {"branch": "releng/muster-20261116-22b", "tip": "d966f364", "ahead": 1, "verdict": "releng note from 11-16, superseded by later sweeps", "worktree": "/home/kara/wojons/muster-releng-wt-20261116"}
+    ]
+  },
+  "workers": [
+    {
+      "task": "REVIEW-MUSTER-14",
+      "row_priority": "P2",
+      "worktree": "/home/kara/worktrees/muster-REVIEW-MUSTER-14",
+      "branch": "wt/REVIEW-MUSTER-14",
+      "worker_commit": "a7e480bb (round 1) + dc65c6a2 (fix round 2 after judge FAIL)",
+      "merge": "ff-merged a7e480bb at 83ee1df9..a7e480bb; fix round rebased on 50025e64, ff-merged 50025e64..dc65c6a2",
+      "judge_history": ["4b082b54 FAIL at 50025e64 (named gap: request path lacked OAuth2Transport 401 retry)", "5e914a04 PASS at dc65c6a2 (authoritative)", "7490f8c6 INCOMPLETE (task complete re-grade; z.ai 429 infrastructure error, not a work verdict)"],
+      "verdict_run": "5e914a04",
+      "board_commit_hash": "dc65c6a291da680c5a1209ee046b23d78f027b37",
+      "outcome": "closed"
+    },
+    {
+      "task": "PROTO-023",
+      "row_priority": "P2",
+      "worktree": "/home/kara/worktrees/muster-PROTO-023",
+      "branch": "wt/PROTO-023",
+      "worker_commit": "cef358e8 (rebased to fc2a1020)",
+      "merge": "ff-merged a7e480bb..fc2a1020",
+      "demo_ordinal": 23,
+      "judge_history": ["27b7c395 PASS at dc65c6a2 (authoritative, pass_class degraded: second-pass reviewer empty)", "task complete re-grade PASS (COMPLETE stage; pass_class degraded)"],
+      "verdict_run": "27b7c395",
+      "board_commit_hash": "dc65c6a291da680c5a1209ee046b23d78f027b37",
+      "outcome": "closed"
+    },
+    {
+      "task": "DF-065",
+      "row_priority": "P2",
+      "worktree": "/home/kara/worktrees/muster-DF-065",
+      "branch": "wt/DF-065",
+      "worker_commit": "01bef94c (rebased to 50025e64)",
+      "merge": "ff-merged fc2a1020..50025e64",
+      "judge_history": ["e1348562 PASS at dc65c6a2 (authoritative, pass_class degraded)", "task complete re-grade PASS (COMPLETE stage)"],
+      "verdict_run": "e1348562",
+      "board_commit_hash": "dc65c6a291da680c5a1209ee046b23d78f027b37",
+      "outcome": "closed"
+    }
+  ],
+  "gates": {
+    "merged_tree": "go build ./... rc=0; go vet touched pkgs rc=0; go test -short touched pkgs (pkg/auth, pkg/auth/ratelimit, internal/builtin, internal/monitoring, demo/services/kafka-broker-harness, demo/test-suites) all ok; golangci-lint touched pkgs 0 issues (post-fix round re-verified internal/builtin + pkg/auth)",
+    "per_row": "RM-14: go test ./pkg/auth ok, TestHandleRequest ok, non-test callers grep confirmed; PROTO-023: demo script rc=0 + run-all 35/35 (worker), judge reproduced; DF-065: go test ./internal/monitoring ok + lint ok"
+  },
+  "independence_note": "RM-14 (pkg/auth + internal/builtin auth), PROTO-023 (demo/**), DF-065 (internal/monitoring + one doc) — disjoint seams, all depends_on=[] on the board.",
+  "deferrals": "DF-066 deferred: shares internal/monitoring/textfile.go seam with DF-065. HARNESS/QA rows (QA-MUSTER-025*, 033, 047-051, 056, 059, 060), RELEASE-021/027/028 and DF-063 route outside this lane (qa-foreman / releng / owner). PERF-002/INT-CI-14 strand branch dispositions recorded above; reaping left to worktree-hygiene.",
+  "incident": "GATEWAY/INFERENCE OUTAGE 2026-12-01 morning: hermes chat session.create unanswered; z.ai tier-2 judge 429s (glm-5.3-flash) forced pass_class=degraded on two rows and one INCOMPLETE re-grade. Lane worked around via morph subagents; judge retry/wait not owner-gated but a gateway restart is owner-gated and was NOT performed."
+}
