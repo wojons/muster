@@ -107,7 +107,9 @@
 <h2 id="prerequisites">Prerequisites</h2>
 <h3 id="required-tools">Required Tools</h3>
 <ul>
-<li><strong>Go</strong>: 1.21 or later</li>
+<li><strong>Go</strong>: 1.26.10 or later (the version in <code>go.mod</code>)</li>
+<li><strong>A C compiler</strong>: <code>gcc</code> or <code>clang</code> — SQLite support is a CGO package
+  (<code>github.com/mattn/go-sqlite3</code>) and <code>make</code> builds with <code>CGO_ENABLED=1</code></li>
 <li><strong>Git</strong>: 2.30 or later</li>
 <li><strong>Docker</strong>: For containerized development (optional)</li>
 <li><strong>Make</strong>: For build automation</li>
@@ -121,8 +123,8 @@
 </ul>
 <h2 id="cloning-the-repository">Cloning the Repository</h2>
 <pre><code class="language-bash"># Clone the repository
-git clone https://github.com/openapi-cli/openapi-cli.git
-cd openapi-cli
+git clone https://github.com/wojons/muster.git
+cd muster
 
 # Verify Go modules
 go mod verify
@@ -482,8 +484,8 @@ go test -race -timeout 5m ./...
 <li><a href="https://golang.org/doc/effective_go.html">Effective Go</a></li>
 <li><a href="https://github.com/golang/go/wiki/CodeReviewComments">Go Code Review Comments</a></li>
 <li><a href="https://github.com/golang/go/wiki">Go Wiki</a></li>
-<li><a href="https://github.com/openapi-cli/openapi-cli/issues">Project Issues</a></li>
-<li><a href="https://github.com/openapi-cli/openapi-cli/discussions">Project Discussions</a></li>
+<li><a href="https://github.com/wojons/muster/issues">Project Issues</a></li>
+<li><a href="https://github.com/wojons/muster/discussions">Project Discussions</a></li>
 </ul>
     </main>
 </body>

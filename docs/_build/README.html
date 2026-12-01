@@ -140,18 +140,20 @@
 <h3 id="technical-documentation">Technical Documentation</h3>
 <ul>
 <li><a href="../specs/">Technical Specifications</a> - Formal requirements</li>
-<li><a href="contributing/design-goals.md">Design Goals</a> - Architecture decisions</li>
 </ul>
 <h2 id="getting-started">Getting Started</h2>
-<h3 id="quick-install">Quick Install</h3>
-<pre><code class="language-bash"># macOS (Homebrew)
-brew install openapi-cli/openapi-cli/openapi-cli
-
-# Linux
-curl -fsSL https://openapi-cli.dev/install.sh | bash
-
-# Windows (PowerShell)
-irm https://openapi-cli.dev/install.ps1 | iex
+<h3 id="install">Install</h3>
+<p>Muster has no published Homebrew taps, package repositories, or pre-built
+release binaries — the only supported installation is <strong>build from source</strong>.
+The repository is currently private, so you need read access to
+<code>github.com/wojons/muster</code> first.</p>
+<p>Quick path (see the <a href="guides/installation.md">Installation Guide</a> for
+prerequisites, all platforms, and troubleshooting):</p>
+<pre><code class="language-bash">git clone https://github.com/wojons/muster.git
+cd muster
+make build-cli                 # requires Go 1.26.11+ and a C compiler (CGO)
+make build-mcp                 # optional: MCP server -&gt; bin/openapi-mcp
+export PATH=&quot;$PWD/bin:$PATH&quot;   # binaries land in bin/
 </code></pre>
 <h3 id="first-steps">First Steps</h3>
 <pre><code class="language-bash"># Verify installation
@@ -160,11 +162,8 @@ openapi-cli --version
 # Explore available commands
 openapi-cli --help
 
-# Run as MCP server  
-openapi-cli mcp-server
-
-# Generate API documentation
-openapi-cli docs generate openapi.yaml
+# Run the MCP server (separate binary; build it with `make build-mcp`)
+openapi-mcp --spec openapi.yaml
 </code></pre>
 <h2 id="key-features">Key Features</h2>
 <ul>
@@ -179,13 +178,13 @@ openapi-cli docs generate openapi.yaml
 <h2 id="documentation-versions">Documentation Versions</h2>
 <p>Documentation is always available for the latest stable release:</p>
 <ul>
-<li><strong>Latest</strong> - Current stable release (<a href="https://openapi-cli.dev/docs/">docs/</a>)</li>
-<li><strong>In Development</strong> - Work-in-progress features (<a href="https://openapi-cli.dev/docs/preview/">docs/preview/</a>)</li>
+<li><strong>Latest</strong> - Current stable release (<a href="https://github.com/wojons/muster/tree/main/docs">docs/</a>)</li>
+<li><strong>In Development</strong> - Work-in-progress features (<a href="https://github.com/wojons/muster">repository</a>)</li>
 </ul>
 <h2 id="getting-help">Getting Help</h2>
 <ul>
-<li><strong>Issues</strong>: <a href="https://github.com/openapi-cli/openapi-cli/issues">GitHub Issues</a></li>
-<li><strong>Discussions</strong>: <a href="https://github.com/openapi-cli/openapi-cli/discussions">GitHub Discussions</a></li>
+<li><strong>Issues</strong>: <a href="https://github.com/wojons/muster/issues">GitHub Issues</a></li>
+<li><strong>Discussions</strong>: <a href="https://github.com/wojons/muster/discussions">GitHub Discussions</a></li>
 <li><strong>CLI Help</strong>: Run <code>openapi-cli --help</code> or <code>openapi-cli &lt;command&gt; --help</code></li>
 </ul>
 <h2 id="contributing">Contributing</h2>

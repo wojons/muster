@@ -108,26 +108,92 @@
 <p>OpenAPI CLI implements MCP (Model Context Protocol) to enable seamless integration with AI assistants like Claude, providing structured access to OpenAPI-specified APIs as AI tools and resources.</p>
 <h2 id="getting-started">Getting Started</h2>
 <h3 id="running-the-mcp-server">Running the MCP Server</h3>
-<pre><code class="language-bash"># Start MCP server with stdio transport (default)
+<p><code>openapi-mcp</code> speaks MCP over <strong>stdio</strong>: JSON-RPC 2.0 requests are read from
+stdin, responses are written to stdout, and diagnostics go to stderr.</p>
+<pre><code class="language-bash"># Start the MCP server over stdio — the only transport this binary implements
 ./bin/openapi-mcp --spec openapi.yaml
-
-# Start with HTTP transport for debugging
-./bin/openapi-mcp --spec openapi.yaml --port 8080
 </code></pre>
+<p>There is <strong>no HTTP/TCP transport flag in this binary</strong>. It registers no
+<code>net/http</code> listener, and its flag set (see <a href="#command-line-flags">Command-line
+Flags</a>) contains neither a port nor a host option. Passing
+one is a flag-parsing failure: the process exits with status 2 and prints
+<code>flag provided but not defined</code> plus the usage block, before any spec is read.
+Any HTTP-facing surface has to come from an MCP host or proxy sitting in front
+of the stdio process — the binary itself only speaks stdio.</p>
+<p>To drive the server by hand, pipe requests into stdin (see <a href="#manual-testing">Manual
+Testing</a>); to use it from an assistant, point the MCP client at
+the binary (see <a href="#claude-desktop-configuration">Claude Desktop Configuration</a>).</p>
+<p>Go's <code>flag</code> package prints flags with a single dash, but both spellings are
+accepted: <code>-spec</code> and <code>--spec</code> are equivalent.</p>
 <h3 id="claude-desktop-configuration">Claude Desktop Configuration</h3>
 <p>Configure in Claude Desktop settings:</p>
 <pre><code class="language-json">{
   &quot;mcpServers&quot;: {
     &quot;openapi-cli&quot;: {
       &quot;command&quot;: &quot;/path/to/bin/openapi-mcp&quot;,
-      &quot;args&quot;: [
-        &quot;--spec&quot;, &quot;/path/to/openapi.yaml&quot;,
-        &quot;--base-url&quot;, &quot;https://api.example.com/v1&quot;
-      ]
+      &quot;args&quot;: [&quot;--spec&quot;, &quot;/path/to/openapi.yaml&quot;]
     }
   }
 }
 </code></pre>
+<p><code>--base-url</code> (or the <code>MUSTER_BASE_URL</code> env var) is an optional override: by
+default the server targets the spec's own <code>servers[].url</code>, so <code>--spec</code> alone
+works whenever the spec declares an absolute server URL.</p>
+<h3 id="command-line-flags">Command-line Flags</h3>
+<p><code>./bin/openapi-mcp --help</code> prints the complete flag set. The table below mirrors
+it, with each flag's default and its actual effect taken from the usage string
+in <code>cmd/mcp-server/main.go</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--spec</code></td>
+<td><code>""</code> (none)</td>
+<td>OpenAPI 3.x document to expose as MCP tools — either a local file path or an <code>http(s)://</code> URL. With neither <code>--spec</code> nor <code>--openrpc-doc</code> the server starts and registers no tools.</td>
+</tr>
+<tr>
+<td><code>--base-url</code></td>
+<td><code>""</code> (none)</td>
+<td>Overrides the base URL the generated tools call. The flag wins over the <code>MUSTER_BASE_URL</code> env var, which in turn wins over the spec's <code>servers[].url</code>.</td>
+</tr>
+<tr>
+<td><code>--openrpc-doc</code></td>
+<td><code>""</code> (none)</td>
+<td>Path or <code>http(s)://</code> URL of an OpenRPC 1.x discovery document; the JSON-RPC methods it discovers are registered as MCP tools alongside the OpenAPI tools. Calls go to <code>--base-url</code> / <code>MUSTER_BASE_URL</code> when set, otherwise to the document's <code>servers[0].url</code>.</td>
+</tr>
+<tr>
+<td><code>--audit</code></td>
+<td><code>false</code></td>
+<td>Enables audit logging, exactly like <code>MUSTER_AUDIT_ENABLED=1</code> (or <code>true</code>). Events are appended as JSON lines to <code>$MUSTER_AUDIT_LOG</code>, or to <code>&lt;config dir&gt;/muster/audit.jsonl</code> when that variable is unset (<code>$XDG_CONFIG_HOME</code>, or <code>$HOME/.config</code> on Unix).</td>
+</tr>
+<tr>
+<td><code>--wasm-plugin</code></td>
+<td><code>""</code> (none)</td>
+<td>Path to a WASM plugin for response transformation. The value is accepted and stored in the server config; no code in <code>cmd/mcp-server</code> reads it at this revision, so it does not change behaviour yet.</td>
+</tr>
+<tr>
+<td><code>--log-level</code></td>
+<td><code>"info"</code></td>
+<td>Log level. Accepted and stored in the server config; not consumed by <code>cmd/mcp-server</code> at this revision (diagnostics go to stderr unconditionally).</td>
+</tr>
+<tr>
+<td><code>--log-output</code></td>
+<td><code>"stderr"</code></td>
+<td>Log output destination. Accepted and stored in the server config; not consumed at this revision.</td>
+</tr>
+<tr>
+<td><code>--version</code></td>
+<td><code>false</code></td>
+<td>Prints the build version and exits without starting the server, e.g. <code>v0.1.1-195-gb983fa6d (b983fa6d)</code>.</td>
+</tr>
+</tbody>
+</table>
 <h3 id="manual-testing">Manual Testing</h3>
 <p>Test MCP server manually:</p>
 <pre><code class="language-bash">{
@@ -171,23 +237,142 @@
 <h3 id="tool-generation-from-openapi-spec">Tool Generation from OpenAPI Spec</h3>
 <p>OpenAPI CLI automatically generates MCP tools from your OpenAPI specification. Each endpoint becomes a tool.</p>
 <h4 id="tool-naming-convention">Tool Naming Convention</h4>
-<p>Tools are named using the pattern: <code>&lt;tag&gt;_&lt;operationId&gt;</code> or <code>&lt;path&gt;_&lt;method&gt;</code> if no operationId.</p>
-<p>Examples:
-- <code>pet_find</code> - GET /pet
-- <code>pet_add</code> - POST /pet
-- <code>store_inventory</code> - GET /store/inventory</p>
+<p>MCP tool names are derived from each operation's <code>operationId</code>, or from the
+HTTP method + path when the spec omits one. The rule below is what the code
+in <code>pkg/mcp/registry.go</code> (<code>assignToolNames</code>) actually implements:</p>
+<ol>
+<li><strong>With an <code>operationId</code></strong> — the tool name is the <code>operationId</code> <strong>verbatim</strong>
+   (e.g. <code>listPets</code>). It is not kebab-cased or snake-cased, and it carries
+   <strong>no tag prefix</strong>: tags are decoration only, so a <code>pets</code>-tagged
+   <code>listPets</code> operation is served as <code>listPets</code>, never <code>pets_listPets</code>.</li>
+<li><strong>Without an <code>operationId</code></strong> — the tool name is the sanitized
+   <code>&lt;method&gt;_&lt;path&gt;</code> stem: the lowercased HTTP method plus the path with <code>/</code>
+   replaced by <code>_</code> (e.g. <code>GET /projects/{project_id}/tasks</code> →
+   <code>get_projects_project_id_tasks</code>; the <code>{</code>/<code>}</code> template delimiters are
+   dropped).</li>
+<li><strong>Sanitization (both cases)</strong> — every character outside
+   <code>[a-zA-Z0-9_-]</code> becomes <code>_</code>, <code>{</code>/<code>}</code> are removed, and the result is
+   truncated to 128 characters. When sanitization changed the name, the
+   pre-sanitization name stays recoverable from the tool's
+   <code>muster/tool-name-template</code> annotation in <code>tools/list</code>.</li>
+<li><strong>Collisions</strong> — if sanitization maps two operations onto one name, every
+   member of the colliding group takes a deterministic <code>_&lt;method&gt;_&lt;path&gt;</code>
+   suffix (residual identical method+path pairs get a <code>_2</code>-style ordinal), so
+   names never depend on map iteration order.</li>
+</ol>
+<p>Examples (the first two from the shipped demo spec
+<code>demo/openapi-specs/petstore.yaml</code>, which tags every operation <code>pets</code>; the
+third from a spec that omits <code>operationId</code>):</p>
+<ul>
+<li><code>listPets</code> — GET /pets (operationId verbatim; <strong>not</strong> <code>pets_listPets</code>)</li>
+<li><code>getPet</code> — GET /pets/{petId}</li>
+<li><code>get_projects_project_id_tasks</code> — GET /projects/{project_id}/tasks with no
+  operationId (sanitized <code>&lt;method&gt;_&lt;path&gt;</code> stem)</li>
+</ul>
+<h5 id="cli-mcp-name-mapping">CLI ↔ MCP Name Mapping</h5>
+<p>The CLI and the MCP server derive the <strong>same stem</strong> for an operation but
+spell it differently:</p>
+<ul>
+<li><strong>With an <code>operationId</code></strong> — the MCP tool name is the operationId verbatim;
+  the CLI command is the same stem <strong>kebab-cased</strong> (<code>normalizeOperationID</code> in
+  <code>pkg/generator/generator.go</code>): a <code>-</code> is inserted before each uppercase
+  letter and the result is lowercased. Case transform only — no characters
+  are added or removed.</li>
+<li><strong>Without an <code>operationId</code></strong> the two surfaces genuinely diverge, and the
+  divergence is documented here rather than renamed: MCP keeps the full
+  sanitized <code>&lt;method&gt;_&lt;path&gt;</code> stem (rule 2), while the CLI builds a
+  CRUD-verb command from the path's non-parameter segments (<code>crudName</code>) —
+  parameter segments are dropped and segments are singularized.</li>
+</ul>
+<p>Mapping table for the shipped demo spec <code>demo/openapi-specs/petstore.yaml</code>
+(the <code>generate</code> command's persisted store exposes the leaf commands at the
+top level — <code>openapi-cli &lt;command&gt;</code> — while the in-memory generation tree
+groups them under the spec's <code>pets</code> tag):</p>
+<table>
+<thead>
+<tr>
+<th>operationId</th>
+<th>Method + path</th>
+<th>MCP tool name (<code>tools/list</code>)</th>
+<th>CLI command</th>
+<th>Transform</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>listPets</code></td>
+<td>GET /pets</td>
+<td><code>listPets</code></td>
+<td><code>openapi-cli list-pets</code></td>
+<td>kebab-case of the same stem</td>
+</tr>
+<tr>
+<td><code>createPet</code></td>
+<td>POST /pets</td>
+<td><code>createPet</code></td>
+<td><code>openapi-cli create-pet</code></td>
+<td>kebab-case of the same stem</td>
+</tr>
+<tr>
+<td><code>getPet</code></td>
+<td>GET /pets/{petId}</td>
+<td><code>getPet</code></td>
+<td><code>openapi-cli get-pet</code></td>
+<td>kebab-case of the same stem</td>
+</tr>
+<tr>
+<td><code>updatePet</code></td>
+<td>PUT /pets/{petId}</td>
+<td><code>updatePet</code></td>
+<td><code>openapi-cli update-pet</code></td>
+<td>kebab-case of the same stem</td>
+</tr>
+<tr>
+<td><code>deletePet</code></td>
+<td>DELETE /pets/{petId}</td>
+<td><code>deletePet</code></td>
+<td><code>openapi-cli delete-pet</code></td>
+<td>kebab-case of the same stem</td>
+</tr>
+</tbody>
+</table>
+<p>For a spec that omits <code>operationId</code>, the same operation spells its stem
+differently on each surface:</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>MCP tool name</th>
+<th>CLI command</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GET /tasks/{task_id}, no operationId</td>
+<td><code>get_tasks_task_id</code></td>
+<td><code>get-task</code></td>
+<td>documented divergence: MCP = sanitized <code>&lt;method&gt;_&lt;path&gt;</code> stem; CLI = CRUD verb + singularized segments, <code>{task_id}</code> dropped</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Name preservation</strong>: no shipped tool or command name is renamed by this
+documentation, so no alias is needed today. If a future change ever renames
+a generated name, the previous name must keep working via an alias; on the
+MCP side the <code>muster/tool-name-template</code> annotation already preserves the
+pre-sanitization name on every tool object, which is the recovery hook a
+client-side alias would build on.</p>
 <h4 id="tool-schema">Tool Schema</h4>
 <p>Each tool provides full JSON Schema for input validation:</p>
 <pre><code class="language-json">{
-  &quot;name&quot;: &quot;pet_findById&quot;,
-  &quot;description&quot;: &quot;Find pet by ID. Returns a single pet.&quot;,
+  &quot;name&quot;: &quot;getPet&quot;,
+  &quot;description&quot;: &quot;Get a specific pet&quot;,
   &quot;inputSchema&quot;: {
     &quot;type&quot;: &quot;object&quot;,
     &quot;properties&quot;: {
       &quot;petId&quot;: {
-        &quot;type&quot;: &quot;integer&quot;,
-        &quot;description&quot;: &quot;ID of pet to return&quot;,
-        &quot;minimum&quot;: 1,
+        &quot;type&quot;: &quot;string&quot;,
+        &quot;description&quot;: &quot;ID of the pet to retrieve&quot;,
         &quot;required&quot;: true
       }
     },
@@ -212,23 +397,23 @@
   &quot;result&quot;: {
     &quot;tools&quot;: [
       {
-        &quot;name&quot;: &quot;pet_add&quot;,
-        &quot;description&quot;: &quot;Add a new pet to the store&quot;,
+        &quot;name&quot;: &quot;createPet&quot;,
+        &quot;description&quot;: &quot;Create a new pet&quot;,
         &quot;inputSchema&quot;: {
           &quot;type&quot;: &quot;object&quot;,
           &quot;properties&quot;: {
             &quot;name&quot;: {&quot;type&quot;: &quot;string&quot;},
-            &quot;status&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;enum&quot;: [&quot;available&quot;, &quot;pending&quot;, &quot;sold&quot;]}
+            &quot;species&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;enum&quot;: [&quot;dog&quot;, &quot;cat&quot;, &quot;bird&quot;, &quot;fish&quot;]}
           }
         }
       },
       {
-        &quot;name&quot;: &quot;pet_findById&quot;,
-        &quot;description&quot;: &quot;Find pet by ID&quot;,
+        &quot;name&quot;: &quot;getPet&quot;,
+        &quot;description&quot;: &quot;Get a specific pet&quot;,
         &quot;inputSchema&quot;: {
           &quot;type&quot;: &quot;object&quot;,
           &quot;properties&quot;: {
-            &quot;petId&quot;: {&quot;type&quot;: &quot;integer&quot;}
+            &quot;petId&quot;: {&quot;type&quot;: &quot;string&quot;}
           }
         }
       }
@@ -244,9 +429,9 @@
   &quot;method&quot;: &quot;tools/call&quot;,
   &quot;id&quot;: 1,
   &quot;params&quot;: {
-    &quot;name&quot;: &quot;pet_findById&quot;,
+    &quot;name&quot;: &quot;getPet&quot;,
     &quot;arguments&quot;: {
-      &quot;petId&quot;: 1
+      &quot;petId&quot;: &quot;1&quot;
     }
   }
 }
@@ -364,17 +549,27 @@
 </code></pre>
 <h2 id="authentication">Authentication</h2>
 <h3 id="mcp-auth-flow">MCP Auth Flow</h3>
-<p>The MCP server supports authentication via configuration:</p>
-<pre><code class="language-bash">./bin/openapi-mcp --spec openapi.yaml \
-  --auth.type oauth2 \
-  --auth.token your-access-token
-</code></pre>
-<p>Config file approach:</p>
-<pre><code class="language-yaml">mcp:
-  auth:
-    type: oauth2
-    token: ${OAUTH_TOKEN}
-</code></pre>
+<p><code>openapi-mcp</code> has <strong>no authentication flags and reads no config file</strong>. It is
+configured only by the flags in <a href="#command-line-flags">Command-line Flags</a>, none
+of which carries credential material. On the request side, the tool executor
+(<code>pkg/mcp</code>) builds each outbound call from the operation's path and the
+resolved base URL and sets no authentication header — credentials are therefore
+an upstream concern.</p>
+<p>Because the server speaks stdio and is started by the MCP client, access
+control is a property of how the process is launched:</p>
+<ol>
+<li><strong>Process access</strong> — the client that launches the stdio process is the only
+   caller; there is no network listener to expose or protect.</li>
+<li><strong>Upstream calls</strong> — put credential handling in the layer that calls the
+   upstream API (for example a gateway in front of it). There is no server-side
+   token flag to set.</li>
+<li><strong>Secrets in the environment</strong> — where an option has both a flag and an
+   environment form (<code>--base-url</code>/<code>MUSTER_BASE_URL</code>,
+   <code>--audit</code>/<code>MUSTER_AUDIT_ENABLED</code>), prefer the environment variable so secret
+   material stays out of process listings and shell history.</li>
+</ol>
+<p>See <a href="../guides/configuration.md">Configuration</a> for the environment variables
+the project as a whole understands.</p>
 <h2 id="error-handling">Error Handling</h2>
 <h3 id="standard-errors">Standard Errors</h3>
 <table>
@@ -463,16 +658,13 @@
 </code></pre>
 <h2 id="advanced-configuration">Advanced Configuration</h2>
 <h3 id="custom-tool-generation">Custom Tool Generation</h3>
-<p>Control tool naming and descriptions:</p>
-<pre><code class="language-yaml">mcp:
-  tools:
-    naming:
-      style: operation_id  # operation_id or path_method
-      prefix: &quot;&quot;          # Optional prefix
-    descriptions:
-      include_parameters: true
-      include_response: true
-</code></pre>
+<p>Tool naming is <strong>not configurable</strong> at this revision: the server and CLI
+always apply the fixed rule from <a href="#tool-naming-convention">Tool Naming
+Convention</a>. No config file is read by
+<code>openapi-mcp</code> (see <a href="#command-line-flags">Command-line Flags</a> for the complete,
+short flag set), and there is no <code>mcp.tools.naming.style</code>/<code>prefix</code> option —
+any earlier documentation showing such a YAML block described a scheme no
+code path implements.</p>
 <h3 id="resource-filtering">Resource Filtering</h3>
 <p>Control which resources are exposed:</p>
 <pre><code class="language-yaml">mcp:
@@ -517,8 +709,8 @@
   &quot;jsonrpc&quot;: &quot;2.0&quot;,
   &quot;method&quot;: &quot;tools/call&quot;,
   &quot;params&quot;: {
-    &quot;name&quot;: &quot;pet_findById&quot;,
-    &quot;arguments&quot;: {&quot;petId&quot;: 1}
+    &quot;name&quot;: &quot;getPet&quot;,
+    &quot;arguments&quot;: {&quot;petId&quot;: &quot;1&quot;}
   },
   &quot;id&quot;: 3
 }
@@ -591,14 +783,25 @@
 # Verify response contains expected tools
 </code></pre>
 <h3 id="integration-testing">Integration Testing</h3>
-<pre><code class="language-bash"># Full MCP integration test
-./bin/openapi-mcp --spec test-openapi.yaml --port 8080
-
-# Send requests via HTTP or stdio
-curl -X POST http://localhost:8080 \
-  -H &quot;Content-Type: application/json&quot; \
-  -d '{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;method&quot;:&quot;tools/list&quot;,&quot;id&quot;:1}'
+<pre><code class="language-bash"># Full MCP integration test — drive the stdio server with piped requests
+printf '%s\n' \
+  '{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;method&quot;:&quot;initialize&quot;,&quot;id&quot;:1}' \
+  '{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;method&quot;:&quot;tools/list&quot;,&quot;id&quot;:2}' \
+  | ./bin/openapi-mcp --spec demo/openapi-specs/petstore.yaml
 </code></pre>
+<p>One JSON-RPC response line is written to stdout per request. Response ordering
+is not guaranteed — handlers run concurrently, so responses can come back in a
+different order than the requests went in:</p>
+<pre><code class="language-console">$ printf '%s\n' \
+    '{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;method&quot;:&quot;initialize&quot;,&quot;id&quot;:1}' \
+    '{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;method&quot;:&quot;tools/list&quot;,&quot;id&quot;:2}' \
+    | ./bin/openapi-mcp --spec demo/openapi-specs/petstore.yaml 2&gt;/dev/null
+{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;result&quot;:{&quot;protocolVersion&quot;:&quot;2024-11-05&quot;,&quot;capabilities&quot;:{},&quot;serverInfo&quot;:{&quot;name&quot;:&quot;openapi-mcp&quot;,&quot;version&quot;:&quot;1.0.0&quot;}}}
+{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:2,&quot;result&quot;:{&quot;tools&quot;:[{...5 tools...}]}}
+</code></pre>
+<p>Diagnostics (<code>Loaded spec: …</code>, <code>Generated N MCP tools</code>, <code>Using base URL: …</code>) go
+to stderr, which is why the transcript above redirects it away with <code>2&gt;/dev/null</code>
+when only the protocol stream is wanted.</p>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <h3 id="common-issues">Common Issues</h3>
 <p><strong>Issue</strong>: "Specification not found"</p>
@@ -610,8 +813,13 @@ curl -X POST http://localhost:8080 \
 <pre><code class="language-bash">openapi-cli discover https://petstore3.swagger.io/api/v3/openapi.json  # See available operations
 </code></pre>
 <h3 id="debug-mode">Debug Mode</h3>
-<p>Enable debug logging:</p>
-<pre><code class="language-bash">./bin/openapi-mcp --spec openapi.yaml
+<p>There is no debug-logging switch in this binary: diagnostics always go to
+stderr, and <code>--log-level</code> is accepted but not consumed at this revision (see
+<a href="#command-line-flags">Command-line Flags</a>). To inspect a session, capture stderr
+and leave stdout as the protocol stream:</p>
+<pre><code class="language-bash">./bin/openapi-mcp --spec openapi.yaml 2&gt;mcp-server.log
+# stdout: JSON-RPC responses only
+# mcp-server.log: &quot;Loaded spec: …&quot;, &quot;Generated N MCP tools&quot;, &quot;Using base URL: …&quot;
 </code></pre>
 <h2 id="related-documentation">Related Documentation</h2>
 <ul>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>REST API Reference - Documentation</title>
+    <title>Daemon HTTP API Reference - Documentation</title>
     <style>
         :root {
             --primary-color: #2563eb;
@@ -102,719 +102,435 @@
         <a href="index.html">← Documentation Home</a>
     </nav>
     <main>
-        <h1 id="rest-api-reference">REST API Reference</h1>
-<p>Complete REST API reference for OpenAPI CLI.</p>
+        <h1 id="daemon-http-api-reference">Daemon HTTP API Reference</h1>
+<p>Reference for the HTTP surface served by <code>openapi-daemon</code> (source: <code>cmd/daemon/</code>, <code>pkg/daemon/</code>).</p>
+<blockquote>
+<p><strong>Note on this document's history.</strong> The previous revision of this file documented a ~20-endpoint
+REST API (a TCP base URL, spec/command/config/cache/auth/webhook endpoints, API-key auth, CORS and
+rate-limit configuration blocks). None of it existed. That revision has been replaced by the surface
+actually registered in <code>pkg/daemon/</code> and <code>cmd/daemon/</code>; the removed rows are listed under
+<a href="#not-implemented">Not implemented</a>.</p>
+</blockquote>
 <h2 id="overview">Overview</h2>
-<p>OpenAPI CLI provides a REST API for programmatic access to all CLI functionality through HTTP endpoints. The REST API is useful for:
-- Building custom integrations
-- Automating workflows via webhooks
-- Creating custom UIs
-- Service-to-service communication</p>
-<h2 id="base-url">Base URL</h2>
-<p>Default: <code>http://localhost:8080</code></p>
-<p>Configurable via configuration:</p>
-<pre><code class="language-yaml">mcp:
-  enabled: true
-  port: 8080
-  host: 0.0.0.0
+<p><code>openapi-daemon</code> is a single-user daemon. It is <strong>not</strong> a REST service, and it is not a TCP listener:
+it binds an <strong>HTTP/1.1 server to a Unix domain socket</strong> (<code>net.Listen("unix", ...)</code>,
+<code>pkg/daemon/proxy.go:397</code>) and serves one of three handler sets:</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Invocation</th>
+<th>What the socket serves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Status only</td>
+<td><code>openapi-daemon start</code></td>
+<td>A canned handler: root info + the health routes (<code>cmd/daemon/main.go:309</code>)</td>
+</tr>
+<tr>
+<td>Proxy with local health</td>
+<td><code>openapi-daemon start --backend-url &lt;url&gt;</code></td>
+<td>Local <code>/health*</code> routes, everything else reverse-proxied (<code>cmd/daemon/main.go:342</code>)</td>
+</tr>
+<tr>
+<td>Pure proxy</td>
+<td><code>openapi-daemon proxy --backend-url &lt;url&gt;</code></td>
+<td>Every path, <code>/health</code> included, is forwarded to the backend (<code>cmd/daemon/main.go:354</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><code>openapi-daemon proxy</code> without <code>--backend-url</code> exits 1 with
+<code>Error: handler is required; use --backend-url to specify the backend URL</code> (<code>cmd/daemon/main.go:365</code>).</p>
+<p>There is no <code>--port</code>/<code>--host</code> flag and no TCP listener anywhere in <code>cmd/</code> or <code>pkg/daemon/</code> — the only
+listener call in the daemon package is the Unix-socket one cited above.</p>
+<h2 id="transport">Transport</h2>
+<table>
+<thead>
+<tr>
+<th>Property</th>
+<th>Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Transport</td>
+<td>Unix domain socket (HTTP/1.1 over it)</td>
+<td><code>pkg/daemon/proxy.go:397</code></td>
+</tr>
+<tr>
+<td>Default socket path</td>
+<td><code>/tmp/openapi-cli.sock</code></td>
+<td><code>cmd/daemon/main.go:24</code></td>
+</tr>
+<tr>
+<td>Socket file mode</td>
+<td><code>0600</code> (owner only)</td>
+<td><code>pkg/daemon/proxy.go:403</code></td>
+</tr>
+<tr>
+<td>Default PID file</td>
+<td><code>&lt;socket-path&gt;.pid</code></td>
+<td><code>cmd/daemon/main.go:110</code></td>
+</tr>
+<tr>
+<td>Server read / write timeout</td>
+<td><code>10s</code> / <code>10s</code></td>
+<td><code>pkg/daemon/proxy.go:412</code></td>
+</tr>
+<tr>
+<td>Backend client timeout (proxy mode)</td>
+<td><code>30s</code></td>
+<td><code>pkg/daemon/proxy.go:525</code></td>
+</tr>
+</tbody>
+</table>
+<p>Requests are made with <code>curl --unix-socket</code>:</p>
+<pre><code class="language-bash">curl --unix-socket /tmp/openapi-cli.sock http://localhost/health
 </code></pre>
+<p>The <code>http://localhost/...</code> here is a placeholder host for curl's benefit — nothing is listening on a
+TCP port; the socket path is what selects the server.</p>
 <h2 id="authentication">Authentication</h2>
-<p>The REST API supports multiple authentication methods.</p>
-<h3 id="api-key-authentication">API Key Authentication</h3>
-<pre><code class="language-bash">curl -H &quot;X-API-Key: your-secret-key&quot; http://localhost:8080/spec/validate
-</code></pre>
-<p>Configuration:</p>
-<pre><code class="language-yaml">auth:
-  type: apikey
-  apikey:
-    header: X-API-Key
-    value: ${API_KEY}
-</code></pre>
-<h3 id="oauth2-bearer-token">OAuth2 Bearer Token</h3>
-<pre><code class="language-bash">curl -H &quot;Authorization: Bearer &lt;token&gt;&quot; http://localhost:8080/spec/validate
-</code></pre>
-<p>Configuration:</p>
-<pre><code class="language-yaml">auth:
-  type: oauth2
-  oauth2:
-    token_url: https://auth.example.com/oauth/token
-    scopes:
-      - read
-      - write
-</code></pre>
-<h2 id="api-endpoints">API Endpoints</h2>
-<h3 id="root-endpoint">Root Endpoint</h3>
-<p>Get API information.</p>
-<pre><code class="language-http">GET /
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;name&quot;: &quot;openapi-cli&quot;,
-  &quot;version&quot;: &quot;1.0.0&quot;,
-  &quot;endpoints&quot;: [&quot;/spec&quot;, &quot;/commands&quot;, &quot;/api&quot;],
-  &quot;documentation&quot;: &quot;/docs&quot;
-}
-</code></pre>
-<h2 id="specification-endpoints">Specification Endpoints</h2>
-<h3 id="validate-openapi-spec">Validate OpenAPI Spec</h3>
-<p>Validate an OpenAPI specification.</p>
-<pre><code class="language-http">POST /spec/validate
-</code></pre>
-<p><strong>Request Body</strong>:</p>
-<pre><code class="language-json">{
-  &quot;spec&quot;: &quot;&lt;OpenAPI spec content&gt;&quot;,
-  &quot;strict&quot;: false
-}
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;valid&quot;: true,
-  &quot;errors&quot;: []
-}
-</code></pre>
-<p><strong>Example</strong>:</p>
-<pre><code class="language-bash">curl -X POST http://localhost:8080/spec/validate \
-  -H &quot;Content-Type: application/json&quot; \
-  -d '{&quot;spec&quot;:&quot;openapi: 3.0.3\ninfo:\n  title: Test\npaths: {}&quot;}'
-</code></pre>
-<h3 id="get-spec-info">Get Spec Info</h3>
-<p>Get information about an OpenAPI specification.</p>
-<pre><code class="language-http">GET /spec/info?spec=&lt;spec-path&gt;
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;title&quot;: &quot;PetStore API&quot;,
-  &quot;version&quot;: &quot;1.0.0&quot;,
-  &quot;description&quot;: &quot;Sample PetStore API&quot;,
-  &quot;endpoints&quot;: 20,
-  &quot;paths&quot;: {
-    &quot;/pet&quot;: [&quot;GET&quot;, &quot;POST&quot;],
-    &quot;/pet/{petId}&quot;: [&quot;GET&quot;, &quot;PUT&quot;, &quot;DELETE&quot;]
-  }
-}
-</code></pre>
-<h3 id="convert-spec-format">Convert Spec Format</h3>
-<p>Convert between OpenAPI formats.</p>
-<pre><code class="language-http">POST /spec/convert
-</code></pre>
-<p><strong>Request Body</strong>:</p>
-<pre><code class="language-json">{
-  &quot;spec&quot;: &quot;&lt;spec content&gt;&quot;,
-  &quot;fromFormat&quot;: &quot;json&quot;,
-  &quot;toFormat&quot;: &quot;yaml&quot;
-}
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;spec&quot;: &quot;&lt;converted spec&gt;&quot;,
-  &quot;format&quot;: &quot;yaml&quot;
-}
-</code></pre>
-<h2 id="cli-command-endpoints">CLI Command Endpoints</h2>
-<h3 id="list-commands">List Commands</h3>
-<p>List all available CLI commands.</p>
-<pre><code class="language-http">GET /commands
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;commands&quot;: [
-    {
-      &quot;name&quot;: &quot;generate&quot;,
-      &quot;description&quot;: &quot;Generate CLI commands from spec&quot;,
-      &quot;usage&quot;: &quot;openapi-cli generate &lt;spec-path-or-url&gt;&quot;
-    },
-    {
-      &quot;name&quot;: &quot;inventory list&quot;,
-      &quot;description&quot;: &quot;List configured inventories&quot;,
-      &quot;usage&quot;: &quot;openapi-cli inventory list&quot;
-    }
-  ]
-}
-</code></pre>
-<h3 id="execute-command">Execute Command</h3>
-<p>Execute a CLI command via REST API.</p>
-<pre><code class="language-http">POST /commands/execute
-</code></pre>
-<p><strong>Request Body</strong>:</p>
-<pre><code class="language-json">{
-  &quot;command&quot;: &quot;generate&quot;,
-  &quot;args&quot;: [&quot;petstore.json&quot;],
-  &quot;options&quot;: {
-    &quot;baseUrl&quot;: &quot;https://api.example.com&quot;,
-    &quot;verbose&quot;: true
-  }
-}
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;success&quot;: true,
-  &quot;exitCode&quot;: 0,
-  &quot;stdout&quot;: &quot;Commands generated from petstore.json&quot;,
-  &quot;stderr&quot;: &quot;&quot;
-}
-</code></pre>
-<p><strong>Example</strong>:</p>
-<pre><code class="language-bash">curl -X POST http://localhost:8080/commands/execute \
-  -H &quot;Content-Type: application/json&quot; \
-  -d '{
-    &quot;command&quot;: &quot;inventory list&quot;,
-    &quot;args&quot;: [],
-    &quot;options&quot;: {&quot;format&quot;: &quot;json&quot;}
-  }'
-</code></pre>
-<h2 id="api-request-endpoints">API Request Endpoints</h2>
-<h3 id="make-api-request">Make API Request</h3>
-<p>Make a request to the target API.</p>
-<pre><code class="language-http">POST /api/request
-</code></pre>
-<p><strong>Request Body</strong>:</p>
-<pre><code class="language-json">{
-  &quot;method&quot;: &quot;GET&quot;,
-  &quot;path&quot;: &quot;/pet/1&quot;,
-  &quot;baseUrl&quot;: &quot;https://api.example.com/v1&quot;,
-  &quot;headers&quot;: {
-    &quot;Authorization&quot;: &quot;Bearer token&quot;
-  },
-  &quot;query&quot;: {
-    &quot;fields&quot;: &quot;id,name&quot;
-  }
-}
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;status&quot;: 200,
-  &quot;headers&quot;: {
-    &quot;Content-Type&quot;: &quot;application/json&quot;
-  },
-  &quot;body&quot;: {
-    &quot;id&quot;: 1,
-    &quot;name&quot;: &quot;Fluffy&quot;
-  }
-}
-</code></pre>
-<h3 id="batch-requests">Batch Requests</h3>
-<p>Make multiple API requests in parallel.</p>
-<pre><code class="language-http">POST /api/batch
-</code></pre>
-<p><strong>Request Body</strong>:</p>
-<pre><code class="language-json">{
-  &quot;requests&quot;: [
-    {
-      &quot;method&quot;: &quot;GET&quot;,
-      &quot;path&quot;: &quot;/pet/1&quot;
-    },
-    {
-      &quot;method&quot;: &quot;GET&quot;,
-      &quot;path&quot;: &quot;/pet/2&quot;
-    }
-  ]
-}
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;results&quot;: [
-    {
-      &quot;status&quot;: 200,
-      &quot;body&quot;: {&quot;id&quot;: 1, &quot;name&quot;: &quot;Fluffy&quot;}
-    },
-    {
-      &quot;status&quot;: 200,
-      &quot;body&quot;: {&quot;id&quot;: 2, &quot;name&quot;: &quot;Rex&quot;}
-    }
-  ]
-}
-</code></pre>
-<h2 id="documentation-endpoints">Documentation Endpoints</h2>
-<h3 id="generate-documentation">Generate Documentation</h3>
-<p>Generate API documentation.</p>
-<pre><code class="language-http">POST /docs/generate
-</code></pre>
-<p><strong>Request Body</strong>:</p>
-<pre><code class="language-json">{
-  &quot;spec&quot;: &quot;&lt;OpenAPI spec&gt;&quot;,
-  &quot;format&quot;: &quot;markdown&quot;,
-  &quot;output&quot;: &quot;/path/to/docs&quot;
-}
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;success&quot;: true,
-  &quot;files&quot;: [
-    &quot;/path/to/docs/index.md&quot;,
-    &quot;/path/to/docs/api.md&quot;
-  ]
-}
-</code></pre>
-<h3 id="serve-documentation">Serve Documentation</h3>
-<p>Serve documentation files.</p>
-<pre><code class="language-http">GET /docs/{path}
-</code></pre>
-<p><strong>Example</strong>:</p>
-<pre><code class="language-bash">curl http://localhost:8080/docs/index.md
-</code></pre>
-<h2 id="configuration-endpoints">Configuration Endpoints</h2>
-<h3 id="get-configuration">Get Configuration</h3>
-<p>Get current configuration.</p>
-<pre><code class="language-http">GET /config
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;spec&quot;: {
-    &quot;path&quot;: &quot;openapi.json&quot;,
-    &quot;baseUrl&quot;: &quot;https://api.example.com/v1&quot;
-  },
-  &quot;http&quot;: {
-    &quot;timeout&quot;: &quot;30s&quot;,
-    &quot;verifySsl&quot;: true
-  },
-  &quot;output&quot;: {
-    &quot;format&quot;: &quot;table&quot;
-  }
-}
-</code></pre>
-<h3 id="update-configuration">Update Configuration</h3>
-<p>Update configuration values.</p>
-<pre><code class="language-http">PUT /config
-</code></pre>
-<p><strong>Request Body</strong>:</p>
-<pre><code class="language-json">{
-  &quot;http&quot;: {
-    &quot;timeout&quot;: &quot;60s&quot;
-  },
-  &quot;output&quot;: {
-    &quot;format&quot;: &quot;json&quot;
-  }
-}
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;success&quot;: true
-}
-</code></pre>
-<h3 id="validate-configuration">Validate Configuration</h3>
-<p>Validate current configuration.</p>
-<pre><code class="language-http">POST /config/validate
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;valid&quot;: true,
-  &quot;errors&quot;: []
-}
-</code></pre>
-<h2 id="cache-endpoints">Cache Endpoints</h2>
-<h3 id="get-cache-stats">Get Cache Stats</h3>
-<p>Get cache statistics.</p>
-<pre><code class="language-http">GET /cache/stats
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;hits&quot;: 150,
-  &quot;misses&quot;: 30,
-  &quot;size&quot;: &quot;100MB&quot;,
-  &quot;items&quot;: 500
-}
-</code></pre>
-<h3 id="clear-cache">Clear Cache</h3>
-<p>Clear the cache.</p>
-<pre><code class="language-http">DELETE /cache
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;success&quot;: true,
-  &quot;cleared&quot;: 500
-}
-</code></pre>
-<h2 id="authentication-endpoints">Authentication Endpoints</h2>
-<h3 id="get-auth-status">Get Auth Status</h3>
-<p>Check authentication status.</p>
-<pre><code class="language-http">GET /auth/status
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;authenticated&quot;: true,
-  &quot;provider&quot;: &quot;oauth2&quot;,
-  &quot;expires&quot;: &quot;2026-03-03T10:00:00Z&quot;
-}
-</code></pre>
-<h3 id="login">Login</h3>
-<p>Authenticate with OAuth2.</p>
-<pre><code class="language-http">POST /auth/login
-</code></pre>
-<p><strong>Request Body</strong>:</p>
-<pre><code class="language-json">{
-  &quot;provider&quot;: &quot;google&quot;,
-  &quot;clientId&quot;: &quot;your-client-id&quot;,
-  &quot;scopes&quot;: [&quot;read&quot;, &quot;write&quot;]
-}
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;success&quot;: true,
-  &quot;token&quot;: &quot;access_token&quot;
-}
-</code></pre>
-<h3 id="logout">Logout</h3>
-<p>Logout and clear credentials.</p>
-<pre><code class="language-http">POST /auth/logout
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;success&quot;: true
-}
-</code></pre>
-<h2 id="health-endpoint">Health Endpoint</h2>
-<p>Check service health.</p>
-<pre><code class="language-http">GET /health
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;status&quot;: &quot;healthy&quot;,
-  &quot;version&quot;: &quot;1.0.0&quot;,
-  &quot;uptime&quot;: &quot;3600s&quot;
-}
-</code></pre>
-<h2 id="error-responses">Error Responses</h2>
-<p>All endpoints return errors in this format:</p>
-<pre><code class="language-json">{
-  &quot;error&quot;: {
-    &quot;code&quot;: &quot;INVALID_SPEC&quot;,
-    &quot;message&quot;: &quot;OpenAPI specification is invalid&quot;,
-    &quot;details&quot;: {
-      &quot;line&quot;: 10,
-      &quot;column&quot;: 5,
-      &quot;error&quot;: &quot;Missing required field&quot;
-    }
-  }
-}
-</code></pre>
-<h3 id="error-codes">Error Codes</h3>
+<p>The daemon package contains a token middleware and a token-file path, but the shipped CLI does <strong>not</strong>
+install the middleware. Both facts, with sources:</p>
 <table>
 <thead>
 <tr>
-<th>Code</th>
-<th>HTTP Status</th>
-<th>Description</th>
+<th>Item</th>
+<th>Detail</th>
+<th>Source</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>INVALID_SPEC</td>
-<td>400</td>
-<td>Invalid OpenAPI specification</td>
+<td>Header shape (if middleware installed)</td>
+<td><code>Authorization: Bearer &lt;token&gt;</code> (prefix literal at the cited line)</td>
+<td><code>pkg/daemon/token_manager.go:44</code></td>
 </tr>
 <tr>
-<td>AUTH_FAILED</td>
-<td>401</td>
-<td>Authentication failed</td>
+<td>Token file path</td>
+<td><code>&lt;socket-path&gt;.token</code> (derived by the library; never written or printed by the CLI)</td>
+<td><code>pkg/daemon/proxy.go:71</code></td>
 </tr>
 <tr>
-<td>NOT_FOUND</td>
-<td>404</td>
-<td>Resource not found</td>
+<td>Health routes exempt from auth</td>
+<td><code>/health</code>, <code>/health/live</code>, <code>/health/ready</code>, <code>/health/startup</code></td>
+<td><code>pkg/daemon/proxy.go:368</code>, <code>pkg/daemon/proxy.go:373</code></td>
 </tr>
 <tr>
-<td>VALIDATION_ERROR</td>
-<td>422</td>
-<td>Request validation failed</td>
+<td>Middleware</td>
+<td><code>withTokenAuth</code></td>
+<td><code>pkg/daemon/proxy.go:328</code></td>
 </tr>
 <tr>
-<td>TIMEOUT</td>
-<td>408</td>
-<td>Request timeout</td>
+<td>Only caller of the middleware</td>
+<td><code>NewAuthenticatedProxyServer</code> — no non-test caller in the repo</td>
+<td><code>pkg/daemon/proxy.go:310</code></td>
 </tr>
 <tr>
-<td>SERVER_ERROR</td>
-<td>500</td>
-<td>Internal server error</td>
+<td>Token registration</td>
+<td><code>TokenManager.AddToken</code> is called only from tests</td>
+<td><code>pkg/daemon/token_manager.go:22</code></td>
 </tr>
 </tbody>
 </table>
-<h2 id="rate-limiting">Rate Limiting</h2>
-<p>The REST API includes rate limiting to prevent abuse:</p>
-<p><strong>Default Configuration</strong>:</p>
-<pre><code class="language-yaml">rate_limit:
-  enabled: true
-  requests_per_second: 10
-  burst: 100
-  algorithm: token_bucket
+<p><strong>Measured:</strong> the running daemon answered a non-health path with no <code>Authorization</code> header present at
+all (see the <code>/not-a-route</code> probe below, and the <code>/hello.txt</code> probe in proxy mode). It also never
+writes the <code>.token</code> file, and it no longer claims to: the <code>Token file:</code> line was removed from the
+<code>start</code>, <code>proxy</code> and <code>status</code> banners (DF-047) because it sent operators hunting for a credential
+file that never exists. After <code>start</code>, only the socket and PID file exist on disk:</p>
+<pre><code class="language-text">$ ls -l /tmp/muster-daemon.sock*
+srw------- 1 kara kara 0 Sep 27 00:57 /tmp/muster-daemon.sock
+-rw-r--r-- 1 kara kara 8 Sep 27 00:57 /tmp/muster-daemon.sock.pid
 </code></pre>
-<h3 id="rate-limit-headers">Rate Limit Headers</h3>
-<pre><code class="language-http">HTTP/1.1 429 Too Many Requests
-X-RateLimit-Limit: 100
-X-RateLimit-Remaining: 0
-X-RateLimit-Reset: 1648867200
-</code></pre>
-<h3 id="rate-limit-response">Rate Limit Response</h3>
-<pre><code class="language-json">{
-  &quot;error&quot;: {
-    &quot;code&quot;: &quot;RATE_LIMIT_EXCEEDED&quot;,
-    &quot;message&quot;: &quot;Rate limit exceeded. Please retry later.&quot;
-  }
-}
-</code></pre>
-<h2 id="cors-support">CORS Support</h2>
-<p>Configure CORS for cross-origin requests:</p>
-<pre><code class="language-yaml">mcp:
-  cors:
-    enabled: true
-    allowed_origins:
-      - &quot;http://localhost:3000&quot;
-      - &quot;https://yourdomain.com&quot;
-    allowed_methods:
-      - GET
-      - POST
-      - PUT
-      - DELETE
-    allowed_headers:
-      - Content-Type
-      - Authorization
-    max_age: 3600
-</code></pre>
-<h2 id="webhooks">Webhooks</h2>
-<p>Configure webhooks for event notifications.</p>
-<h3 id="register-webhook">Register Webhook</h3>
-<pre><code class="language-http">POST /webhooks
-</code></pre>
-<p><strong>Request Body</strong>:</p>
-<pre><code class="language-json">{
-  &quot;url&quot;: &quot;https://yourdomain.com/webhook&quot;,
-  &quot;events&quot;: [
-    &quot;api.request&quot;,
-    &quot;api.error&quot;
-  ],
-  &quot;secret&quot;: &quot;webhook-secret&quot;
-}
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;webhookId&quot;: &quot;wh_12345&quot;,
-  &quot;status&quot;: &quot;active&quot;
-}
-</code></pre>
-<h3 id="webhook-events">Webhook Events</h3>
+<p>So, as shipped: the socket is protected by its <code>0600</code> permissions and by the fact that it is a
+local-only Unix socket. The bearer token and the <code>.token</code> file are library capabilities, not a
+requirement of the CLI daemon. If the middleware is ever wired in, its refusal payloads are
+<code>{"error":"Unauthorized","message":"Missing authorization header"}</code> and
+<code>{"error":"Unauthorized","message":"Invalid or expired token"}</code> with status 401
+(<code>pkg/daemon/proxy.go:345</code>, <code>pkg/daemon/proxy.go:357</code>).</p>
+<h2 id="endpoint-reference">Endpoint reference</h2>
+<p>Method is listed as "any" where the handler is registered with <code>mux.HandleFunc(path, ...)</code> and does not
+check <code>r.Method</code> — a <code>POST</code> to such a route behaves exactly like a <code>GET</code> (verified for <code>/health</code>).</p>
+<h3 id="status-only-mode-openapi-daemon-start">Status-only mode (<code>openapi-daemon start</code>)</h3>
 <table>
 <thead>
 <tr>
-<th>Event</th>
-<th>Description</th>
+<th>Path</th>
+<th>Method</th>
+<th>Registered at</th>
+<th>Response body</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>api.request</code></td>
-<td>API request made</td>
+<td><code>/</code></td>
+<td>any</td>
+<td><code>cmd/daemon/main.go:311</code> (also <code>pkg/daemon/proxy.go:479</code>)</td>
+<td><code>{"status":"ok","message":"Muster daemon is running"}</code></td>
 </tr>
 <tr>
-<td><code>api.response</code></td>
-<td>API response received</td>
+<td><code>/health</code></td>
+<td>any</td>
+<td><code>cmd/daemon/main.go:316</code> (also <code>pkg/daemon/proxy.go:485</code>)</td>
+<td><code>{"status":"healthy"}</code></td>
 </tr>
 <tr>
-<td><code>api.error</code></td>
-<td>API error occurred</td>
+<td><code>/health/live</code></td>
+<td>any</td>
+<td><code>cmd/daemon/main.go:321</code> (also <code>pkg/daemon/proxy.go:491</code>)</td>
+<td><code>{"status":"alive","timestamp":"&lt;RFC3339 UTC&gt;"}</code></td>
 </tr>
 <tr>
-<td><code>spec.loaded</code></td>
-<td>Specification loaded</td>
+<td><code>/health/ready</code></td>
+<td>any</td>
+<td><code>cmd/daemon/main.go:326</code> (also <code>pkg/daemon/proxy.go:497</code>)</td>
+<td><code>{"status":"ready","timestamp":"&lt;RFC3339 UTC&gt;"}</code></td>
 </tr>
 <tr>
-<td><code>command.executed</code></td>
-<td>CLI command executed</td>
+<td><code>/health/startup</code></td>
+<td>any</td>
+<td><code>pkg/daemon/proxy.go:503</code> (library handler only — see below)</td>
+<td><code>{"status":"started","timestamp":"&lt;RFC3339 UTC&gt;"}</code></td>
+</tr>
+<tr>
+<td>every other path</td>
+<td>any</td>
+<td>the <code>/</code> entry above; <code>/</code> is a <code>net/http</code> subtree match</td>
+<td><code>{"status":"ok","message":"Muster daemon is running"}</code></td>
 </tr>
 </tbody>
 </table>
-<h3 id="webhook-payload">Webhook Payload</h3>
-<pre><code class="language-json">{
-  &quot;event&quot;: &quot;api.request&quot;,
-  &quot;timestamp&quot;: &quot;2026-03-02T10:00:00Z&quot;,
-  &quot;data&quot;: {
-    &quot;method&quot;: &quot;GET&quot;,
-    &quot;path&quot;: &quot;/pet/1&quot;,
-    &quot;headers&quot;: {}
-  }
-}
-</code></pre>
-<h2 id="websocket-support">WebSocket Support</h2>
-<p>Real-time event streaming via WebSocket.</p>
-<h3 id="connect-to-websocket">Connect to WebSocket</h3>
-<pre><code class="language-javascript">const ws = new WebSocket('ws://localhost:8080/events');
-
-ws.onmessage = (event) =&gt; {
-  const data = JSON.parse(event.data);
-  console.log('Event:', data.event, data);
-};
-
-// Subscribe to events
-ws.send(JSON.stringify({
-  action: 'subscribe',
-  events: ['api.request', 'api.response']
-}));
-</code></pre>
-<h2 id="examples">Examples</h2>
-<h3 id="example-1-validate-spec">Example 1: Validate Spec</h3>
-<pre><code class="language-bash"># Validate OpenAPI spec
-curl -X POST http://localhost:8080/spec/validate \
-  -H &quot;Content-Type: application/json&quot; \
-  -d @spec.json
-</code></pre>
-<h3 id="example-2-get-inventory">Example 2: Get Inventory</h3>
-<pre><code class="language-bash"># List API resources
-curl -X POST http://localhost:8080/commands/execute \
-  -H &quot;Content-Type: application/json&quot; \
-  -H &quot;X-API-Key: your-secret&quot; \
-  -d '{
-    &quot;command&quot;: &quot;inventory list&quot;,
-    &quot;args&quot;: [],
-    &quot;options&quot;: {&quot;format&quot;: &quot;json&quot;}
-  }'
-</code></pre>
-<h3 id="example-3-make-api-request">Example 3: Make API Request</h3>
-<pre><code class="language-bash"># Make a single API request
-curl -X POST http://localhost:8080/api/request \
-  -H &quot;Content-Type: application/json&quot; \
-  -H &quot;X-API-Key: your-secret&quot; \
-  -d '{
-    &quot;method&quot;: &quot;GET&quot;,
-    &quot;path&quot;: &quot;/pet/1&quot;,
-    &quot;baseUrl&quot;: &quot;https://petstore.swagger.io/v2&quot;
-  }'
-</code></pre>
-<h3 id="example-4-batch-requests">Example 4: Batch Requests</h3>
-<pre><code class="language-bash"># Make multiple API requests
-curl -X POST http://localhost:8080/api/batch \
-  -H &quot;Content-Type: application/json&quot; \
-  -H &quot;X-API-Key: your-secret&quot; \
-  -d '{
-    &quot;requests&quot;: [
-      {&quot;method&quot;: &quot;GET&quot;, &quot;path&quot;: &quot;/pet/1&quot;},
-      {&quot;method&quot;: &quot;GET&quot;, &quot;path&quot;: &quot;/pet/2&quot;},
-      {&quot;method&quot;: &quot;GET&quot;, &quot;path&quot;: &quot;/pet/3&quot;}
-    ]
-  }'
-</code></pre>
-<h3 id="example-5-get-configuration">Example 5: Get Configuration</h3>
-<pre><code class="language-bash"># Get current configuration
-curl http://localhost:8080/config \
-  -H &quot;X-API-Key: your-secret&quot;
-</code></pre>
-<h3 id="example-6-update-configuration">Example 6: Update Configuration</h3>
-<pre><code class="language-bash"># Update timeout setting
-curl -X PUT http://localhost:8080/config \
-  -H &quot;Content-Type: application/json&quot; \
-  -H &quot;X-API-Key: your-secret&quot; \
-  -d '{&quot;http&quot;: {&quot;timeout&quot;: &quot;60s&quot;}}'
-</code></pre>
-<h3 id="example-7-health-check">Example 7: Health Check</h3>
-<pre><code class="language-bash"># Check service health
-curl http://localhost:8080/health
-</code></pre>
-<h3 id="example-8-clear-cache">Example 8: Clear Cache</h3>
-<pre><code class="language-bash"># Clear cache
-curl -X DELETE http://localhost:8080/cache \
-  -H &quot;X-API-Key: your-secret&quot;
-</code></pre>
-<h2 id="configuration">Configuration</h2>
-<h3 id="enable-rest-api">Enable REST API</h3>
-<pre><code class="language-yaml">mcp:
-  enabled: true
-  port: 8080
-  host: 0.0.0.0
-
-rest:
-  enabled: true
-  cors:
-    enabled: true
-  rate_limit:
-    enabled: true
-    requests_per_second: 10
-</code></pre>
-<h3 id="authentication-settings">Authentication Settings</h3>
-<pre><code class="language-yaml">auth:
-  type: apikey
-  apikey:
-    header: X-API-Key
-    value: ${API_KEY}
-</code></pre>
-<h2 id="security">Security</h2>
-<h3 id="recommendations">Recommendations</h3>
-<ol>
-<li><strong>Use HTTPS</strong> in production</li>
-<li><strong>Enable rate limiting</strong> to prevent abuse</li>
-<li><strong>Use strong secrets</strong> for API keys</li>
-<li><strong>Validate all inputs</strong> before processing</li>
-<li><strong>Log all requests</strong> for audit trails</li>
-<li><strong>Enable CORS</strong> only for trusted origins</li>
-</ol>
-<h3 id="best-practices">Best Practices</h3>
+<p>Two behaviours worth knowing:</p>
 <ul>
-<li>Store secrets in environment variables</li>
-<li>Use short-lived tokens</li>
-<li>Rotate credentials regularly</li>
-<li>Audit webhook endpoints</li>
-<li>Monitor for suspicious activity</li>
+<li><strong><code>/health/startup</code> is not registered by the CLI handler.</strong> <code>cmd/daemon/main.go:309</code>
+  (<code>createDaemonHandler</code>) registers <code>/</code>, <code>/health</code>, <code>/health/live</code> and <code>/health/ready</code> — no
+  <code>/health/startup</code>. The route exists in the library's default handler
+  (<code>pkg/daemon/proxy.go:503</code>), which the CLI does not use for <code>start</code>. The request therefore falls to
+  the <code>/</code> catch-all and returns the root payload, as the transcript below shows.</li>
+<li><strong>The <code>/</code> catch-all means a missing route is not a 404.</strong> Any unknown path returns HTTP 200 with the
+  root payload. Verified with <code>/not-a-route</code>.</li>
 </ul>
-<h2 id="testing">Testing</h2>
-<h3 id="manual-testing">Manual Testing</h3>
-<pre><code class="language-bash"># Health check
-curl http://localhost:8080/health
+<h3 id="proxy-modes-backend-url">Proxy modes (<code>--backend-url</code>)</h3>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Mode</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/health</code>, <code>/health/live</code>, <code>/health/ready</code></td>
+<td><code>start --backend-url</code></td>
+<td>Served locally by the daemon (<code>cmd/daemon/main.go:342</code>, <code>:348</code>) so health checks keep working while the backend is down</td>
+</tr>
+<tr>
+<td><code>/health/startup</code>, <code>/health/</code></td>
+<td><code>start --backend-url</code></td>
+<td>Also handled locally (the <code>/health/</code> subtree at <code>cmd/daemon/main.go:349</code> captures them) but the CLI handler registers no <code>/health/startup</code>, so both answer with the root payload</td>
+</tr>
+<tr>
+<td>every other path</td>
+<td><code>start --backend-url</code></td>
+<td>Forwarded to the backend (<code>pkg/daemon/proxy.go:569</code>)</td>
+</tr>
+<tr>
+<td>every path, <code>/health</code> included</td>
+<td><code>proxy --backend-url</code></td>
+<td>Forwarded to the backend — <code>proxy</code> composes no local routes (<code>cmd/daemon/main.go:354</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Measured for the second row (backend log shows neither request reached the backend):</p>
+<pre><code class="language-text">$ curl -sS --unix-socket /tmp/muster-daemon-p5.sock http://localhost/health/startup
+{&quot;status&quot;:&quot;ok&quot;,&quot;message&quot;:&quot;Muster daemon is running&quot;}
 
-# Validate spec
-curl -X POST http://localhost:8080/spec/validate -d @spec.json
-
-# Make request
-curl -X POST http://localhost:8080/commands/execute \
-  -d '{&quot;command&quot;: &quot;inventory list&quot;, &quot;args&quot;: []}'
+$ curl -sS --unix-socket /tmp/muster-daemon-p5.sock http://localhost/health/
+{&quot;status&quot;:&quot;ok&quot;,&quot;message&quot;:&quot;Muster daemon is running&quot;}
 </code></pre>
-<h3 id="automated-testing-with-curl">Automated Testing with curl</h3>
-<pre><code class="language-bash">#!/bin/bash
+<p>Proxy behaviour, from <code>pkg/daemon/proxy.go</code> (<code>ProxyHandler.ServeHTTP</code> at <code>:569</code>): the path is
+sanitised (<code>:670</code>, rejecting traversal and control characters), the target keeps the backend's scheme
+and host (<code>:608</code>), the query string is forwarded (<code>:592</code>), hop-by-hop headers are dropped (<code>:714</code>) and
+<code>X-Forwarded-For</code> is added (<code>:637</code>). A backend that cannot be reached yields 502
+(<code>:645</code>); an empty or rejected path yields 400 (<code>:580</code>). The transcript below exercises the 200 and
+404 passthrough cases; the 502/400 paths are source-derived, not exercised here.</p>
+<h2 id="verified-transcript">Verified transcript</h2>
+<p>Built in this worktree with <code>CGO_ENABLED=1 go build -o bin/openapi-daemon ./cmd/daemon</code>.
+Every line below was executed; the command is printed above its output. Re-run on 2026-09-29 after
+DF-047 removed the <code>Token file:</code> banner line — every other line reproduced verbatim.</p>
+<p><strong>Mode A — <code>start</code> (no backend):</strong></p>
+<pre><code class="language-text">$ ./bin/openapi-daemon start --socket-path /tmp/muster-daemon.sock
+Daemon started successfully
+PID file: /tmp/muster-daemon.sock.pid
+Socket: /tmp/muster-daemon.sock
 
-# Test suite
-echo &quot;Testing REST API...&quot;
+$ curl -sS --unix-socket /tmp/muster-daemon.sock http://localhost/health
+{&quot;status&quot;:&quot;healthy&quot;}
 
-# Health check
-curl -f http://localhost:8080/health || exit 1
+$ curl -sS --unix-socket /tmp/muster-daemon.sock http://localhost/
+{&quot;status&quot;:&quot;ok&quot;,&quot;message&quot;:&quot;Muster daemon is running&quot;}
 
-# Validate spec
-curl -f -X POST http://localhost:8080/spec/validate \
-  -d @valid_spec.json || exit 1
+$ curl -sS --unix-socket /tmp/muster-daemon.sock http://localhost/health/live
+{&quot;status&quot;:&quot;alive&quot;,&quot;timestamp&quot;:&quot;2026-09-27T05:57:38Z&quot;}
 
-# Make request
-curl -f -X POST http://localhost:8080/commands/execute \
-  -H &quot;X-API-Key: $API_KEY&quot; \
-  -d '{&quot;command&quot;: &quot;version&quot;}' || exit 1
+$ curl -sS --unix-socket /tmp/muster-daemon.sock http://localhost/health/ready
+{&quot;status&quot;:&quot;ready&quot;,&quot;timestamp&quot;:&quot;2026-09-27T05:57:38Z&quot;}
 
-echo &quot;All tests passed!&quot;
+$ curl -sS --unix-socket /tmp/muster-daemon.sock http://localhost/health/startup
+{&quot;status&quot;:&quot;ok&quot;,&quot;message&quot;:&quot;Muster daemon is running&quot;}
+
+$ curl -sS --unix-socket /tmp/muster-daemon.sock -X POST http://localhost/health
+{&quot;status&quot;:&quot;healthy&quot;}
+
+$ curl -sS --unix-socket /tmp/muster-daemon.sock -o /dev/null -w '%{http_code}\n' http://localhost/not-a-route
+200
+
+$ curl -sS --unix-socket /tmp/muster-daemon.sock http://localhost/not-a-route
+{&quot;status&quot;:&quot;ok&quot;,&quot;message&quot;:&quot;Muster daemon is running&quot;}
+
+$ ./bin/openapi-daemon stop --socket-path /tmp/muster-daemon.sock
+Daemon stopped successfully
 </code></pre>
-<h2 id="troubleshooting">Troubleshooting</h2>
-<h3 id="connection-refused">Connection Refused</h3>
-<p><strong>Issue</strong>: <code>curl: (7) Failed to connect to localhost port 8080</code></p>
-<p><strong>Solution</strong>: Ensure the REST API is enabled and running:</p>
-<pre><code class="language-bash"># Ensure the MCP server is built and running:
-make build
-./bin/openapi-mcp --port 8080
-</code></pre>
-<h3 id="authentication-failed">Authentication Failed</h3>
-<p><strong>Issue</strong>: <code>{"error":{"code":"AUTH_FAILED"}}</code></p>
-<p><strong>Solution</strong>: Verify your API key:</p>
-<pre><code class="language-bash"># Set API key
-export API_KEY=your-secret
+<p><strong>Mode B — <code>start --backend-url</code> in front of a local file server:</strong></p>
+<pre><code class="language-text">$ ./bin/openapi-daemon start --socket-path /tmp/muster-daemon-proxy.sock --backend-url http://127.0.0.1:18989
+Proxying requests to: http://127.0.0.1:18989
+Daemon started successfully
+PID file: /tmp/muster-daemon-proxy.sock.pid
+Socket: /tmp/muster-daemon-proxy.sock
 
-# Make request
-curl -H &quot;X-API-Key: $API_KEY&quot; http://localhost:8080/health
+$ curl -sS --unix-socket /tmp/muster-daemon-proxy.sock http://localhost/health
+{&quot;status&quot;:&quot;healthy&quot;}
+
+$ curl -sS --unix-socket /tmp/muster-daemon-proxy.sock http://localhost/hello.txt
+hello from the backend
+
+$ curl -sS --unix-socket /tmp/muster-daemon-proxy.sock -o /dev/null -w '%{http_code}\n' http://localhost/missing.txt
+404
+
+$ cat /tmp/doc7-final-backend.log
+Serving HTTP on 127.0.0.1 port 18989 (http://127.0.0.1:18989/) ...
+127.0.0.1 - - [27/Sep/2026 00:57:40] &quot;GET /hello.txt HTTP/1.1&quot; 200 -
+127.0.0.1 - - [27/Sep/2026 00:57:40] code 404, message File not found
+127.0.0.1 - - [27/Sep/2026 00:57:40] &quot;GET /missing.txt HTTP/1.1&quot; 404 -
+
+$ ./bin/openapi-daemon stop --socket-path /tmp/muster-daemon-proxy.sock
+Daemon stopped successfully
 </code></pre>
-<h3 id="rate-limit-exceeded">Rate Limit Exceeded</h3>
-<p><strong>Issue</strong>: <code>{"error":{"code":"RATE_LIMIT_EXCEEDED"}}</code></p>
-<p><strong>Solution</strong>: Wait and retry, or adjust rate limits:</p>
-<pre><code class="language-yaml">rate_limit:
-  requests_per_second: 20
-  burst: 200
+<p>The backend log is the proof that <code>/health</code> was answered locally: the <code>/health</code> request never reached
+the backend, while <code>/hello.txt</code> and <code>/missing.txt</code> did (with the backend's own status codes).</p>
+<h2 id="configuration">Configuration</h2>
+<p>Everything the binary accepts, from its own <code>--help</code> (Go's <code>flag</code> package accepts both <code>-flag</code> and
+<code>--flag</code>):</p>
+<pre><code class="language-text">$ ./bin/openapi-daemon --help
+Usage: ./bin/openapi-daemon [start|stop|status|restart|reload|proxy] [flags]
+
+Commands:
+  start
+  stop
+  status
+  restart
+  reload
+  proxy
+
+Flags:
+  -backend-url string
+        Backend URL for proxy mode
+  -foreground start
+        Run start in the foreground instead of daemonizing (default: daemonize)
+  -pid-file string
+        Path for PID file (default: /tmp/openapi-cli.sock.pid)
+  -socket-path string
+        Path for Unix domain socket (default &quot;/tmp/openapi-cli.sock&quot;)
+  -version
+        Print version information and exit
+  -wasm-plugin string
+        Path to WASM plugin for response transformation
 </code></pre>
-<h2 id="related-documentation">Related Documentation</h2>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--socket-path</code></td>
+<td><code>/tmp/openapi-cli.sock</code></td>
+<td>Unix socket to bind</td>
+<td><code>cmd/daemon/main.go:24</code>, <code>:75</code></td>
+</tr>
+<tr>
+<td><code>--backend-url</code></td>
+<td>empty</td>
+<td>Enables proxy mode; required by <code>proxy</code>, optional for <code>start</code></td>
+<td><code>cmd/daemon/main.go:74</code></td>
+</tr>
+<tr>
+<td><code>--pid-file</code></td>
+<td><code>&lt;socket-path&gt;.pid</code></td>
+<td>PID file used by <code>status</code>/<code>stop</code>/<code>restart</code></td>
+<td><code>cmd/daemon/main.go:76</code>, <code>:110</code></td>
+</tr>
+<tr>
+<td><code>--foreground</code></td>
+<td><code>false</code></td>
+<td>Run <code>start</code> without spawning the detached child</td>
+<td><code>cmd/daemon/main.go:79</code></td>
+</tr>
+<tr>
+<td><code>--version</code></td>
+<td><code>false</code></td>
+<td>Print version and exit</td>
+<td><code>cmd/daemon/main.go:78</code></td>
+</tr>
+<tr>
+<td><code>--wasm-plugin</code></td>
+<td>empty</td>
+<td>Declared and parsed but never read — no code path consumes it (<code>cmd/daemon/main.go:39</code>, <code>:77</code>); accepted for compatibility only</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><code>start</code> daemonizes by default: it re-executes itself with <code>MUSTER_DAEMON_CHILD=1</code> and returns once the
+socket and PID file are live (<code>cmd/daemon/main.go:228</code>, <code>:294</code>). <code>restart</code> and <code>reload</code> are the same
+action (<code>cmd/daemon/main.go:139</code>), and <code>restart</code> stops the old daemon before spawning the new one
+(<code>cmd/daemon/main.go:470</code>). Set <code>MUSTER_DAEMON_CHILD=1</code> to keep <code>start</code> in the foreground instead of
+using <code>--foreground</code>.</p>
+<p>There are <strong>no</strong> YAML configuration keys for this surface. No <code>mcp:</code>/<code>rest:</code>/<code>auth:</code>/<code>rate_limit:</code>/
+<code>cors:</code> block configures the daemon — it takes flags only. <code>docs/api/mcp-protocol.md</code> covers the MCP
+server, which is a different binary (<code>openapi-mcp</code>), not this socket.</p>
+<h2 id="not-implemented">Not implemented</h2>
+<p>The previous revision of this file invented the following surface. It is recorded here so a reader
+knows the removals were deliberate, not an accidental deletion of real documentation. None of these
+routes are registered anywhere in the repository:</p>
 <ul>
-<li><a href="../guides/configuration.md">Configuration Guide</a> - API configuration</li>
-<li><a href="../guides/configuration.md#authentication-configuration">Authentication</a> - Auth setup</li>
-<li><a href="../guides/commands.md">Command Reference</a> - CLI commands</li>
-<li><a href="mcp-protocol.md">MCP Protocol</a> - Model Context Protocol</li>
-<li><a href="README.md">API Overview</a> - General API information</li>
+<li><strong>Transport / config it claimed:</strong> a TCP base URL on port 8080, an API-key request header, an
+  <code>auth: {type: apikey}</code> / <code>auth: {type: oauth2}</code> block, an <code>mcp:</code> block with <code>port</code>/<code>host</code>, <code>rest:</code>
+  and <code>rate_limit:</code> blocks, CORS configuration, and WebSocket event streaming.</li>
+<li><strong>Routes it claimed:</strong> <code>/spec/*</code> (validate, info, convert), <code>/commands</code> and <code>/commands/execute</code>,
+  <code>/api/request</code> and <code>/api/batch</code>, <code>/docs/generate</code> and <code>/docs/*</code>, <code>/config</code> (GET and PUT) and
+  <code>/config/validate</code>, <code>/cache/stats</code> and <code>DELETE /cache</code>, <code>/auth/status</code>, <code>/auth/login</code>,
+  <code>/auth/logout</code>, <code>POST /webhooks</code>, and the <code>/events</code> WebSocket.</li>
+<li><strong>Behaviour it claimed:</strong> a structured <code>{"error":{"code":...,"message":...,"details":...}}</code> error
+  envelope with a code table, <code>X-RateLimit-*</code> headers, and webhook events
+  (<code>api.request</code>, <code>api.response</code>, <code>api.error</code>, <code>spec.loaded</code>, <code>command.executed</code>).</li>
+</ul>
+<p>None of these exist. The one thing to understand about probing this daemon with that map in hand: the
+<code>/</code> catch-all answers <em>every</em> unregistered path with HTTP 200 and the root payload, so a request to
+one of the routes above looks like a success until you read the body. Check the body, or check the
+route table above.</p>
+<h2 id="related-documentation">Related documentation</h2>
+<ul>
+<li><a href="mcp-protocol.md">MCP Protocol</a> — the <code>openapi-mcp</code> server (a separate binary and transport)</li>
+<li><a href="README.md">API Overview</a> — index of the API documents</li>
+<li><a href="reference-card.md">Reference Card</a> — condensed CLI/daemon reference</li>
 </ul>
     </main>
 </body>

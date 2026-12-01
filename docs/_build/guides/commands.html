@@ -103,9 +103,14 @@
     </nav>
     <main>
         <h1 id="command-reference">Command Reference</h1>
-<p>Complete reference for all OpenAPI CLI commands.</p>
+<p>Complete reference for the <code>openapi-cli</code> binary. Two other binaries ship
+alongside it and have their own command surfaces: the daemon
+(<code>openapi-daemon</code>, see <a href="#daemon-commands">Daemon Commands</a>) and the MCP server
+(<code>openapi-mcp</code>, see <a href="#mcp-server">MCP Server</a>). <code>make build</code> builds all three
+into <code>bin/</code>.</p>
 <h2 id="global-options">Global Options</h2>
-<p>All commands support these global flags:</p>
+<p>Every command accepts <code>-h, --help</code>, and every command inherits the global
+<code>--profile</code> flag:</p>
 <table>
 <thead>
 <tr>
@@ -121,12 +126,14 @@
 <td>-</td>
 </tr>
 <tr>
-<td><code>-v, --version</code></td>
-<td>Show version</td>
-<td>-</td>
+<td><code>--profile &lt;name&gt;</code></td>
+<td>Configuration profile to use (overrides <code>MUSTER_PROFILE</code> and the persisted default)</td>
+<td>persisted default</td>
 </tr>
 </tbody>
 </table>
+<p><code>-v, --version</code> is a root-only flag (<code>openapi-cli -v</code>). On <code>request</code>, <code>-v</code> means
+<code>--verbose</code>, so use <code>openapi-cli version</code> when a subcommand is in play.</p>
 <h2 id="discovery-commands">Discovery Commands</h2>
 <h3 id="discover"><code>discover</code></h3>
 <p>Fetch an OpenAPI 3.x specification from a URL and display all operations
@@ -140,14 +147,19 @@ openapi-cli discover http://localhost:9800/openapi.json
 <h2 id="cli-generation-commands">CLI Generation Commands</h2>
 <h3 id="generate"><code>generate</code></h3>
 <p>Generate CLI commands dynamically from an OpenAPI 3.0 or 3.1 specification.
+Swagger 2.0 documents are also accepted: they are converted to the
+OpenAPI 3.x model on ingest (<code>openapi-cli discover</code> prints a
+"converted from Swagger/OpenAPI 2.0" note; a document that parses but
+declares no operations is refused instead of persisting an empty command
+store).
 The generator parses the spec and creates Cobra commands for each API operation.
 Accepts either a local file path or a remote URL (http/https).</p>
 <p>Commands are persisted to storage and loaded on subsequent CLI invocations.</p>
 <pre><code class="language-bash">openapi-cli generate [&lt;spec-path-or-url&gt;] [flags]
 </code></pre>
 <p><strong>Options</strong>:
-- <code>-u, --base-url &lt;url&gt;</code> - Base URL for the API (e.g., <code>https://api.example.com</code>)
-- <code>--list</code> - List the current persisted command store (spec path, hash, generated at, command count)
+- <code>-u, --base-url &lt;url&gt;</code> - Base URL for the API (e.g., <code>https://api.example.com</code>). Takes precedence over the <code>servers[0]</code> URL declared in the spec; when it displaces one, <code>generate</code> prints which server it overrode.
+- <code>--list</code> - Enumerate the persisted command store: it prints the store metadata (profile, store path, spec path, hash, generated at, command count) and then every persisted command, grouped by HTTP method, one <code>path → command name</code> line per operation — so you can find a generated command's name without guessing
 - <code>--clear</code> - Remove the persisted command store</p>
 <p><strong>Examples</strong>:</p>
 <pre><code class="language-bash">openapi-cli generate petstore.json
@@ -156,14 +168,40 @@ openapi-cli generate openapi.yaml --base-url https://api.example.com/v1
 openapi-cli generate --list
 openapi-cli generate --clear
 </code></pre>
+<p><strong><code>--list</code> output</strong>: after generating from a petstore spec with <code>GET /pets</code>,
+<code>POST /pets</code>, <code>GET /pets/{petId}</code> and <code>DELETE /pets/{petId}</code> operations, the
+enumeration groups the persisted commands by method (GET, POST, PUT, DELETE,
+...), sorted by path within each group:</p>
+<pre><code class="language-text">$ openapi-cli generate --list
+Profile:      (none — legacy profile-less store)
+Store path:   ~/.local/share/openapi-cli/commands.json
+Spec path:    petstore.yaml
+Spec hash:    863b4ec8ed0892c6
+Generated at: 2026-12-01T14:17:21-05:00
+Command count: 4
+Commands (4):
+  GET:
+    /pets                                    → list-pets
+    /pets/{petId}                            → get-pet-by-id
+  POST:
+    /pets                                    → create-pet
+  DELETE:
+    /pets/{petId}                            → delete-pet-by-id
+</code></pre>
+<p>The <code>Profile:</code> line shows the active profile (or the legacy profile-less
+store); with an empty store the metadata block is followed by
+<code>No persisted commands found.</code> instead of a listing.</p>
 <p><strong>Overwrite warning</strong>: If you run <code>generate</code> with a different spec than the one
 currently persisted, the CLI prints a warning to stderr before overwriting the
 store. Running <code>generate</code> with the same spec (same hash) does not warn.</p>
-<h3 id="init-help-topic"><code>init</code> (help topic)</h3>
-<p><code>init</code> exists as a help topic only — it is <strong>not yet implemented</strong> as a runnable
-command. Use <code>generate</code> to create CLI commands from a spec.</p>
-<pre><code class="language-bash">openapi-cli init   # prints help text only; does nothing
+<h3 id="init"><code>init</code></h3>
+<p>Write a default configuration file to the user config directory
+(<code>~/.config/muster/config.yaml</code> on Linux) if one does not exist yet. Safe to
+run repeatedly: an existing config file is never overwritten.</p>
+<pre><code class="language-bash">openapi-cli init
 </code></pre>
+<p><code>init</code> writes configuration only — to create CLI commands from a spec, use
+<code>generate</code>.</p>
 <h2 id="inventory-commands">Inventory Commands</h2>
 <h3 id="inventory"><code>inventory</code></h3>
 <p>Manage OpenAPI spec inventories. Each inventory maps a remote host URL to a
@@ -198,12 +236,212 @@ local inventory file.</p>
 openapi-cli inventory list
 openapi-cli inventory remove --host https://api.example.com
 </code></pre>
+<h2 id="grpc-commands">gRPC Commands</h2>
+<p>The <code>grpc</code> group talks to gRPC servers through the protocol adapter seam
+described in <a href="../../specs/PROTOCOLS.md">specs/PROTOCOLS.md</a>. One discovery
+source model feeds all three verbs; invocation covers all four RPC kinds
+(unary, server-streaming, client-streaming, bidirectional). Implementation:
+<code>internal/builtin/grpc.go</code> (commands) and <code>pkg/protocol/grpc</code> (adapter).</p>
+<p>Discovery source <code>&lt;uri&gt;</code> forms (accepted by <code>discover</code>, <code>schema</code>, and
+<code>call --source</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>file.proto</code></td>
+<td>.proto source, resolved against the current directory</td>
+</tr>
+<tr>
+<td><code>dir1:dir2=file.proto</code></td>
+<td>.proto file resolved against <code>dir1</code> (then cwd); <code>dir1:dir2</code> are the import paths for its includes</td>
+</tr>
+<tr>
+<td><code>file.pb</code> (any non-<code>.proto</code> file)</td>
+<td>compiled <code>FileDescriptorSet</code> (descriptor set)</td>
+</tr>
+<tr>
+<td><code>grpc://host:port</code></td>
+<td>live server reflection</td>
+</tr>
+</tbody>
+</table>
+<p>Every verb also accepts <code>-h, --help</code> and the global <code>--profile</code> flag.</p>
+<h3 id="grpc-discover"><code>grpc discover</code></h3>
+<p>Ingest a source and list the operations (RPCs) it exposes: one entry per
+operation with its kind, operation ID, and full method path, sorted by ID.
+A source with no <code>service</code> declaration lists no operations — operations are
+RPCs; the types themselves are the <code>grpc schema</code> surface.</p>
+<pre><code class="language-bash">openapi-cli grpc discover &lt;uri&gt;
+</code></pre>
+<p><strong>Examples</strong> (using fixtures shipped in this repository, so they are runnable
+as soon as the CLI is built or installed):</p>
+<pre><code class="language-bash">openapi-cli grpc discover &quot;pkg/protocol/grpc/testdata:pkg/protocol/grpc/testdata=main.proto&quot;
+openapi-cli grpc discover pkg/protocol/grpc/testdata/multi_all.pb
+openapi-cli grpc discover grpc://localhost:9000
+</code></pre>
+<p>The first prints, for example:</p>
+<pre><code class="language-text">unary            mainpkg.Main-Do
+         /mainpkg.Main/Do
+</code></pre>
+<p>A descriptor set built without <code>protoc --include_imports</code> is not
+self-contained: the CLI fails early with a message naming the missing import
+and the remedy (rebuild the set with <code>--include_imports</code>, or supply the
+missing files as <code>.proto</code> sources / an import-path URI).</p>
+<h3 id="grpc-schema"><code>grpc schema</code></h3>
+<p>Ingest a source and list the protobuf type graph it declares: one line per
+type (kind, fully-qualified name, field or enum-value count) plus a total.
+Unlike <code>discover</code>, a source with no service is still fully described —
+message and enum declarations are the schema surface.</p>
+<pre><code class="language-bash">openapi-cli grpc schema &lt;uri&gt; [flags]
+</code></pre>
+<p><strong>Options</strong>:
+- <code>-o, --output &lt;format&gt;</code> - <code>text</code> (default) prints the type listing; <code>json</code> prints the whole schema set as JSON (types keyed by fully-qualified name, each with its fields — type, format, ref, repeated/map details — enum values, oneof group, and source stamps)</p>
+<p><strong>Examples</strong>:</p>
+<pre><code class="language-bash">openapi-cli grpc schema pkg/protocol/grpc/testdata/msgs_only.proto
+openapi-cli grpc schema msgs_only.proto -o json
+openapi-cli grpc schema grpc://localhost:9000
+</code></pre>
+<p>The first prints:</p>
+<pre><code class="language-text">enum     only.Flavor                              2 values
+message  only.Other                               1 field
+message  only.Thing                               2 fields
+message  only.Third                               1 field
+4 types
+</code></pre>
+<h3 id="grpc-call"><code>grpc call</code></h3>
+<p>Invoke one gRPC method end-to-end: unary, server-streaming,
+client-streaming, or bidirectional. The operation ID uses the
+<code>service-method</code> form printed by <code>grpc discover</code> (e.g. <code>kv.KeyValue-Get</code>).</p>
+<pre><code class="language-bash">openapi-cli grpc call &lt;service-method&gt; [flags]
+</code></pre>
+<p><strong>Options</strong>:
+- <code>--source &lt;uri&gt;</code> - Discovery source (required; same forms as <code>grpc discover</code>). A <code>grpc://host:port</code> source also supplies the invocation target
+- <code>--target &lt;host:port&gt;</code> - Invocation target. Optional when <code>--source grpc://host:port</code>; otherwise required — the call errors with <code>no invocation target</code> if neither names one
+- <code>--arg &lt;key=value&gt;</code> - Request message field for unary/server-streaming methods (repeatable; values are strings, <code>true</code>/<code>false</code> parse as bools)
+- <code>--messages &lt;json|@file|@-&gt;</code> - Request message STREAM for client-streaming/bidi methods: an inline JSON array of objects, <code>@file.json</code>, or <code>@-</code> for stdin
+- <code>--max-messages &lt;n&gt;</code> - Streaming bound: stop after this many response items (default 1000; <code>0</code> selects the default). There is no unbounded setting
+- <code>--timeout &lt;duration&gt;</code> - Wall-clock bound for one streaming call, sending included (default 30s; <code>0</code> selects the default); also the request deadline for unary calls
+- <code>--token &lt;token&gt;</code> - Bearer token attached as the standard <code>authorization</code> metadata header
+- <code>--header &lt;key:value&gt;</code> - Raw metadata header (repeatable)
+- <code>-o, --output &lt;format&gt;</code> - <code>json</code> (default, pretty-printed) or <code>raw</code> (compact JSON)</p>
+<p><strong>Rules</strong>:
+- <code>--arg</code> and <code>--messages</code> are mutually exclusive (rejected as ambiguous). A method that takes one request message rejects <code>--messages</code>.
+- On a client-streaming/bidi method, <code>--arg</code> seeds a ONE-message request stream and no flags at all sends an empty stream; the CLI prints a stderr note saying which it is doing.</p>
+<p><strong>Examples</strong>:</p>
+<pre><code class="language-bash"># Unary against a .proto source:
+openapi-cli grpc call kv.KeyValue-Get --source kv.proto --target localhost:9000 --arg key=demo
+# Unary via reflection (the source names the target, no --target needed):
+openapi-cli grpc call kv.KeyValue-Get --source grpc://localhost:9000 --arg key=demo
+# Server-streaming, capped at 5 items:
+openapi-cli grpc call kv.KeyValue-Watch --source kv.proto --target localhost:9000 --arg prefix=k --max-messages 5
+# Client-streaming / bidi: the request stream as a JSON array (@file.json and @- also work):
+openapi-cli grpc call kv.KeyValue-Upload --source kv.proto --target localhost:9000 --messages '[{&quot;key&quot;:&quot;a&quot;},{&quot;key&quot;:&quot;b&quot;}]'
+</code></pre>
+<p>Every streaming call returns a <strong>bounded transcript envelope</strong>, never a live
+stream (the bound flags above; specs/PROTOCOLS.md §4.5):</p>
+<pre><code class="language-json">{
+  &quot;kind&quot;: &quot;server-stream&quot;,
+  &quot;status&quot;: &quot;complete&quot;,
+  &quot;items&quot;: [],
+  &quot;items_truncated&quot;: false,
+  &quot;trailer&quot;: {&quot;received&quot;: 3, &quot;messages_sent&quot;: 3, &quot;max_messages&quot;: 1000,
+              &quot;duration_ms&quot;: 12, &quot;limit_reason&quot;: &quot;&quot;, &quot;metadata&quot;: {}}
+}
+</code></pre>
+<p>Hitting <code>--max-messages</code> or <code>--timeout</code> is a clean stop: status
+<code>"truncated"</code>, <code>items_truncated</code> true, <code>trailer.limit_reason</code> naming the
+bound, exit code 0. A caller cancellation or deadline ends the stream
+immediately with status <code>"cancelled"</code> and a non-zero exit; a mid-stream
+server error prints the partial transcript, then fails with the mapped error
+code.</p>
+<p>For the full contract text (cancellation, backpressure, trailer metadata),
+run <code>openapi-cli grpc call --help</code>.</p>
+<h2 id="protocol-commands">Protocol Commands</h2>
+<p>Protocol families other than OpenAPI and gRPC mount under the <code>protocol</code>
+group (specs/PROTOCOLS.md §5.1; root OpenAPI verbs stay at the top level).
+The GraphQL adapter is covered in the
+<a href="graphql-adapter.md">GraphQL Adapter guide</a>; the JSON-RPC adapter is
+documented below. Implementation: <code>internal/builtin/protocol.go</code>.</p>
+<h3 id="protocol-jsonrpc"><code>protocol jsonrpc</code></h3>
+<p>Discover JSON-RPC 2.0 methods from an OpenRPC discovery document and execute
+them over HTTP POST. One command, three modes:</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Flags</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Discovery</td>
+<td><code>--doc</code></td>
+<td>Fetch the OpenRPC document (local file path or http(s) URL) and print each method as a neutral operation (JSON list)</td>
+</tr>
+<tr>
+<td>Document-backed call</td>
+<td><code>--doc --method</code></td>
+<td>Look the method up in the document and execute it against <code>--endpoint</code>, defaulting to the document's <code>servers[0].url</code></td>
+</tr>
+<tr>
+<td>Endpoint-only call</td>
+<td><code>--endpoint --method</code> (no <code>--doc</code>)</td>
+<td>Send the JSON-RPC 2.0 request straight to <code>--endpoint</code> — no document fetch, no method lookup; both flags are required in this mode</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-bash">openapi-cli protocol jsonrpc [flags]
+</code></pre>
+<p><strong>Options</strong>:
+- <code>--doc &lt;path-or-url&gt;</code> - OpenRPC discovery document (file path or http(s) URL); enables discovery and document-backed calls
+- <code>--endpoint &lt;url&gt;</code> - JSON-RPC endpoint URL (default: the document's <code>servers[0].url</code>); required for a call with no <code>--doc</code>
+- <code>--method &lt;name&gt;</code> - Method to execute; omit it (with <code>--doc</code>) to only list discovered operations
+- <code>--args &lt;json&gt;</code> - Method arguments as a JSON object (default <code>{}</code>)
+- <code>--timeout &lt;duration&gt;</code> - Per-call timeout, default 30s (applies only when the call has no other deadline)</p>
+<p>Batches are not implemented (optional in JSON-RPC 2.0); every call is a
+single request.</p>
+<p><strong>Examples</strong> (verified against a local OpenRPC document naming
+<code>servers[0].url = http://127.0.0.1:9999</code> and a trivial echo server):</p>
+<pre><code class="language-bash"># Discovery — lists methods with id, kind, parameters, and source stamps:
+openapi-cli protocol jsonrpc --doc ./openrpc.json
+# Document-backed call — --endpoint defaults to servers[0].url:
+openapi-cli protocol jsonrpc --doc ./openrpc.json --method echo --args '{&quot;msg&quot;:&quot;hi&quot;}'
+# Endpoint-only call — no discovery document involved:
+openapi-cli protocol jsonrpc --endpoint http://127.0.0.1:9999 --method echo --args '{&quot;msg&quot;:&quot;direct&quot;}'
+</code></pre>
+<p>Discovery output is a JSON array; one entry looks like:</p>
+<pre><code class="language-json">[
+  {
+    &quot;id&quot;: &quot;echo&quot;,
+    &quot;kind&quot;: &quot;unary&quot;,
+    &quot;summary&quot;: &quot;Echo the message&quot;,
+    &quot;parameters&quot;: [
+      {&quot;name&quot;: &quot;msg&quot;, &quot;in&quot;: &quot;payload&quot;, &quot;type&quot;: &quot;string&quot;, &quot;required&quot;: true, &quot;description&quot;: &quot;&quot;}
+    ],
+    &quot;source&quot;: {&quot;full_method&quot;: &quot;echo&quot;, &quot;server&quot;: &quot;http://127.0.0.1:9999&quot;}
+  }
+]
+</code></pre>
+<p>Calls print the decoded <code>result</code> as pretty-printed JSON
+(<code>{"msg": "hi"}</code> for the examples above).</p>
+<p>Usage errors name the missing flag — for example, an endpoint-only
+invocation without <code>--method</code> fails with
+<code>--method is required when --doc is omitted (...)</code>, and a <code>--doc</code>-backed
+call with an unknown method lists the methods that were discovered.</p>
+<p>Run <code>openapi-cli protocol jsonrpc --help</code> for the full mode contract.</p>
 <h2 id="api-interaction-commands">API Interaction Commands</h2>
 <h3 id="request"><code>request</code></h3>
 <p>Send HTTP requests with support for various methods, headers, and output formats.</p>
 <pre><code class="language-bash">openapi-cli request &lt;method&gt; &lt;url&gt; [flags]
 </code></pre>
 <p><strong>Options</strong>:
+- <code>--auth &lt;name&gt;</code> - Attach a stored credential by name (see <code>auth add</code>; bearer → <code>Authorization: Bearer &lt;secret&gt;</code>, api-key → <code>X-API-Key: &lt;secret&gt;</code>; explicit <code>-H</code> with the same header overrides)
 - <code>-b, --body &lt;string&gt;</code> - Request body for POST/PUT requests
 - <code>-H, --header &lt;strings&gt;</code> - Add HTTP header (format: <code>'Key: Value'</code>; repeatable)
 - <code>-o, --output &lt;format&gt;</code> - Output format (<code>json</code>, <code>yaml</code>, <code>table</code>; default: <code>table</code>)
@@ -216,7 +454,30 @@ openapi-cli inventory remove --host https://api.example.com
 openapi-cli request POST https://api.example.com/pet --body '{&quot;name&quot;:&quot;Fluffy&quot;}'
 openapi-cli request GET https://api.example.com/pet/findByStatus --param status=available
 openapi-cli request GET https://api.example.com/pet/1 --output json
+openapi-cli request GET https://api.example.com/tasks --auth myapi
 </code></pre>
+<h3 id="typed-and-generated-commands-body-b">Typed and generated commands (<code>--body</code>/<code>-b</code>)</h3>
+<p>Generated commands (created by <code>generate</code>) support a raw JSON body flag on
+operations that take a JSON request body (POST/PUT/PATCH methods). The flag
+is added only when the operation has a JSON request body; if the spec itself
+declares a property or parameter named <code>body</code>, that spec-declared flag wins
+and the raw flag is not added.</p>
+<p>The value is a raw JSON string (quote it in your shell). It is validated as
+JSON and sent verbatim as the request body with <code>Content-Type:
+application/json</code> — it is neither wrapped nor merged with other flags. When
+<code>--body</code> is set it overrides the individual per-property body flags and
+satisfies all required body properties in one shot (you do not need to pass
+each required property flag). The same flag and semantics apply to commands
+reloaded from the persisted command store. File input (e.g. <code>@file</code>) is not
+supported — only inline JSON.</p>
+<p><strong>Examples</strong>:</p>
+<pre><code class="language-bash">openapi-cli myapi pet create --body '{&quot;name&quot;:&quot;Fluffy&quot;}'
+openapi-cli myapi pet update 42 --body '{&quot;name&quot;:&quot;Fluffy&quot;,&quot;status&quot;:&quot;sold&quot;}'
+</code></pre>
+<p>The command path is <code>&lt;app-name&gt; &lt;resource&gt; &lt;operation&gt;</code>; the app name comes
+from the spec used with <code>generate</code>. Run <code>openapi-cli &lt;app-name&gt; &lt;resource&gt;
+&lt;operation&gt; --help</code> to see the flags of a generated command, including
+<code>--body</code> when the operation accepts a JSON body.</p>
 <h2 id="dsl-commands">DSL Commands</h2>
 <h3 id="dsl-run"><code>dsl run</code></h3>
 <p>Execute a <code>.star</code> Starlark script with built-in HTTP functions:
@@ -224,11 +485,53 @@ openapi-cli request GET https://api.example.com/pet/1 --output json
 <pre><code class="language-bash">openapi-cli dsl run &lt;file.star&gt; [flags]
 </code></pre>
 <p><strong>Examples</strong>:</p>
-<pre><code class="language-bash">openapi-cli dsl run automation.star
+<pre><code class="language-bash">openapi-cli dsl run demo/scripts/workflow.star
 </code></pre>
 <h2 id="daemon-commands">Daemon Commands</h2>
-<h3 id="daemon"><code>daemon</code></h3>
-<p>Manage the daemon process for background API proxying and persistent connections.</p>
+<p>The daemon is a <strong>separate binary</strong> (<code>openapi-daemon</code>, built from <code>cmd/daemon</code>
+to <code>bin/openapi-daemon</code>). <code>openapi-cli daemon</code> is a thin wrapper that locates
+and launches that binary; it holds no daemon logic itself and exposes only
+three subcommands. The two surfaces differ in subcommands and in the name of
+the socket flag (<code>--socket</code> on the wrapper, <code>--socket-path</code> on the binary).</p>
+<p>Operational detail — the socket route table, health endpoints, and the auth
+exemption — lives in <a href="daemon-operations.md">Daemon Operations</a>.</p>
+<h3 id="single-daemon-guard">Single-daemon guard</h3>
+<p>Both entry points take the <strong>same</strong> guard before they bind the socket, so a
+second start is refused instead of silently replacing the listener of the daemon
+that is already running:</p>
+<ul>
+<li><strong>One OS-level lock.</strong> The guard is an exclusive <code>flock</code> (Unix) / exclusive
+  open (Windows) on <code>&lt;socket&gt;.lock</code>, taken <em>before</em> the socket is bound and held
+  for the daemon's whole lifetime. The winner writes its PID into the lock file;
+  a loser never reaches the bind. It is an atomic lock, not a check-then-bind
+  window, and it never kills anything by guessing.</li>
+<li><strong>One derivation, both surfaces.</strong> <code>openapi-daemon start</code>, <code>openapi-daemon
+  proxy</code> and <code>openapi-cli daemon start</code> compute the lock path from the socket
+  path the same way, so either surface refuses the duplicate. The wrapper probes
+  the lock first because the daemon it spawns has its stderr discarded — the
+  refusal has to be printed by the process the operator is actually running.</li>
+<li><strong>Refusal.</strong> Exit code 1 and <code>Error: daemon already running (PID &lt;pid&gt;)</code> on
+  stderr, naming the live holder. The running daemon's PID file is not rewritten
+  (content and mtime unchanged) and its socket is untouched. <code>--foreground</code> is
+  refused the same way; before the guard it unlinked the live socket and blocked
+  forever on the stolen path.</li>
+<li><strong>Stale sockets only.</strong> A socket file that answers a connect belongs to a live
+  process and is never removed; only a file with no listener behind it is
+  unlinked before bind.</li>
+<li><strong>Reaping.</strong> <code>stop</code> and <code>restart</code> resolve the daemon from the lock first and
+  the PID file second, send SIGTERM to that recorded PID only, wait for it to
+  exit, then remove the PID file and the socket. With nothing recorded alive and
+  no listener on the socket, <code>stop</code> cleans up and reports <code>Daemon is not
+  running</code>. A socket that still answers while no daemon is recorded fails closed
+  rather than unlinking a live listener.</li>
+<li><strong>Status.</strong> <code>status</code> reports <code>Running: true</code> with the live PID and its start
+  time, or <code>Running: false</code> with no PID line and no zero-time placeholder. It
+  never reports the PID of the CLI process itself, which is what the removed
+  in-process <code>Controller</code> fallback used to do.</li>
+</ul>
+<h3 id="daemon-openapi-cli-wrapper"><code>daemon</code> (openapi-cli wrapper)</h3>
+<p>Manage the daemon process for background API proxying and persistent
+connections.</p>
 <pre><code class="language-bash">openapi-cli daemon [command]
 </code></pre>
 <p><strong>Subcommands</strong>:</p>
@@ -254,12 +557,170 @@ openapi-cli request GET https://api.example.com/pet/1 --output json
 </tr>
 </tbody>
 </table>
-<p><strong>Examples</strong>:</p>
-<pre><code class="language-bash">openapi-cli daemon start
-openapi-cli daemon start --socket /tmp/my-daemon.sock
-openapi-cli daemon start --backend-url https://api.example.com
+<p>There is no <code>restart</code>, <code>reload</code>, or <code>proxy</code> subcommand on the wrapper — use the
+<code>openapi-daemon</code> binary for those. The socket flag is <code>--socket</code>; passing
+<code>--socket-path</code> here fails with the command's usage text (exit code 1).</p>
+<p>Default socket: <code>/tmp/openapi-cli.sock</code>; the PID file is <code>&lt;socket&gt;.pid</code>.</p>
+<p><code>start</code> locates the daemon binary next to the CLI executable (or under
+<code>./bin</code>), falling back to <code>go build -o bin/openapi-daemon ./cmd/daemon</code> in a
+source checkout. With <code>--backend-url</code> it runs <code>openapi-daemon proxy
+--backend-url &lt;url&gt; --socket-path &lt;socket&gt;</code>, i.e. a pure forward proxy — the
+socket then serves <strong>no</strong> <code>/health</code> routes. Without <code>--backend-url</code> the daemon
+serves only its own status/health routes. A second start is refused by the
+<a href="#single-daemon-guard">shared guard</a>: exit code 1 and
+<code>Error: daemon already running (PID &lt;pid&gt;)</code> on stderr, with the running
+daemon's PID file and socket left untouched.</p>
+<p><strong>Examples</strong> (each group is a start → status → stop cycle):</p>
+<pre><code class="language-bash"># Default socket
+openapi-cli daemon start
 openapi-cli daemon status
 openapi-cli daemon stop
+
+# Custom socket
+openapi-cli daemon start --socket /tmp/my-daemon.sock
+openapi-cli daemon status --socket /tmp/my-daemon.sock
+openapi-cli daemon stop --socket /tmp/my-daemon.sock
+
+# Proxy mode: the wrapper launches `openapi-daemon proxy` (a pure forward
+# proxy — no daemon /health routes on this socket)
+openapi-cli daemon start --backend-url http://127.0.0.1:8080 --socket /tmp/my-daemon.sock
+openapi-cli daemon stop --socket /tmp/my-daemon.sock
+</code></pre>
+<h3 id="openapi-daemon-standalone-binary"><code>openapi-daemon</code> (standalone binary)</h3>
+<p>The daemon's own command surface. It is not a subcommand of <code>openapi-cli</code>.</p>
+<pre><code class="language-bash">openapi-daemon [start|stop|status|restart|reload|proxy] [flags]
+</code></pre>
+<p><strong>Subcommands</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>start</code></td>
+<td>Start the daemon process (daemonizes; <code>--foreground</code> stays attached)</td>
+</tr>
+<tr>
+<td><code>stop</code></td>
+<td>Stop the daemon process</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>Show daemon status</td>
+</tr>
+<tr>
+<td><code>restart</code></td>
+<td>Restart the daemon process</td>
+</tr>
+<tr>
+<td><code>reload</code></td>
+<td>Reload the daemon process</td>
+</tr>
+<tr>
+<td><code>proxy</code></td>
+<td>Start as an HTTP proxy on the Unix socket (requires <code>--backend-url</code>)</td>
+</tr>
+</tbody>
+</table>
+<p><code>restart</code> and <code>reload</code> both run stop-then-start; with nothing running they
+report <code>Daemon is not running; starting fresh</code> and start one. <code>proxy</code> without
+<code>--backend-url</code> fails with <code>handler is required; use --backend-url to specify
+the backend URL</code> (exit code 1).</p>
+<p>Two ways to get a reverse proxy on the socket:</p>
+<ul>
+<li><code>start --backend-url &lt;url&gt;</code> daemonizes like a plain <code>start</code> and keeps the
+  daemon's own <code>/health</code>, <code>/health/live</code> and <code>/health/ready</code> routes in front of
+  the backend.</li>
+<li><code>proxy --backend-url &lt;url&gt;</code> is the <strong>foreground</strong> variant: it does not
+  daemonize (it stays attached and returns only on SIGTERM), and it forwards
+  <strong>every</strong> socket path to the backend, <code>/health</code> included.</li>
+</ul>
+<p><code>start</code> daemonizes and returns to the shell; <code>--foreground</code> (or
+<code>MUSTER_DAEMON_CHILD=1</code>) keeps it attached. A second <code>start</code> — foreground or
+daemonized, plain or <code>--backend-url</code> — is refused by the
+<a href="#single-daemon-guard">shared guard</a> with <code>Error: daemon already running
+(PID &lt;pid&gt;)</code> and exit code 1: the earlier daemon keeps the socket and its PID
+file. <code>proxy</code> mode takes the same guard, so it cannot steal a live daemon's
+socket either.</p>
+<p><strong>Flags</strong> (as listed by <code>openapi-daemon --help</code>; this binary uses the standard
+Go <code>flag</code> package, so one or two leading dashes both work and flags may appear
+before or after the subcommand):</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Description</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-backend-url &lt;url&gt;</code></td>
+<td>Backend URL for proxy mode</td>
+<td>-</td>
+</tr>
+<tr>
+<td><code>-socket-path &lt;path&gt;</code></td>
+<td>Path for the Unix domain socket</td>
+<td><code>/tmp/openapi-cli.sock</code></td>
+</tr>
+<tr>
+<td><code>-pid-file &lt;path&gt;</code></td>
+<td>Path for the PID file</td>
+<td><code>&lt;socket-path&gt;.pid</code></td>
+</tr>
+<tr>
+<td><code>-foreground</code></td>
+<td>Run <code>start</code> in the foreground instead of daemonizing</td>
+<td>daemonize</td>
+</tr>
+<tr>
+<td><code>-backend-auth-type &lt;type&gt;</code></td>
+<td>Credential type injected upstream: <code>bearer</code> or <code>api-key</code></td>
+<td><code>bearer</code></td>
+</tr>
+<tr>
+<td><code>-backend-token-file &lt;path&gt;</code></td>
+<td>File holding the upstream credential injected on every proxied request (env <code>MUSTER_BACKEND_TOKEN_FILE</code>)</td>
+<td>-</td>
+</tr>
+<tr>
+<td><code>-client-token-file &lt;path&gt;</code></td>
+<td>File holding the token socket clients must present; required when <code>-backend-token-file</code> is set (env <code>MUSTER_DAEMON_CLIENT_TOKEN_FILE</code>)</td>
+<td>-</td>
+</tr>
+<tr>
+<td><code>-wasm-plugin &lt;path&gt;</code></td>
+<td>Path to a WASM plugin for response transformation</td>
+<td>-</td>
+</tr>
+<tr>
+<td><code>-version</code></td>
+<td>Print version information and exit</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<p><code>-backend-token-file</code> requires <code>-client-token-file</code>: a daemon that injects an
+upstream credential refuses to start without gating its own socket. Each
+credential file must hold exactly one non-empty line.</p>
+<p>Running <code>openapi-daemon</code> with no subcommand — or with an unrecognized one —
+prints the banner and the subcommand list and exits 0. That banner's
+<code>default: /tmp/muster-daemon.sock</code> line is stale; the real default is the
+<code>/tmp/openapi-cli.sock</code> shown in the flag list of <code>openapi-daemon --help</code>.
+<code>openapi-daemon &lt;subcommand&gt; --help</code> prints the same global usage and flags.</p>
+<p><strong>Examples</strong>:</p>
+<pre><code class="language-bash">openapi-daemon --help
+openapi-daemon -version
+openapi-daemon start
+openapi-daemon start --socket-path /tmp/openapi-cli.sock
+openapi-daemon start --backend-url http://127.0.0.1:8080
+openapi-daemon status
+openapi-daemon restart
+openapi-daemon stop
 </code></pre>
 <h2 id="configuration-commands">Configuration Commands</h2>
 <h3 id="config"><code>config</code></h3>
@@ -277,7 +738,7 @@ openapi-cli daemon stop
 <tbody>
 <tr>
 <td><code>profile</code></td>
-<td>Manage configuration profiles (<code>list</code>, <code>show</code>, <code>switch</code>, <code>delete</code>)</td>
+<td>Manage configuration profiles (<code>create</code>, <code>list</code>, <code>show</code>, <code>switch</code>, <code>delete</code>)</td>
 </tr>
 <tr>
 <td><code>show</code></td>
@@ -324,11 +785,17 @@ Secrets live in the OS keychain; metadata is kept in config.</p>
 </tr>
 </tbody>
 </table>
+<p>Stored credentials are attached to requests with <code>--auth &lt;name&gt;</code> (on the
+<code>request</code> command and on generated typed commands). <code>bearer</code> credentials
+attach as <code>Authorization: Bearer &lt;secret&gt;</code>, <code>api-key</code> credentials as
+<code>X-API-Key: &lt;secret&gt;</code>. The secret itself is never printed — verbose output
+renders it masked (<code>Authorization: Bearer ***</code>).</p>
 <p><strong>Examples</strong>:</p>
 <pre><code class="language-bash">openapi-cli auth add --name myapi --type api-key --value sk-abc123
 openapi-cli auth list
 openapi-cli auth remove myapi
 openapi-cli auth mtls generate
+openapi-cli request GET https://api.example.com/tasks --auth myapi
 </code></pre>
 <h2 id="audit-commands">Audit Commands</h2>
 <h3 id="audit"><code>audit</code></h3>
@@ -351,7 +818,11 @@ Events are persisted as JSON lines in the audit log file.</p>
 </tr>
 <tr>
 <td><code>info</code></td>
-<td>Show audit configuration and statistics</td>
+<td>Show audit configuration and statistics (including the enforced <code>Retention:</code>)</td>
+</tr>
+<tr>
+<td><code>prune</code></td>
+<td>Enforce retention: rotate rows older than the window (<code>--days &lt;n&gt;</code>, <code>--dry-run</code>)</td>
 </tr>
 <tr>
 <td><code>show</code></td>
@@ -363,21 +834,28 @@ Events are persisted as JSON lines in the audit log file.</p>
 </tr>
 </tbody>
 </table>
+<p><strong>Retention</strong>: the default window is 365 days (<code>RetentionDays</code>), the value
+<code>audit info</code> reports. Expired rows are rotated into
+<code>&lt;audit log&gt;.archive-&lt;unixnano&gt;.jsonl</code> and the active log is rewritten with a
+valid hash chain; retention is enforced on <code>audit prune</code> and whenever a writer
+opens the sink. <code>audit log --limit N</code> reads only the newest <code>N</code> rows off the end
+of the file, so its cost does not grow with the size of the log.</p>
 <p><strong>Examples</strong>:</p>
 <pre><code class="language-bash">openapi-cli audit log --limit 20
 openapi-cli audit log --filter &quot;error&quot;
+openapi-cli audit prune --dry-run
+openapi-cli audit prune
 openapi-cli audit status
 </code></pre>
 <h2 id="tenant-commands">Tenant Commands</h2>
 <h3 id="tenant"><code>tenant</code></h3>
 <p>Manage the tenant context recorded for this CLI installation.</p>
 <p>A tenant is a local label. The selection and its metadata (display name,
-tier, timestamp) are stored in <code>tenants.json</code> under the config
-directory, and that file is the single source of truth every tenant reader
-resolves from: <code>show</code>, <code>current</code> and <code>list</code>
-always agree, in the same process or in the next one. The config file's
-<code>default_profile</code> is only a fallback for installs that never ran
-<code>tenant set</code>.</p>
+tier, timestamp) are stored in <code>tenants.json</code> under the config directory, and
+that file is the single source of truth every tenant reader resolves from:
+<code>show</code>, <code>current</code> and <code>list</code> always agree, in the same process or in the next
+one. The config file's <code>default_profile</code> is only a fallback for installs that
+never ran <code>tenant set</code>.</p>
 <p>Tenants do not gate or partition anything today: no quotas are enforced per
 tenant, audit records are not partitioned per tenant (a tenant mutation emits
 one audit event that names it), and the request pipeline reads the config
@@ -421,7 +899,7 @@ displayed with that profile's tier.</p>
 </tbody>
 </table>
 <p><strong>Examples</strong>:</p>
-<pre><code class="language-bash">openapi-cli tenant add production --name "Production" --tier pro
+<pre><code class="language-bash">openapi-cli tenant add production --name &quot;Production&quot; --tier pro
 openapi-cli tenant list
 openapi-cli tenant set production
 openapi-cli tenant current
@@ -513,21 +991,75 @@ openapi-cli version --output
 openapi-cli completion zsh &gt; &quot;${fpath[1]}/_openapi-cli&quot;
 openapi-cli completion fish &gt; ~/.config/fish/completions/openapi-cli.fish
 </code></pre>
+<p>Generated commands complete too: persisted commands are loaded from the
+command store and registered as regular subcommands on every invocation, so
+their names are offered by tab completion alongside the built-in commands in
+all four shells — bash bakes a <code>commands+=(...)</code> entry and a dedicated
+completion function for each persisted command into the script, while the
+zsh/fish/powershell scripts resolve names at runtime through the CLI's
+<code>__complete</code> command. After generating from a petstore spec, <code>list-pets</code>,
+<code>create-pet</code>, <code>get-pet-by-id</code> and <code>delete-pet-by-id</code> all complete.</p>
 <h3 id="help"><code>help</code></h3>
 <p>Show help for any command.</p>
 <pre><code class="language-bash">openapi-cli help [command]
 </code></pre>
 <h2 id="mcp-server">MCP Server</h2>
-<p>The MCP server is a separate binary (<code>openapi-mcp</code>), not a subcommand of
-<code>openapi-cli</code>. Build it with <code>make build</code> and run it directly:</p>
+<p>The MCP server is a separate binary (<code>openapi-mcp</code>, built from <code>cmd/mcp-server</code>
+to <code>bin/openapi-mcp</code>), not a subcommand of <code>openapi-cli</code> — there is no
+<code>openapi-cli mcp-server</code> command. Build it with <code>make build</code> and run it
+directly:</p>
 <pre><code class="language-bash">./bin/openapi-mcp --help
 </code></pre>
+<p>It parses its own flags with the standard Go <code>flag</code> package: <code>-spec</code>,
+<code>-base-url</code>, <code>-auth-type</code>, <code>-auth-token-file</code>, <code>-openrpc-doc</code>, <code>-wasm-plugin</code>,
+<code>-audit</code>, <code>-log-level</code>, <code>-log-output</code>, and <code>-version</code>. <code>openapi-mcp --help</code>
+lists each one with its description and default.</p>
 <h2 id="output-formats">Output Formats</h2>
-<p>The <code>request</code> command supports these output formats via <code>-o, --output</code>:</p>
+<p>The <code>request</code> command and every generated command (e.g. <code>get-pet</code> after
+generating from a spec) accept <code>-o, --output</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Format</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>table</code> (default)</td>
+<td>Human-readable table: arrays become rows with key headers; single objects become key/value rows</td>
+</tr>
+<tr>
+<td><code>json</code></td>
+<td>Pretty-printed JSON (2-space indent)</td>
+</tr>
+<tr>
+<td><code>yaml</code></td>
+<td>YAML rendering</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-bash">openapi-cli request GET https://petstore3.swagger.io/api/v3/pet/findByStatus?status=available -o json
+openapi-cli get-pet 83165 -o yaml
+</code></pre>
+<p>Generated commands additionally accept <code>--raw</code> (<code>-r</code>) to dump the response
+body verbatim, bypassing formatting. The generated command flags <code>--output</code>/<code>-o</code>,
+<code>--raw</code>/<code>-r</code>, and <code>--body</code>/<code>-b</code> are reserved for Muster controls. If a spec
+parameter or body property uses one of those names, the API field is renamed
+with a deterministic numeric suffix (<code>output-2</code>, <code>raw-2</code>, <code>body-2</code>, then <code>-3</code>,
+and so on); generated help shows the renamed flag.</p>
+<pre><code class="language-bash">openapi-cli get-pet 83165 --raw
+</code></pre>
+<p>Notes:</p>
 <ul>
-<li><code>table</code> - Table format (default)</li>
-<li><code>json</code> - JSON output</li>
-<li><code>yaml</code> - YAML output</li>
+<li>Formatting applies to successful JSON responses. A non-JSON or empty body is
+  printed as-is regardless of <code>--output</code>.</li>
+<li>On HTTP errors the response body is still printed, followed by an
+  <code>HTTP error: &lt;status&gt;</code> message (exit code 4, see Exit Codes below).</li>
+<li><code>--output</code>/<code>--raw</code> are provided by the command generator; commands reloaded
+  from the persisted store currently print the raw body, do not apply
+  <code>--output</code> formatting, and forward <code>--raw</code> as a <code>?raw=true</code> query parameter
+  (loader gaps, tracked on the project board).</li>
 </ul>
 <h2 id="exit-codes">Exit Codes</h2>
 <table>
@@ -594,9 +1126,29 @@ openapi-cli generate https://petstore3.swagger.io/api/v3/openapi.json
 <pre><code class="language-bash">openapi-cli request GET https://petstore.swagger.io/v2/pet/1
 </code></pre>
 <h3 id="run-as-daemon">Run as daemon</h3>
-<pre><code class="language-bash">openapi-cli daemon start --socket /tmp/openapi-cli.sock
+<p>The daemon serves HTTP over a Unix socket. <code>make build</code> puts all three binaries
+in <code>bin/</code>.</p>
+<pre><code class="language-bash"># Plain mode: the socket answers the daemon's own root/health routes and
+# returns the canned root JSON for every other path.
+openapi-daemon start --socket-path /tmp/openapi-cli.sock
+curl --unix-socket /tmp/openapi-cli.sock http://localhost/health
+openapi-daemon stop
+
+# Proxy mode: `start --backend-url` daemonizes a reverse proxy and keeps the
+# daemon's own /health routes in front of it.
+openapi-daemon start --backend-url http://127.0.0.1:8080 --socket-path /tmp/openapi-cli.sock
 curl --unix-socket /tmp/openapi-cli.sock http://localhost/pet/1
-openapi-cli daemon stop
+openapi-daemon stop
+
+# `proxy` is the foreground variant — it does not return until it is signalled,
+# so run it in its own terminal (or with `&amp;`). It forwards every path to the
+# backend, /health included.
+openapi-daemon proxy --backend-url http://127.0.0.1:8080
+
+# The same start/status/stop cycle through the CLI wrapper (--socket).
+openapi-cli daemon start --socket /tmp/openapi-cli.sock
+openapi-cli daemon status --socket /tmp/openapi-cli.sock
+openapi-cli daemon stop --socket /tmp/openapi-cli.sock
 </code></pre>
 <h3 id="with-environment-variables">With environment variables</h3>
 <pre><code class="language-bash">export API_KEY=secret
@@ -658,7 +1210,7 @@ openapi-cli request GET https://api.example.com/pet/1 -H &quot;X-API-Key: $API_K
 </tr>
 <tr>
 <td>401 errors</td>
-<td><code>openapi-cli auth add --name myapi --type api-key --value &lt;key&gt;</code></td>
+<td><code>openapi-cli auth add --name myapi --type api-key --value &lt;key&gt;</code>, then add <code>--auth myapi</code> to the request</td>
 </tr>
 <tr>
 <td>Timeout</td>
@@ -674,6 +1226,7 @@ openapi-cli request GET https://api.example.com/pet/1 -H &quot;X-API-Key: $API_K
 <ul>
 <li><a href="../guides/">Full Documentation</a> - All guides</li>
 <li><a href="../guides/installation.md">Installation</a> - Install guide</li>
+<li><a href="cli-completion-record.md">CLI Completion Record</a> - Opt-in <code>muster_cli_*</code> Prometheus textfile for <code>openapi-cli</code> invocations (env vars, paths, permissions)</li>
 <li><a href="../guides/quickstart.md">Quickstart</a> - Get started</li>
 <li><a href="../guides/configuration.md">Configuration</a> - Config options</li>
 <li><a href="../api/">API Reference</a> - API docs</li>

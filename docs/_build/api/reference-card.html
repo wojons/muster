@@ -136,6 +136,37 @@
 <h3 id="init-help-topic-only-not-yet-implemented"><code>init</code> (help topic only — not yet implemented)</h3>
 <pre><code class="language-bash">openapi-cli init   # prints help text; does nothing
 </code></pre>
+<h3 id="go-library-pkggenerator-operation-extraction">Go library: <code>pkg/generator</code> (operation extraction)</h3>
+<p>Use the generator as a library to build typed command trees from an OpenAPI 3.x
+spec without the CLI:</p>
+<pre><code class="language-go">import (
+    &quot;github.com/getkin/kin-openapi/openapi3&quot;
+    &quot;github.com/wojons/muster/pkg/generator&quot;
+)
+
+gen, err := generator.NewGenerator(generator.Config{
+    AppName:        &quot;my-cli&quot;,
+    BaseURL:        &quot;https://api.example.com&quot;, // override spec servers[].url
+    DefaultFormat:  &quot;json&quot;,
+    OperationStyle: generator.StyleFlat,
+})
+if err != nil { /* invalid config */ }
+
+commands, err := gen.GenerateCommands(spec) // *openapi3.T → []*cobra.Command
+</code></pre>
+<p><code>Config</code> fields: <code>AppName</code>, <code>AppDescription</code>, <code>Version</code>, <code>BaseURL</code>,
+<code>NamingStrategy</code>, <code>OperationStyle</code>, <code>DefaultFormat</code>, <code>SupportedFormats</code>,
+<code>CommandPrefix</code>, <code>ExcludeTags</code>, <code>IncludeOnlyTags</code>, <code>CustomMappings</code>
+(<code>map[string]string</code> of operationId → command name).</p>
+<p>Notes:
+- Signatures: <code>NewGenerator(config generator.Config) (*generator.Generator, error)</code> and
+  <code>(*generator.Generator).GenerateCommands(spec *openapi3.T) ([]*cobra.Command, error)</code>.
+- Operations without an <code>operationId</code> use a fallback name derived from
+  method + path; the fallback routes through the same path/BaseURL builder as
+  operationId ops.
+- Generated commands carry a <code>--base-url</code> flag (persistent on the resource
+  command in the live tree, per-command in the persisted store) that overrides
+  <code>MUSTER_BASE_URL</code> and the spec's <code>servers[].url</code>.</p>
 <h2 id="inventory">Inventory</h2>
 <h3 id="inventory_1"><code>inventory</code></h3>
 <pre><code class="language-bash">openapi-cli inventory [command]

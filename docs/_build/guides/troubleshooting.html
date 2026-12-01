@@ -123,7 +123,7 @@
 <p><strong>Install to user directory</strong>:
    <code>bash
    mkdir -p ~/.local/bin
-   curl -L https://github.com/openapi-cli/openapi-cli/releases/latest/download/openapi-cli-linux-amd64 -o ~/.local/bin/openapi-cli
+   curl -L https://github.com/wojons/muster/releases/latest/download/openapi-cli-linux-amd64 -o ~/.local/bin/openapi-cli
    chmod +x ~/.local/bin/openapi-cli
    export PATH="$HOME/.local/bin:$PATH"</code></p>
 </li>
@@ -246,9 +246,9 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
    openapi-cli generate /full/path/to/openapi.yaml</code></p>
 </li>
 <li>
-<p><strong>Point the command that loads the spec at the file</strong> (the spec path
-   is a positional argument of <code>generate</code> / <code>discover</code>; there is no
-   spec-path flag, config key, or environment variable):
+<p><strong>Point the command that loads the spec at the file</strong> (the spec path is a
+   positional argument of <code>generate</code> / <code>discover</code>; there is no spec-path
+   flag, config key, or environment variable):
    <code>bash
    openapi-cli generate ./api/openapi.yaml    # parse the spec, register its commands
    openapi-cli discover ./api/openapi.yaml    # inspect the spec without generating</code></p>
@@ -308,19 +308,20 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
 <h3 id="environment-variables-not-working">Environment Variables Not Working</h3>
 <p><strong>Solution</strong>:</p>
 <ol>
-<li><strong>Use the variables the CLI actually reads</strong> (flat <code>MUSTER_*</code> names
-   from the table in docs/guides/configuration.md):
-   <code>bash
+<li><strong>Use the variables the CLI actually reads</strong> (flat <code>MUSTER_*</code> names from
+   the table in docs/guides/configuration.md):
+   ```bash
    # Correct
    export MUSTER_MAX_RETRIES=5      # HTTP attempt ceiling (retries)
    export MUSTER_HTTP_TIMEOUT=30    # request timeout: 30 seconds
-   export MUSTER_PROFILE=staging    # active profile for the session
-
-   # Incorrect (silently ignored — only the documented MUSTER_* names are read)
-   export SPEC_PATH=openapi.yaml
-   export MUSTER_SPEC_PATH=openapi.yaml</code></li>
+   export MUSTER_PROFILE=staging    # active profile for the session</li>
 </ol>
-<p>The spec file has no environment override and no config key — pass its path positionally: <code>openapi-cli generate openapi.yaml</code>.</p>
+<p># Incorrect (silently ignored — only the documented MUSTER_* names are read)
+   export SPEC_PATH=openapi.yaml
+   export MUSTER_SPEC_PATH=openapi.yaml
+   ```</p>
+<p>The spec file has no environment override and no config key — pass its
+   path positionally: <code>openapi-cli generate openapi.yaml</code>.</p>
 <ol>
 <li>
 <p><strong>Variable expansion in config</strong>:
@@ -336,7 +337,8 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
 </li>
 </ol>
 <h3 id="profile-not-found">Profile Not Found</h3>
-<p><strong>Output</strong> (an unknown profile is not fatal — the command prints the name and exits 0):</p>
+<p><strong>Output</strong> (an unknown profile is not fatal — the command prints the name and
+exits 0):</p>
 <pre><code>Profile 'production' not found
 </code></pre>
 <p><strong>Solution</strong>:</p>
@@ -368,10 +370,9 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
 <p><strong>Solutions</strong>:</p>
 <ol>
 <li>
-<p><strong>Increase timeout</strong>: there is no <code>set</code> verb under
-   <code>config</code> — the knob is the <code>MUSTER_HTTP_TIMEOUT</code>
-   environment variable (integer seconds or a Go duration such as
-   <code>60s</code>), for one command or the whole session:
+<p><strong>Increase timeout</strong>: there is no <code>set</code> verb under <code>config</code> — the knob is
+   the <code>MUSTER_HTTP_TIMEOUT</code> environment variable (integer seconds or a Go
+   duration such as <code>60s</code>), for one command or the whole session:
    <code>bash
    MUSTER_HTTP_TIMEOUT=60s openapi-cli request GET https://api.example.com/v1/pets</code></p>
 </li>
@@ -394,13 +395,13 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
 <p><strong>Solutions</strong>:</p>
 <ol>
 <li>
-<p><strong>Keep SSL verification on (the CLI cannot turn it off)</strong>: the
-   HTTP clients always verify certificates — there is no <code>verify_ssl</code>
-   config key and no disable switch. Certificate problems are fixed, never
-   bypassed.</p>
+<p><strong>Keep SSL verification on (the CLI cannot turn it off)</strong>: the HTTP
+   clients always verify certificates — there is no <code>verify_ssl</code> config key
+   and no disable switch. Certificate problems are fixed, never bypassed.</p>
 </li>
 <li>
-<p><strong>Add custom CA</strong>:
+<p><strong>Add your private CA</strong>: export the extra certificate so Go's trust store
+   picks it up at startup (session-wide) or inline it for one command:
    <code>bash
    export SSL_CERT_FILE=/path/to/ca.crt</code></p>
 </li>
@@ -415,67 +416,87 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
 <p><strong>Solutions</strong>:</p>
 <ol>
 <li>
-<p><strong>Check authentication status</strong>:
+<p><strong>Check which credentials are stored</strong>:
    <code>bash
    openapi-cli auth list</code></p>
 </li>
 <li>
-<p><strong>Store credentials</strong>:
+<p><strong>Store credentials</strong> (if none exist):
    <code>bash
    openapi-cli auth add --name myapi --type api-key --value YOUR_KEY</code></p>
 </li>
 <li>
-<p><strong>Set API key</strong>:
+<p><strong>Attach the stored credential to the request with --auth</strong>:
    <code>bash
-   export API_KEY=your-secret-key
-   openapi-cli auth add --name myapi --type api-key --value $API_KEY</code></p>
+   openapi-cli request GET https://api.example.com/tasks --auth myapi
+   openapi-cli &lt;resource&gt; &lt;operation&gt; --auth myapi</code></p>
 </li>
-<li>
-<p><strong>Attach the stored credential to the request with <code>--auth</code></strong>:
+</ol>
+<p><code>bearer</code> credentials are sent as <code>Authorization: Bearer &lt;secret&gt;</code>;
+   <code>api-key</code> credentials as <code>X-API-Key: &lt;secret&gt;</code>. The stored secret is
+   never printed — verbose output renders it masked
+   (<code>Authorization: Bearer ***</code>).</p>
+<ol>
+<li><strong>Or send a manual header</strong> (explicit <code>-H</code> overrides <code>--auth</code>):
    <code>bash
-   openapi-cli request GET https://api.example.com/tasks --auth myapi</code></p>
-</li>
+   openapi-cli request GET https://api.example.com/tasks \
+     -H "X-API-Key: YOUR_KEY"</code></li>
 </ol>
 <h3 id="429-too-many-requests">429 Too Many Requests</h3>
 <p><strong>Cause</strong>: Rate limiting by API provider.</p>
 <p><strong>Solutions</strong>:</p>
 <ol>
-<li>
-<p><strong>Enable rate limiting</strong>:
-   <code>yaml
+<li><strong>Nothing to do for a short window</strong>: <code>429</code> is retried automatically (up to
+   the attempt ceiling, 3 by default). If the response carries <code>Retry-After</code>,
+   that value is printed on stderr and used as the minimum wait before the
+   next attempt:</li>
+</ol>
+<p><code>retry: HTTP 429 from GET https://api.example.com/items — honouring Retry-After: 3s
+   retry: HTTP 429 from GET https://api.example.com/items — attempt 1 of 3, retrying</code></p>
+<ol>
+<li><strong>Give it more room</strong>: raise the attempt ceiling for one command, or for a
+   session. There is no <code>set</code> verb under <code>config</code> — the knob is the environment
+   variable or the configuration file key:</li>
+</ol>
+<p><code>bash
+   MUSTER_MAX_RETRIES=5 openapi-cli request GET https://api.example.com/items</code></p>
+<p><code>yaml
+   # top-level key in the config file (e.g. $HOME/.config/muster/config.yaml)
+   max_retries: 5</code></p>
+<ol>
+<li><strong>Slow the caller down</strong>: if the API also advertises a quota you keep
+   exceeding, enable client-side rate limiting so the retries are not spent
+   re-earning the same rejection:</li>
+</ol>
+<p><code>yaml
    rate_limit:
      enabled: true
      rate_per_sec: 10
      burst: 100</code></p>
-</li>
-<li>
-<p><strong>Wait and retry</strong>:
-   <code>bash
-   MUSTER_MAX_RETRIES=5 openapi-cli request GET https://api.example.com/items</code></p>
-</li>
-<li>
-<p><strong>Use exponential backoff</strong>:
-   <code>yaml
-   http:
-     retry_backoff: exponential</code></p>
-</li>
-</ol>
 <h3 id="500-server-error">500 Server Error</h3>
 <p><strong>Solutions</strong>:</p>
 <ol>
 <li>
-<p><strong>Retry request</strong>:
-   <code>bash
-   MUSTER_MAX_RETRIES=3 openapi-cli request GET https://api.example.com/health</code></p>
+<p><strong>Let the retry do its job</strong>: <code>500</code>, <code>502</code>, <code>503</code> and <code>504</code> are retried
+   automatically. Check stderr first — it names the attempt and whether the
+   ceiling was reached (<code>attempt 3 of 3, no attempts left</code>), which separates a
+   brief blip from a consistently broken endpoint. Once the ceiling is
+   exhausted the command reports the last response as usual
+   (<code>request failed with status 500</code>) and still exits non-zero.</p>
 </li>
 <li>
-<p><strong>Check API status</strong>:
-   <code>bash
+<p><strong>Retry with a higher ceiling</strong>:</p>
+</li>
+</ol>
+<p><code>bash
+   MUSTER_MAX_RETRIES=5 openapi-cli request GET https://api.example.com/items</code></p>
+<ol>
+<li><strong>Check API status</strong>:</li>
+</ol>
+<p><code>bash
    openapi-cli request GET https://api.example.com/health</code></p>
-</li>
-<li>
-<p><strong>Check API logs</strong> if available</p>
-</li>
+<ol>
+<li><strong>Check API logs</strong> if available</li>
 </ol>
 <h2 id="mcp-server-issues">MCP Server Issues</h2>
 <h3 id="mcp-server-not-starting">MCP Server Not Starting</h3>
@@ -548,7 +569,9 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
 <pre><code>Error: WASM module out of memory
 </code></pre>
 <p><strong>Solution</strong>:</p>
-<p>Run the module with the <code>modules</code> command (there is no <code>wasm:</code> configuration key — memory limits are a property of the module invocation, not the config file):</p>
+<p>Run the module with the <code>modules</code> command (there is no <code>wasm:</code> configuration
+key — memory limits are a property of the module invocation, not the config
+file):</p>
 <pre><code class="language-bash">openapi-cli modules run module.wasm
 </code></pre>
 <h3 id="wasm-timeout">WASM Timeout</h3>
@@ -654,7 +677,8 @@ sudo xattr -d -r com.apple.quarantine /usr/local/bin/
 </code></pre>
 <h3 id="logs-not-written-to-file">Logs Not Written to File</h3>
 <p><strong>Solution</strong>:</p>
-<p>Configure the log file with the <code>logging:</code> configuration block (<code>$HOME/.config/muster/config.yaml</code>):</p>
+<p>Configure the log file with the <code>logging:</code> configuration block
+(<code>$HOME/.config/muster/config.yaml</code>):</p>
 <pre><code class="language-yaml">logging:
   level: debug
   output: /var/log/openapi-cli.log
@@ -683,8 +707,8 @@ openapi-cli audit status
 </code></pre>
 <h3 id="contact-support">Contact Support</h3>
 <ol>
-<li>Check <a href="https://github.com/openapi-cli/openapi-cli/issues">GitHub Issues</a></li>
-<li>Join <a href="https://github.com/openapi-cli/openapi-cli/discussions">GitHub Discussions</a></li>
+<li>Check <a href="https://github.com/wojons/muster/issues">GitHub Issues</a></li>
+<li>Join <a href="https://github.com/wojons/muster/discussions">GitHub Discussions</a></li>
 <li>Collect diagnostic info:</li>
 </ol>
 <p><code>bash

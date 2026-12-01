@@ -103,125 +103,90 @@
     </nav>
     <main>
         <h1 id="installation-guide">Installation Guide</h1>
-<p>Comprehensive installation instructions for all platforms.</p>
+<p>Muster is a dynamic OpenAPI CLI, MCP server, and daemon. The project source
+lives in the private repository <code>github.com/wojons/muster</code> — there are no
+published Homebrew taps, Docker Hub images, package repositories, or
+pre-built release binaries at this time. Installation is <strong>build from
+source</strong>.</p>
+<blockquote>
+<p><strong>Access caveat</strong>: the repository is private. You need access to
+<code>github.com/wojons/muster</code> (an org member or collaborator with read
+access) before any of the commands below will work. See the README for
+the current status of public distribution.</p>
+</blockquote>
 <h2 id="prerequisites">Prerequisites</h2>
 <ul>
-<li><strong>macOS</strong>: macOS 10.15 (Catalina) or later</li>
-<li><strong>Linux</strong>: glibc 2.17 or later</li>
-<li><strong>Windows</strong>: Windows 10 or later</li>
-<li><strong>Disk Space</strong>: 100MB free space</li>
-<li><strong>Network</strong>: Internet connection for initial download</li>
+<li><strong>Go ≥ the version declared in <code>go.mod</code></strong> (currently 1.26.11; older toolchains get a hard toolchain error)</li>
+<li><strong>A C compiler</strong> — <code>gcc</code> or <code>clang</code>. SQLite support is a CGO package
+  (<code>github.com/mattn/go-sqlite3</code>) and <code>make</code> builds with <code>CGO_ENABLED=1</code>, so
+  without one <code>make build-cli</code> stops with
+  <code>cgo: C compiler "gcc" not found</code> (a bare <code>go build</code> does not fail — Go
+  silently disables cgo and the driver's cgo files are excluded). Install with
+  <code>sudo apt-get install -y gcc</code> (Debian/Ubuntu) or
+  <code>xcode-select --install</code> (macOS)</li>
+<li><strong>pkg-config + libseccomp development files</strong> — the daemon links
+  <code>github.com/seccomp/libseccomp-golang</code>, which resolves through
+  <code>pkg-config libseccomp</code>; without <code>pkg-config</code> and <code>libseccomp.pc</code> on the
+  path the build stops with a cgo/pkg-config error. Install with
+  <code>sudo apt-get install -y pkg-config libseccomp-dev</code> (Debian/Ubuntu) or
+  <code>brew install libseccomp pkg-config</code> (macOS, via Homebrew; on Linux also
+  <code>sudo dnf install libseccomp-devel pkgconf-pkg-config</code> on Fedora)</li>
+<li><strong>git</strong> (for cloning the repository)</li>
+<li><strong>make</strong> (optional — you can also invoke <code>go build</code> directly)</li>
+<li><strong>Disk Space</strong>: ~100MB free space</li>
+<li><strong>Network</strong>: Internet connection for module downloads on first build</li>
 </ul>
-<h2 id="macos">macOS</h2>
-<h3 id="homebrew-recommended">Homebrew (Recommended)</h3>
-<p>The easiest way to install on macOS is via Homebrew:</p>
-<pre><code class="language-bash">brew tap openapi-cli/openapi-cli
-brew install openapi-cli
+<blockquote>
+<p><strong>Toolchain bump procedure (single source of truth: <code>go.mod</code>).</strong> When the <code>go</code>
+directive in <code>go.mod</code> is bumped, update every user-facing version claim in the
+same change: <code>README.md</code> (Prerequisites + demo requirements),
+<code>docs/guides/installation.md</code> (Prerequisites + troubleshooting),
+<code>docs/README.md</code> (build section), and <code>AGENTS.md</code> (Quick Commands "Go version"
+line). Search with <code>grep -rn "1\.26\." README.md AGENTS.md docs/</code> and rewrite
+any stale floor before committing — the last two toolchain bumps (GAP-033,
+GAP-033-R2) both drifted the docs because the bump commit touched only
+<code>go.mod</code>.</p>
+</blockquote>
+<h2 id="build-from-source-all-platforms">Build from source (all platforms)</h2>
+<h3 id="1-clone-the-repository">1. Clone the repository</h3>
+<pre><code class="language-bash">git clone https://github.com/wojons/muster.git
+cd muster
 </code></pre>
-<p><strong>Verify Installation</strong>:</p>
+<h3 id="2-build-the-cli">2. Build the CLI</h3>
+<p>Using make (recommended):</p>
+<pre><code class="language-bash">make build-cli
+</code></pre>
+<p>Or directly with Go:</p>
+<pre><code class="language-bash">go build -o bin/openapi-cli ./cmd/openapi-cli
+</code></pre>
+<p>The binary lands at <code>bin/openapi-cli</code> (the <code>bin/</code> directory is
+gitignored, so it is created locally and never committed).</p>
+<h3 id="3-add-the-binary-to-your-path">3. Add the binary to your PATH</h3>
+<pre><code class="language-bash"># macOS / Linux
+export PATH=&quot;$PWD/bin:$PATH&quot;        # add to ~/.bashrc, ~/.zshrc, or ~/.profile to persist
+</code></pre>
+<p>Windows (PowerShell):</p>
+<pre><code class="language-powershell">$env:Path += &quot;;$PWD\bin&quot;
+# Persist permanently (run as Administrator):
+setx PATH &quot;%PATH%;$PWD\bin&quot;
+</code></pre>
+<h3 id="4-verify">4. Verify</h3>
 <pre><code class="language-bash">openapi-cli --version
-# Expected output: openapi-cli 1.0.0
-</code></pre>
-<h3 id="manual-binary-install">Manual Binary Install</h3>
-<p>Download the latest macOS binary:</p>
-<pre><code class="language-bash"># Download the binary
-curl -L https://github.com/openapi-cli/openapi-cli/releases/latest/download/openapi-cli-darwin-amd64 -o /usr/local/bin/openapi-cli
+# Expected output: openapi-cli 1.0.0 (or the current version)
 
-# Make it executable
-chmod +x /usr/local/bin/openapi-cli
-
-# Verify
-openapi-cli --version
-</code></pre>
-<p>For Apple Silicon (M1/M2/M3):</p>
-<pre><code class="language-bash">curl -L https://github.com/openapi-cli/openapi-cli/releases/latest/download/openapi-cli-darwin-arm64 -o /usr/local/bin/openapi-cli
-chmod +x /usr/local/bin/openapi-cli
-</code></pre>
-<h2 id="linux">Linux</h2>
-<h3 id="debianubuntu">Debian/Ubuntu</h3>
-<p>Using the pre-built binary:</p>
-<pre><code class="language-bash"># Download binary
-sudo curl -L https://github.com/openapi-cli/openapi-cli/releases/latest/download/openapi-cli-linux-amd64 -o /usr/local/bin/openapi-cli
-
-# Set permissions
-sudo chmod +x /usr/local/bin/openapi-cli
-
-# Verify
-openapi-cli --version
-</code></pre>
-<h3 id="arch-linux-aur">Arch Linux (AUR)</h3>
-<pre><code class="language-bash">yay -S openapi-cli
-</code></pre>
-<h3 id="package-repository-optional">Package Repository (Optional)</h3>
-<p>Add the OpenAPI CLI APT repository:</p>
-<pre><code class="language-bash"># Add GPG key
-curl -fsSL https://openapi-cli.dev/gpg.key | sudo gpg --dearmor -o /usr/share/keyrings/openapi-cli.gpg
-
-# Add repository
-echo &quot;deb [signed-by=/usr/share/keyrings/openapi-cli.gpg] https://openapi-cli.dev/deb stable main&quot; | sudo tee /etc/apt/sources.list.d/openapi-cli.list
-
-# Update and install
-sudo apt update
-sudo apt install openapi-cli
-</code></pre>
-<h3 id="docker">Docker</h3>
-<pre><code class="language-bash"># Pull the image
-docker pull openapi-cli/openapi-cli:latest
-
-# Run
-docker run -it --rm openapi-cli/openapi-cli --version
-
-# With volume mount for OpenAPI files
-docker run -it --rm -v $(pwd):/workdir openapi-cli/openapi-cli docs generate /workdir/openapi.yaml
-</code></pre>
-<h2 id="windows">Windows</h2>
-<h3 id="powershell-one-line-install">PowerShell (One-Line Install)</h3>
-<pre><code class="language-powershell">irm https://openapi-cli.dev/install.ps1 | iex
-</code></pre>
-<h3 id="scoop-recommended">Scoop (Recommended)</h3>
-<pre><code class="language-powershell">scoop bucket add openapi-cli https://github.com/openapi-cli/scoop-bucket
-scoop install openapi-cli
-</code></pre>
-<h3 id="manual-install">Manual Install</h3>
-<ol>
-<li>Download the latest Windows binary from <a href="https://github.com/openapi-cli/openapi-cli/releases">GitHub Releases</a></li>
-<li>Extract <code>openapi-cli.exe</code> to a directory in your PATH (e.g., <code>C:\Program Files</code>)</li>
-<li>Add to PATH if needed:
-   ```powershell
-   # Add to PATH (current session)
-   $env:Path += ";C:\Program Files"</li>
-</ol>
-<p># Add permanently (run as Administrator)
-   setx PATH "%PATH%;C:\Program Files"
-   ```</p>
-<h3 id="chocolatey">Chocolatey</h3>
-<pre><code class="language-powershell">choco install openapi-cli
-</code></pre>
-<h2 id="verification">Verification</h2>
-<p>After installation, verify everything works:</p>
-<pre><code class="language-bash"># Version check
-openapi-cli --version
-
-# System check
-openapi-cli version
-
-# Test command
 openapi-cli --help
 </code></pre>
+<h2 id="building-the-other-components">Building the other components</h2>
+<p>The repo also ships an MCP server and a background daemon. Build them the
+same way:</p>
+<pre><code class="language-bash">make build-mcp      # -&gt; bin/openapi-mcp
+make build-daemon   # -&gt; bin/openapi-daemon
+</code></pre>
+<p>Or directly:</p>
+<pre><code class="language-bash">go build -o bin/openapi-mcp ./cmd/mcp-server
+go build -o bin/openapi-daemon ./cmd/daemon
+</code></pre>
 <h2 id="troubleshooting">Troubleshooting</h2>
-<h3 id="permission-denied-linuxmacos">Permission Denied (Linux/macOS)</h3>
-<p><strong>Error</strong>:</p>
-<pre><code>bash: /usr/local/bin/openapi-cli: Permission denied
-</code></pre>
-<p><strong>Solution</strong>:</p>
-<pre><code class="language-bash"># Fix permissions
-chmod +x /usr/local/bin/openapi-cli
-
-# Or install locally
-mkdir -p ~/.local/bin
-curl -L https://github.com/openapi-cli/openapi-cli/releases/latest/download/openapi-cli-linux-amd64 -o ~/.local/bin/openapi-cli
-chmod +x ~/.local/bin/openapi-cli
-</code></pre>
 <h3 id="command-not-found">Command Not Found</h3>
 <p><strong>Error</strong>:</p>
 <pre><code>command not found: openapi-cli
@@ -231,51 +196,79 @@ chmod +x ~/.local/bin/openapi-cli
 <li>
 <p><strong>Check PATH</strong>:
    <code>bash
-   which openapi-cli  # Should show full path
-   echo $PATH        # Verify binary location is in PATH</code></p>
+   which openapi-cli  # Should show the bin/ path
+   echo $PATH         # Verify bin/ is in PATH</code></p>
 </li>
 <li>
-<p><strong>Add to PATH</strong> (add to <code>~/.bashrc</code>, <code>~/.zshrc</code>, or <code>~/.profile</code>):
+<p><strong>Use the full path</strong>:
    <code>bash
-   export PATH="$HOME/.local/bin:$PATH"
-   # Reload
-   source ~/.bashrc</code></p>
-</li>
-<li>
-<p><strong>Use full path</strong>:
-   <code>bash
-   /usr/local/bin/openapi-cli --version</code></p>
+   $PWD/bin/openapi-cli --version</code></p>
 </li>
 </ol>
-<h3 id="windows-not-in-path">Windows Not in Path</h3>
-<p><strong>Solution</strong>:</p>
-<pre><code class="language-powershell"># Use System Properties to add to PATH, or:
-$env:Path += &quot;;C:\Program Files\openapi-cli&quot;
+<h3 id="go-toolchain-error">Go toolchain error</h3>
+<p><strong>Error</strong>:</p>
+<pre><code>go.mod requires go &gt;= 1.26.10
 </code></pre>
-<h3 id="binary-permissions">Binary Permissions</h3>
-<p>Linux/macOS systems may require explicit permission for downloaded binaries:</p>
-<pre><code class="language-bash"># Remove quarantine attribute (macOS)
-xattr -d com.apple.quarantine /usr/local/bin/openapi-cli
+<p><strong>Solution</strong>: your installed Go is older than the version in <code>go.mod</code>.
+Upgrade to the Go version declared in your checked-out <code>go.mod</code> (currently 1.26.11; see https://go.dev/dl).</p>
+<h3 id="first-build-is-slow-network-errors">First build is slow / network errors</h3>
+<p>The first <code>make build-cli</code> downloads all Go module dependencies. If module
+downloads fail, check:</p>
+<pre><code class="language-bash">go env GOPROXY        # should be a reachable proxy, e.g. https://proxy.golang.org,direct
+</code></pre>
+<h2 id="upgrading-an-existing-install">Upgrading an existing install</h2>
+<p>Build from source installs do not self-update: re-run the build and replace
+the binary (see the guide
+<a href="upgrade-verification.md">upgrade-verification.md</a> for the tagged
+release → HEAD verification the repo ships, including the v0.1.0 module-path
+stamping caveat):</p>
+<pre><code class="language-bash">git pull &amp;&amp; make build-cli        # rebuild the new version over the old install
+scripts/verify-upgrade-path.sh    # prove a tagged upgrade works end to end
+</code></pre>
+<h3 id="source-upgrades-from-v010-v011-build-with-the-tags-own-declared-toolchain">Source upgrades from v0.1.0 / v0.1.1: build with the tag's own declared toolchain</h3>
+<p>The v0.1.x release tags do <strong>not</strong> carry a <code>toolchain</code> directive in their
+<code>go.mod</code> — they predate it — so they declare only the minimum <code>go</code> version:
+<code>go 1.26.1</code> (v0.1.0) and <code>go 1.26.6</code> (v0.1.1). That is fine on the toolchains
+of that era, but building those tags on a <em>newer</em> host Go can fail even though
+HEAD builds clean:</p>
+<ul>
+<li><strong>wasmtime-go/v8</strong>: the v0.1.x dependency pins ship a prebuilt static
+  library (<code>libwasmtime.a</code>) containing LLVM bitcode sections
+  (<code>.llvmbc</code>, LTO). Go toolchains at <strong>1.27 or newer</strong> reject that object
+  format, so the build dies inside the wasmtime package. HEAD is unaffected
+  (current dependency pins are not affected by the format change on the
+  toolchains HEAD declares).</li>
+<li><strong>libseccomp</strong>: the v0.1.x trees link <code>libseccomp-golang</code> through
+  <code>pkg-config</code>; a host without <code>pkg-config</code> + <code>libseccomp-dev</code> fails before
+  compilation starts (see <a href="#prerequisites">Prerequisites</a>).</li>
+</ul>
+<p><strong>Fix: run the build with the toolchain the tag's own <code>go.mod</code> declares.</strong> Go
+selects toolchains automatically since 1.21, but a tag with no <code>toolchain</code>
+directive and a minimum <code>go</code> line below your installed version may let a
+too-new toolchain through. Pin it explicitly via <code>GOTOOLCHAIN</code>:</p>
+<pre><code class="language-bash"># v0.1.0 declares go 1.26.1 in its own go.mod:
+git checkout v0.1.0
+GOTOOLCHAIN=go1.26.1 go build ./...
 
-# Verify binary integrity
-file /usr/local/bin/openapi-cli
-# Should show: Mach-O 64-bit executable or ELF 64-bit LSB executable
+# v0.1.1 declares go 1.26.6:
+git checkout v0.1.1
+GOTOOLCHAIN=go1.26.6 go build ./...   # or step 0.1.0 -&gt; 0.1.1 -&gt; HEAD
 </code></pre>
+<blockquote>
+<p><strong>Rule of thumb</strong>: for any tagged build, set <code>GOTOOLCHAIN</code> to the version in
+<em>that tag's</em> <code>go.mod</code> when building on a host with a different Go. For
+current tags and HEAD, follow the single-source-of-truth version from the
+repo root <code>go.mod</code> (see the toolchain bump procedure under
+<a href="#prerequisites">Prerequisites</a>). Re-run each step with its own toolchain,
+then rebuild HEAD with the current declared toolchain to finish the
+upgrade.</p>
+</blockquote>
 <h2 id="uninstallation">Uninstallation</h2>
-<h3 id="homebrew">Homebrew</h3>
-<pre><code class="language-bash">brew uninstall openapi-cli
-brew untap openapi-cli/openapi-cli
-</code></pre>
-<h3 id="manual-linuxmacos">Manual (Linux/macOS)</h3>
-<pre><code class="language-bash">rm /usr/local/bin/openapi-cli
-rm ~/.config/openapi-cli/
-rm -rf ~/.cache/openapi-cli/
-</code></pre>
-<h3 id="scoop">Scoop</h3>
-<pre><code class="language-powershell">scoop uninstall openapi-cli
-</code></pre>
-<h3 id="docker_1">Docker</h3>
-<pre><code class="language-bash">docker rmi openapi-cli/openapi-cli
+<p>The build-from-source install leaves nothing outside the repo clone:</p>
+<pre><code class="language-bash"># Remove the built binary (or the whole clone)
+rm -f bin/openapi-cli
+rm -rf ~/.config/openapi-cli/     # CLI config (if you ran init)
+rm -rf ~/.cache/openapi-cli/      # cached inventory data (if any)
 </code></pre>
 <h2 id="next-steps">Next Steps</h2>
 <ul>
@@ -285,8 +278,7 @@ rm -rf ~/.cache/openapi-cli/
 </ul>
 <h2 id="additional-resources">Additional Resources</h2>
 <ul>
-<li><a href="https://github.com/openapi-cli/openapi-cli/releases">GitHub Releases</a> - Latest binaries</li>
-<li><a href="https://github.com/openapi-cli/openapi-cli/discussions">GitHub Discussions</a> - Community support</li>
+<li><a href="https://github.com/wojons/muster">GitHub Repository</a> - Source code and issues</li>
 <li><a href="../README.md">Documentation Index</a> - Full documentation</li>
 </ul>
     </main>
