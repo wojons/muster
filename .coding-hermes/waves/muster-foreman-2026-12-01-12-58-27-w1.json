@@ -93,8 +93,14 @@
   "incident": "CLI worker dispatch unavailable all tick (gateway session.create state.db lock contention). Workers ran as delegate_task children on the inherited parent seat. Two rows (DF-066, QA-MUSTER-054) completed with pass_class=degraded on the task-complete re-grade (second-pass reviewer silent); their authoritative judge-stage verdicts (9eb1c851, 4765eed9) are clean PASS at the product tip.",
   "concurrent_writer": "Sibling PM tick muster-pm-2026-12-01-13-43-13 committed 12bd0c3e on top of 094c591a during the closeout and swept this tick's five closed rows into its board commit (disclosed in its message). The three rows that hit the 'row references commit X but verdict graded Y' refusal were repointed to the graded tip 12bd0c3e (field-only update, product tip named in the note) and re-completed.",
   "post_merge_ci": {
-    "observed_at": "2026-12-01T14:20Z",
-    "tip_at_observation": "094c591a646bc2968b80313c858398c0de1f7e8f",
-    "state": "runs queued/in_progress at observation on 094c591a; one completed success. No conclusion=failure observed on this tip. Prior tip e99dd9bc carried INT-CI-15 (demo leg hosted red) and INT-CI-16 (Docker Build stamp step red), both already filed as board rows."
+    "observed_at": "2026-12-01T14:47Z",
+    "tip_at_observation": "0d2b394988aac4e7e4f0329cb94e5ebbf2dcd243",
+    "state": "GREEN for Build, CI and Cross-Platform Tests at 094c591a, 12bd0c3e and 0d2b3949. CI run 46668750315 (headSha 0d2b3949) is completed success and its Demo step log shows '23-asyncapi-kafka.sh... ✓' with Passed: 35 and no Failed count, which closed INT-CI-15 (verification-only, verdict 327bf7f9). Docker Build is still RED at 094c591a and 12bd0c3e (the buildx version-stamp step) - tracked by the open row INT-CI-16."
+  },
+  "extra_row_closed": {
+    "task": "INT-CI-15",
+    "kind": "verification-only closeout (no code change this tick)",
+    "verdict_run": "327bf7f9",
+    "board_commit_hash": "0d2b394988aac4e7e4f0329cb94e5ebbf2dcd243"
   }
 }

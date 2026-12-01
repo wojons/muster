@@ -1,0 +1,445 @@
+{
+  "task_id": "INT-CI-15",
+  "task_title": "Hosted CI Demo step green including 23-asyncapi-kafka.sh",
+  "task_criteria": [
+    "PROOF: gh run list --repo wojons/muster --workflow CI shows a completed success at a commit at or after 39a6c804, and that run's Demo step log shows the line '23-asyncapi-kafka.sh...   \u2713 23-asyncapi-kafka.sh' with no Failed count. FAILIF: any Demo-step run still reports the asyncapi kafka leg as failed without a named reason."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "0d2b394988aac4e7e4f0329cb94e5ebbf2dcd243",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "9bf271a0ebb771a24b44907824022d7f81e02dab854c084c739e03c1bfac0fae",
+  "working_tree_dirty_path_count": 5,
+  "items": [
+    {
+      "criterion": "PROOF: gh run list --repo wojons/muster --workflow CI shows a completed success at a commit at or after 39a6c804, and that run's Demo step log shows the line '23-asyncapi-kafka.sh...   \u2713 23-asyncapi-kafka.sh' with no Failed count. FAILIF: any Demo-step run still reports the asyncapi kafka leg as failed without a named reason.",
+      "status": "PASS",
+      "detail": "gh run list --repo wojons/muster --workflow CI: run 46668750315 (headSha 0d2b3949, msg 'board(muster): close wave muster-foreman-2026-12-01-12-58-27-w1\u2026') is completed/success; gh run view --json confirms {status:completed, conclusion:success, headSha:0d2b394988aac4e7e4f0329cb94e5ebbf2dcd243} == local HEAD, and `git merge-base --is-ancestor 39a6c804 HEAD` returned true, so the run is at a commit at-or-after 39a6c804. Its job 142717826611 Demo step log (gh run view --log) contains at 2026-12-01T14:35:17.6706699Z the exact line '23-asyncapi-kafka.sh...   \u2713 23-asyncapi-kafka.sh'; grep -E 'Failed|failed|FAIL' over the full Demo step returns zero matches (exit 1), and the step summary prints 'Passed: 35' / 'All 35 checks passed!'. Two earlier green runs (46660479384 @ 094c591a, 46665259347 @ 12bd0c3e, both descendants of 39a6c804) also show '\u2713 23-asyncapi-kafka.sh' with no 'Failed:' line (jobs 142688361107, 142705348074). The only runs reporting '\u2717 23-asyncapi-kafka.sh' + 'Failed: 1' are 46648844628 (39a6c804 itself) and 46649161046 (e99dd9bc), both BEFORE the first green run 46660479384, so no Demo-step run at/after the fix still reports the leg failed. [resolution 0.01; 23-asyncapi-kafka.sh]"
+    },
+    {
+      "criterion": "The success run's head commit is at or after 39a6c804 in the main branch history (proof window reachable)",
+      "status": "PASS",
+      "detail": "gh run view 46668750315 --json: headSha=0d2b394988aac4e7e4f0329cb94e5ebbf2dcd243 equals `git rev-parse HEAD`; `git merge-base --is-ancestor 39a6c804 HEAD` \u2192 true, and 39a6c804 is also ancestor of the two prior green-run commits 094c591a and 12bd0c3e (both commands exited 0 with the ancestor confirmation echoed).",
+      "derived": true
+    },
+    {
+      "criterion": "The Demo-step \u2713 reflects a genuine end-to-end pass of the kafka leg, not a suppressed or skipped failure",
+      "status": "PASS",
+      "detail": "demo/run-all.sh:124-131 runs every demo/demos/[0-9]*.sh with only pass/fail branches and :159-161 prints 'Failed:' only when FAIL>0 (no skip path exists; grep -E 'SKIP|skip' on demo/demos/23-asyncapi-kafka.sh finds none). Local confirmation at the same HEAD: `bash demo/demos/23-asyncapi-kafka.sh` \u2192 exit_code=0 with '\u2713 PASS: Kafka broker harness ready at 127.0.0.1:43343', ingest/publish/bounded-drain PASS, cap-bound exit 4 PASS, and '\u2713 PASS: Demo 23 complete: AsyncAPI Kafka leg verified end to end' \u2014 the CI \u2713 corresponds to the same network-free leg the repo ships.",
+      "derived": true
+    },
+    {
+      "criterion": "No Demo-step run at or after the fix still reports the asyncapi kafka leg failed without a named reason",
+      "status": "PASS",
+      "detail": "Checked all CI runs since 39a6c804: only 46648844628 (at 39a6c804) and 46649161046 (at e99dd9bc) show '\u2717 23-asyncapi-kafka.sh' and 'Failed: 1' in their Demo logs (fetched via gh api repos/wojons/muster/actions/jobs/{142647232825,\u2026}/logs); the three subsequent runs \u2014 46660479384, 46665259347, 46668750315, all completed success and all at descendants of 39a6c804 \u2014 show '\u2713 23-asyncapi-kafka.sh' with no Failed count. Additionally demo/demos/23-asyncapi-kafka.sh:21-27 writes any future failure reason to GITHUB_STEP_SUMMARY, satisfying the 'without a named reason' FAILIF clause structurally.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.015s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n9:37AM INF scanned ~32804510 bytes (32.80 MB) in 1.61s\n9:37AM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.015s\nok  \tgithub.com/wojons/muster/cmd/daemon\t14.388s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t16.668s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.399s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.006s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t9.229s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.041s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.200s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.146s\nok  \tgithub.com/wojons/muster/internal/builtin\t10.928s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.228s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.009s\nok  \tgithub.com/wojons/muster/internal/version\t0.012s\nok  \tgithub.com/wojons/muster/packaging\t0.232s\nok  \tgithub.com/wojons/muster/pkg/auth\t9.152s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.269s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.402s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.008s\nok  \tgithub.com/wojons/muster/pkg/client\t5.390s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.568s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.460s\nok  \tgithub.com/wojons/muster/pkg/config\t0.056s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.484s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.025s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.006s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.343s\nok  \tgithub.com/wojons/muster/pkg/log\t0.009s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.133s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.023s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.276s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.011s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.643s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.369s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.392s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.600s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.988s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.027s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.464s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.070s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.122s\nok  \tgithub.com/wojons/muster/pkg/request\t17.831s\nok  \tgithub.com/wojons/muster/pkg/response\t0.005s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.069s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.341s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.005s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.021s\nok  \tgithub.com/wojons/muster/test/docker\t1.907s\nok  \tgithub.com/wojons/muster/test/e2e\t8.193s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.018s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.012s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.045s\nok  \tgithub.com/wojons/muster/test/production\t3.889s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.016s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: gh run list --repo wojons/muster --workflow CI shows a completed success at a commit at or after 39a6c804, and that run's Demo step log shows the line '23-asyncapi-kafka.sh...   \u2713 23-asyncapi-kafka.sh' with no Failed count. FAILIF: any Demo-step run still reports the asyncapi kafka leg as failed without a named reason.: gh run list --repo wojons/muster --workflow CI: run 46668750315 (headSha 0d2b3949, msg 'board(muster): close wave muster-foreman-2026-12-01-12-58-27-w1\u2026') is completed/success; gh run view --json confirms {status:completed, conclusion:success, headSha:0d2b394988aac4e7e4f0329cb94e5ebbf2dcd243} == local HEAD, and `git merge-base --is-ancestor 39a6c804 HEAD` returned true, so the run is at a commit at-or-after 39a6c804. Its job 142717826611 Demo step log (gh run view --log) contains at 2026-12-01T14:35:17.6706699Z the exact line '23-asyncapi-kafka.sh...   \u2713 23-asyncapi-kafka.sh'; grep -E 'Failed|failed|FAIL' over the full Demo step returns zero matches (exit 1), and the step summary prints 'Passed: 35' / 'All 35 checks passed!'. Two earlier green runs (46660479384 @ 094c591a, 46665259347 @ 12bd0c3e, both descendants of 39a6c804) also show '\u2713 23-asyncapi-kafka.sh' with no 'Failed:' line (jobs 142688361107, 142705348074). The only runs reporting '\u2717 23-asyncapi-kafka.sh' + 'Failed: 1' are 46648844628 (39a6c804 itself) and 46649161046 (e99dd9bc), both BEFORE the first green run 46660479384, so no Demo-step run at/after the fix still reports the leg failed. [resolution 0.01; 23-asyncapi-kafka.sh]\n  \u2713 The success run's head commit is at or after 39a6c804 in the main branch history (proof window reachable): gh run view 46668750315 --json: headSha=0d2b394988aac4e7e4f0329cb94e5ebbf2dcd243 equals `git rev-parse HEAD`; `git merge-base --is-ancestor 39a6c804 HEAD` \u2192 true, and 39a6c804 is also ancestor of the two prior green-run commits 094c591a and 12bd0c3e (both commands exited 0 with the ancestor confirmation echoed).\n  \u2713 The Demo-step \u2713 reflects a genuine end-to-end pass of the kafka leg, not a suppressed or skipped failure: demo/run-all.sh:124-131 runs every demo/demos/[0-9]*.sh with only pass/fail branches and :159-161 prints 'Failed:' only when FAIL>0 (no skip path exists; grep -E 'SKIP|skip' on demo/demos/23-asyncapi-kafka.sh finds none). Local confirmation at the same HEAD: `bash demo/demos/23-asyncapi-kafka.sh` \u2192 exit_code=0 with '\u2713 PASS: Kafka broker harness ready at 127.0.0.1:43343', ingest/publish/bounded-drain PASS, cap-bound exit 4 PASS, and '\u2713 PASS: Demo 23 complete: AsyncAPI Kafka leg verified end to end' \u2014 the CI \u2713 corresponds to the same network-free leg the repo ships.\n  \u2713 No Demo-step run at or after the fix still reports the asyncapi kafka leg failed without a named reason: Checked all CI runs since 39a6c804: only 46648844628 (at 39a6c804) and 46649161046 (at e99dd9bc) show '\u2717 23-asyncapi-kafka.sh' and 'Failed: 1' in their Demo logs (fetched via gh api repos/wojons/muster/actions/jobs/{142647232825,\u2026}/logs); the three subsequent runs \u2014 46660479384, 46665259347, 46668750315, all completed success and all at descendants of 39a6c804 \u2014 show '\u2713 23-asyncapi-kafka.sh' with no Failed count. Additionally demo/demos/23-asyncapi-kafka.sh:21-27 writes any future failure reason to GITHUB_STEP_SUMMARY, satisfying the 'without a named reason' FAILIF clause structurally.\nCI run 46668750315 (completed success, headSha 0d2b3949, a descendant of 39a6c804) shows '\u2713 23-asyncapi-kafka.sh' in its Demo step log with no Failed count, the two prior green runs agree, the only \u2717 runs precede the fix window, and the leg passes end-to-end locally with exit 0.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: gh run list --repo wojons/muster --workflow CI shows a completed success at a commit at or after 39a6c804, and that run's Demo step log shows the line '23-asyncapi-kafka.sh...   \u2713 23-asyncapi-kafka.sh' with no Failed count. FAILIF: any Demo-step run still reports the asyncapi kafka leg as failed without a named reason.: gh run list --repo wojons/muster --workflow CI: run 46668750315 (headSha 0d2b3949, msg 'board(muster): close wave muster-foreman-2026-12-01-12-58-27-w1\u2026') is completed/success; gh run view --json confirms {status:completed, conclusion:success, headSha:0d2b394988aac4e7e4f0329cb94e5ebbf2dcd243} == local HEAD, and `git merge-base --is-ancestor 39a6c804 HEAD` returned true, so the run is at a commit at-or-after 39a6c804. Its job 142717826611 Demo step log (gh run view --log) contains at 2026-12-01T14:35:17.6706699Z the exact line '23-asyncapi-kafka.sh...   \u2713 23-asyncapi-kafka.sh'; grep -E 'Failed|failed|FAIL' over the full Demo step returns zero matches (exit 1), and the step summary prints 'Passed: 35' / 'All 35 checks passed!'. Two earlier green runs (46660479384 @ 094c591a, 46665259347 @ 12bd0c3e, both descendants of 39a6c804) also show '\u2713 23-asyncapi-kafka.sh' with no 'Failed:' line (jobs 142688361107, 142705348074). The only runs reporting '\u2717 23-asyncapi-kafka.sh' + 'Failed: 1' are 46648844628 (39a6c804 itself) and 46649161046 (e99dd9bc), both BEFORE the first green run 46660479384, so no Demo-step run at/after the fix still reports the leg failed. [resolution 0.01; 23-asyncapi-kafka.sh]\n  \u2713 The success run's head commit is at or after 39a6c804 in the main branch history (proof window reachable): gh run view 46668750315 --json: headSha=0d2b394988aac4e7e4f0329cb94e5ebbf2dcd243 equals `git rev-parse HEAD`; `git merge-base --is-ancestor 39a6c804 HEAD` \u2192 true, and 39a6c804 is also ancestor of the two prior green-run commits 094c591a and 12bd0c3e (both commands exited 0 with the ancestor confirmation echoed).\n  \u2713 The Demo-step \u2713 reflects a genuine end-to-end pass of the kafka leg, not a suppressed or skipped failure: demo/run-all.sh:124-131 runs every demo/demos/[0-9]*.sh with only pass/fail branches and :159-161 prints 'Failed:' only when FAIL>0 (no skip path exists; grep -E 'SKIP|skip' on demo/demos/23-asyncapi-kafka.sh finds none). Local confirmation at the same HEAD: `bash demo/demos/23-asyncapi-kafka.sh` \u2192 exit_code=0 with '\u2713 PASS: Kafka broker harness ready at 127.0.0.1:43343', ingest/publish/bounded-drain PASS, cap-bound exit 4 PASS, and '\u2713 PASS: Demo 23 complete: AsyncAPI Kafka leg verified end to end' \u2014 the CI \u2713 corresponds to the same network-free leg the repo ships.\n  \u2713 No Demo-step run at or after the fix still reports the asyncapi kafka leg failed without a named reason: Checked all CI runs since 39a6c804: only 46648844628 (at 39a6c804) and 46649161046 (at e99dd9bc) show '\u2717 23-asyncapi-kafka.sh' and 'Failed: 1' in their Demo logs (fetched via gh api repos/wojons/muster/actions/jobs/{142647232825,\u2026}/logs); the three subsequent runs \u2014 46660479384, 46665259347, 46668750315, all completed success and all at descendants of 39a6c804 \u2014 show '\u2713 23-asyncapi-kafka.sh' with no Failed count. Additionally demo/demos/23-asyncapi-kafka.sh:21-27 writes any future failure reason to GITHUB_STEP_SUMMARY, satisfying the 'without a named reason' FAILIF clause structurally.\nCI run 46668750315 (completed success, headSha 0d2b3949, a descendant of 39a6c804) shows '\u2713 23-asyncapi-kafka.sh' in its Demo step log with no Failed count, the two prior green runs agree, the only \u2717 runs precede the fix window, and the leg passes end-to-end locally with exit 0.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: gh run list --repo wojons/muster --workflow CI shows a completed success at a commit at or after 39a6c804, and that run's Demo step log shows the line '23-asyncapi-kafka.sh...   \u2713 23-asyncapi-kafka.sh' with no Failed count. FAILIF: any Demo-step run still reports the asyncapi kafka leg as failed without a named reason.",
+                "status": "PASS",
+                "detail": "gh run list --repo wojons/muster --workflow CI: run 46668750315 (headSha 0d2b3949, msg 'board(muster): close wave muster-foreman-2026-12-01-12-58-27-w1\u2026') is completed/success; gh run view --json confirms {status:completed, conclusion:success, headSha:0d2b394988aac4e7e4f0329cb94e5ebbf2dcd243} == local HEAD, and `git merge-base --is-ancestor 39a6c804 HEAD` returned true, so the run is at a commit at-or-after 39a6c804. Its job 142717826611 Demo step log (gh run view --log) contains at 2026-12-01T14:35:17.6706699Z the exact line '23-asyncapi-kafka.sh...   \u2713 23-asyncapi-kafka.sh'; grep -E 'Failed|failed|FAIL' over the full Demo step returns zero matches (exit 1), and the step summary prints 'Passed: 35' / 'All 35 checks passed!'. Two earlier green runs (46660479384 @ 094c591a, 46665259347 @ 12bd0c3e, both descendants of 39a6c804) also show '\u2713 23-asyncapi-kafka.sh' with no 'Failed:' line (jobs 142688361107, 142705348074). The only runs reporting '\u2717 23-asyncapi-kafka.sh' + 'Failed: 1' are 46648844628 (39a6c804 itself) and 46649161046 (e99dd9bc), both BEFORE the first green run 46660479384, so no Demo-step run at/after the fix still reports the leg failed. [resolution 0.01; 23-asyncapi-kafka.sh]",
+                "resolution_probability": 0.01,
+                "cited_path": "23-asyncapi-kafka.sh"
+              },
+              {
+                "criterion": "The success run's head commit is at or after 39a6c804 in the main branch history (proof window reachable)",
+                "status": "PASS",
+                "detail": "gh run view 46668750315 --json: headSha=0d2b394988aac4e7e4f0329cb94e5ebbf2dcd243 equals `git rev-parse HEAD`; `git merge-base --is-ancestor 39a6c804 HEAD` \u2192 true, and 39a6c804 is also ancestor of the two prior green-run commits 094c591a and 12bd0c3e (both commands exited 0 with the ancestor confirmation echoed).",
+                "derived": true
+              },
+              {
+                "criterion": "The Demo-step \u2713 reflects a genuine end-to-end pass of the kafka leg, not a suppressed or skipped failure",
+                "status": "PASS",
+                "detail": "demo/run-all.sh:124-131 runs every demo/demos/[0-9]*.sh with only pass/fail branches and :159-161 prints 'Failed:' only when FAIL>0 (no skip path exists; grep -E 'SKIP|skip' on demo/demos/23-asyncapi-kafka.sh finds none). Local confirmation at the same HEAD: `bash demo/demos/23-asyncapi-kafka.sh` \u2192 exit_code=0 with '\u2713 PASS: Kafka broker harness ready at 127.0.0.1:43343', ingest/publish/bounded-drain PASS, cap-bound exit 4 PASS, and '\u2713 PASS: Demo 23 complete: AsyncAPI Kafka leg verified end to end' \u2014 the CI \u2713 corresponds to the same network-free leg the repo ships.",
+                "derived": true
+              },
+              {
+                "criterion": "No Demo-step run at or after the fix still reports the asyncapi kafka leg failed without a named reason",
+                "status": "PASS",
+                "detail": "Checked all CI runs since 39a6c804: only 46648844628 (at 39a6c804) and 46649161046 (at e99dd9bc) show '\u2717 23-asyncapi-kafka.sh' and 'Failed: 1' in their Demo logs (fetched via gh api repos/wojons/muster/actions/jobs/{142647232825,\u2026}/logs); the three subsequent runs \u2014 46660479384, 46665259347, 46668750315, all completed success and all at descendants of 39a6c804 \u2014 show '\u2713 23-asyncapi-kafka.sh' with no Failed count. Additionally demo/demos/23-asyncapi-kafka.sh:21-27 writes any future failure reason to GITHUB_STEP_SUMMARY, satisfying the 'without a named reason' FAILIF clause structurally.",
+                "derived": true
+              }
+            ],
+            "summary": "CI run 46668750315 (completed success, headSha 0d2b3949, a descendant of 39a6c804) shows '\u2713 23-asyncapi-kafka.sh' in its Demo step log with no Failed count, the two prior green runs agree, the only \u2717 runs precede the fix window, and the leg passes end-to-end locally with exit 0.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 7240
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 7240
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"INT-CI-15\"}",
+          "exit_code": 0,
+          "output_sha": "2602f69d2b6a8be9c45c06b015c6d173088d38cdb95cb604c411b6e08f149ac6"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh --version && gh auth status 2>&1 | head -20",
+          "exit_code": 0,
+          "output_sha": "d440cea545fa876f22be63928901bebd0bd217b01509bbd0ec7527e8d3c6b972"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh run list --repo wojons/muster --workflow CI --limit 15 2>&1",
+          "exit_code": 0,
+          "output_sha": "1841a635aa2f1a927f1c6d5b642aa1917cac0374f27feef31a8bf78f460e232a"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log --oneline -5 && git merge-base --is-ancestor 39a6c804 HEAD && echo \"39a6c804 IS ancestor of HEAD\" || echo \"39a6c804 NOT ancestor\"",
+          "exit_code": 0,
+          "output_sha": "6d5412bf17467f64a3856cf33951c505bb1a8e2b24a449685e6ae6128179efad"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh run view 46668750315 --repo wojons/muster 2>&1 | head -40",
+          "exit_code": 0,
+          "output_sha": "ca05ae6aeef32cf2f9042cab0375d142ec0a2df51af054fc6682460d9559fb3b"
+        },
+        {
+          "tool": "run_command",
+          "command": "git rev-parse HEAD && gh run view 46668750315 --repo wojons/muster --json headSha,status,conclusion,headBranch --jq '.' 2>&1",
+          "exit_code": 0,
+          "output_sha": "7adf1c5cb1104fe2595b9c18446e73ffb49dea0a6ba8ca815f197ff5d3b9a4fc"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh run view 46668750315 --repo wojons/muster --job 142717826611 2>&1 | head -60",
+          "exit_code": 0,
+          "output_sha": "6b4ea1d6ae28f758ae740e5d97728596838bfac5a360dd2ff779132a25d7c172"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh run view --log --job=142717826611 --repo wojons/muster 2>/dev/null > /tmp/ci_log_46668750315.txt; wc -l /tmp/ci_log_46668750315.txt; grep -c $'\\tDemo\\t' /tmp/ci_log_46668750315.txt",
+          "exit_code": 1,
+          "output_sha": "34179e7cf7ccdf3a836e90d90e136d8eec8b4db172cd4d4a604002b330df79f5"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n -i \"demo\" /tmp/ci_log_46668750315.txt | head -20; echo ---; sed -n '1,5p' /tmp/ci_log_46668750315.txt",
+          "exit_code": 0,
+          "output_sha": "c2275f2e8d1047582b63c93a31707389f711eb638e22f7af001f3768250de913"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n '446,565p' /tmp/ci_log_46668750315.txt | sed 's/\\x1b\\[[0-9;]*m//g' | sed 's/\\xef\\xbb\\xbf//'",
+          "exit_code": 0,
+          "output_sha": "cc4245e9fe42b098dca8a1a7f787bf6c7867e7f9ad4d891034887c6a9c062ec3"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n '446,565p' /tmp/ci_log_46668750315.txt | sed 's/\\x1b\\[[0-9;]*m//g' | sed 's/\\xef\\xbb\\xbf//' > /tmp/demo_step.txt; grep -n \"asyncapi\" /tmp/demo_step.txt",
+          "exit_code": 0,
+          "output_sha": "529edcd3b778e226e921f1a6fa4dc710ecd79b184413b6eadf6eab89dba37a86"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n -E \"Failed|failed|FAIL\" /tmp/demo_step.txt; echo \"--- exit $? (1 = none) ---\"; grep -n -E \"Passed|passed|OK|Summary|Total\" /tmp/demo_step.txt | head; echo ===; sed -n '45,70p' /tmp/demo_step.txt",
+          "exit_code": 0,
+          "output_sha": "a55f499d15eb5e342e57f6f30c7074617b140b78c1a995a1af3371877fe3d7da"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n '70,80p' /tmp/demo_step.txt",
+          "exit_code": 0,
+          "output_sha": "cd866c478eb6647ab97fedcd3a3896b6c105fe2606f01d1bd985dd72afb78f52"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"CI run 46668750315 on wojons/muster workflow CI: status=completed, conclusion=success, headSha=0d2b394988aac4e7e4f0329cb94e5ebbf2dcd243 (== local HEAD; 39a6c804 verified ancestor of HEAD via git merge-base --is-ancestor). Job 142717826611 step \\\"Demo\\\" shows \\u2713. Demo step log line 57: \\\"23-asyncapi-kafka.sh...   \\u2713 23-asyncapi-kafka.sh\\\". Demo step contains zero lines matching Failed|failed|FAIL (grep exit 1). Summary: \\\"Passed: 35\\\" / \\\"All 35 checks passed! \\ud83c\\udf89\\\".\", \"key\": \"evidence_main\"}",
+          "exit_code": 0,
+          "output_sha": "acc6a280e101728b73c6e14dd6c0704dcca72cbfda73c6484e8f1ebfd7d5d5ce"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh run list --repo wojons/muster --workflow CI --limit 5 --json databaseId,headSha,conclusion,status --jq '.[] | [.databaseId, .headSha[0:8], .status, .conclusion] | @tsv' 2>&1",
+          "exit_code": 0,
+          "output_sha": "4a60687d977223a2b5aef71c577dac5fb60511b22ba3c9cc15db334301628c0f"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh run view --log --job=$(gh run view 46648844628 --repo wojons/muster --json jobs --jq '.jobs[0].databaseId') --repo wojons/muster 2>/dev/null | grep -E \"Demo.*(asyncapi|Failed|failed)\" | sed 's/\\x1b\\[[0-9;]*m//g' | head -15",
+          "exit_code": 0,
+          "output_sha": "962e0d0b5f309bff15003295c3128dd8e439488fabb10bca8d222a1834498a4f"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh run view 46648844628 --repo wojons/muster --json jobs --jq '.jobs[0].databaseId' 2>&1",
+          "exit_code": 0,
+          "output_sha": "62beb09c01bec46acb22752ba45b39a3790c070b84fe53d2caf08cf1c2fafca5"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh run view --log --job=142647232825 --repo wojons/muster 2>/dev/null | sed 's/\\x1b\\[[0-9;]*m//g' | grep -E \"Demo\" | grep -E \"asyncapi|Failed|failed\" | head -20",
+          "exit_code": 0,
+          "output_sha": "4a881e50fc31cc7a5d3cd0e40bc361a9d68e361b4e6146ceb214bc67bff36ffc"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh run view --log --job=142647232825 --repo wojons/muster 2>/dev/null > /tmp/old_log.txt; wc -l /tmp/old_log.txt; grep -c \"Demo\" /tmp/old_log.txt",
+          "exit_code": 1,
+          "output_sha": "5d5a434938a14207c8e7744b7d0d2e7fb867f8756de1c0d182403d4930e724e7"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh run view --log --job=142647232825 --repo wojons/muster 2>&1 | head -5",
+          "exit_code": 0,
+          "output_sha": "951ad11c01e876df4578e7667053b43a3041ee48d7331038ab0902fdd3ec57ed"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh api repos/wojons/muster/actions/jobs/142647232825/logs 2>&1 | head -5; echo \"exit=$?\"",
+          "exit_code": 0,
+          "output_sha": "80651324411383bf859ea6d56d79bd3755b92827c673ca5951eae26d3b4d4a51"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh api repos/wojons/muster/actions/jobs/142647232825/logs 2>/dev/null > /tmp/old_log.txt; sed 's/\\x1b\\[[0-9;]*m//g' /tmp/old_log.txt | grep -E \"asyncapi|Failed|failed|Passed\" | head -20",
+          "exit_code": 0,
+          "output_sha": "880100333685f19d1f2fe780a3436e2a6337ca536db646e4ff5b339f24755c11"
+        },
+        {
+          "tool": "run_command",
+          "command": "for j in $(gh run view 46665259347 --repo wojons/muster --json jobs --jq '.jobs[0].databaseId') $(gh run view 46660479384 --repo wojons/muster --json jobs --jq '.jobs[0].databaseId'); do echo \"== job $j ==\"; gh api repos/wojons/muster/actions/jobs/$j/logs 2>/dev/null | sed 's/\\x1b\\[[0-9;]*m//g' | grep -E \"asyncapi-kafka.sh|Failed:\" ; done",
+          "exit_code": 0,
+          "output_sha": "80909438ecdcc72a2f73876a3a8eda41a065fdbc2c011ed5d9f758142a84be77"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show --stat 91c9ce65 | head -30; ls -la demo/23-asyncapi-kafka.sh demo/run-all.sh 2>&1",
+          "exit_code": 2,
+          "output_sha": "55e4a7b3b7ca3d74bbb4b504a69955804fbccc9b750d84cf8a59aff24be6fdbc"
+        },
+        {
+          "tool": "run_command",
+          "command": "find demo -name \"23-asyncapi*\" -o -name \"*asyncapi*\" | head; ls demo | head -30",
+          "exit_code": 0,
+          "output_sha": "3c455d0988b9d72f42109529eeca0ea5cb37433fc1f2c9f38fe333fab45be326"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log --oneline -8 -- demo/demos/23-asyncapi-kafka.sh; echo ===; grep -n -iE \"skip|skipif|reason|exit 0|kafka\" demo/demos/23-asyncapi-kafka.sh | head -30",
+          "exit_code": 0,
+          "output_sha": "8d4005c445101aceada194c4848cc38a8ed92b20a7d5d8a3db50af1b55f88d50"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n -E \"SKIP|skip\" demo/demos/23-asyncapi-kafka.sh | head -20; echo \"=== run-all.sh leg handling ===\"; grep -n -E \"SKIP|SKIP_|skip|continue|Failed|Passed\" demo/run-all.sh | head -30",
+          "exit_code": 0,
+          "output_sha": "85d84dce7760f20e255e07d61265d3faa1a8f0e6ee2c28fc78e0d15bbdaf31d0"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n '130,165p' demo/run-all.sh",
+          "exit_code": 0,
+          "output_sha": "59fc366ac402cca2019a3ff3cac0770abd16e98780699f1039b5f0f34071d929"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"23-asyncapi-kafka\" demo/run-all.sh; echo ===; gh api repos/wojons/muster/actions/runs/46648844628/attempts/1 2>/dev/null --jq '{conclusion, runStartedAt: .run_started_at}' ; gh run view 46648844628 --repo wojons/muster 2>&1 | grep -A6 ANNOTATIONS | head -10",
+          "exit_code": 0,
+          "output_sha": "1917d15597dda91ac217f470d807584c5088951921bf550f36bbbf1c781126c7"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n '100,132p' demo/run-all.sh",
+          "exit_code": 0,
+          "output_sha": "df23d750f5efe955aaed09b0e7effeb4c1d75a66c930de367ad125445c6d99f6"
+        },
+        {
+          "tool": "run_command",
+          "command": "bash -n demo/demos/23-asyncapi-kafka.sh && echo \"syntax OK\"; head -30 demo/demos/23-asyncapi-kafka.sh",
+          "exit_code": 0,
+          "output_sha": "95cb2e96ed8a10429395743981ad47ed2abc5e1a8fbe8dedcfcc02b8f316d788"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh api repos/wojons/muster/actions/runs/46649161046/attempts/1 --jq '.head_sha' 2>/dev/null; git log --oneline e99dd9bc~1..094c591a 2>/dev/null | head -10; echo ===; git log --oneline --all --grep=\"kafka\" --since=\"2026-12-01\" | head -5",
+          "exit_code": 0,
+          "output_sha": "41e78ff9981119e3777c418cb9153a20d95038175e185f3c2adfb8e601a3761f"
+        },
+        {
+          "tool": "run_command",
+          "command": "for j in $(gh run view 46649161046 --repo wojons/muster --json jobs --jq '.jobs[0].databaseId'); do gh api repos/wojons/muster/actions/jobs/$j/logs 2>/dev/null | sed 's/\\x1b\\[[0-9;]*m//g' | grep -E \"asyncapi-kafka.sh|Failed:\"; done; echo \"=== board manifest for INT-CI-15 ===\"; ls .coding-hermes/board/ 2>/dev/null; grep -rn \"INT-CI-15\" .coding-hermes/board/tasks.jsonl 2>/dev/null | head -3",
+          "exit_code": 0,
+          "output_sha": "d4d736b93eea17a038680f8a9c2863e4b0afe6eeec991c5b5b9b8b4aaa6dbac2"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -c \"INT-CI-15\" .coding-hermes/board/tasks.jsonl; grep \"INT-CI-15\" .coding-hermes/board/tasks.jsonl | tail -1 | python3 -c \"import json,sys; d=json.loads(sys.stdin.read()); print(d['status'], d.get('worker_status'), d.get('commit_hash'), d.get('ci_result'), d.get('updated_at'))\"; ls .coding-hermes/board/evidence/ 2>/dev/null | head",
+          "exit_code": 0,
+          "output_sha": "afadf2ea7d41350a19651dc932048b868d736467810c1f1301e1c17928bff7e5"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh run view 46649161046 --repo wojons/muster 2>&1 | sed -n '/ANNOTATIONS/,$p' | head -12",
+          "exit_code": 0,
+          "output_sha": "56d077d787a2fe075b8943f56646f334adede3e03a0f915943ed7e6992224c07"
+        },
+        {
+          "tool": "run_command",
+          "command": "git merge-base --is-ancestor 39a6c804 094c591a && echo \"39a6c804 ancestor of 094c591a (first green run)\"; git merge-base --is-ancestor 39a6c804 12bd0c3e && echo \"39a6c804 ancestor of 12bd0c3e (second green run)\"",
+          "exit_code": 0,
+          "output_sha": "dff3c58b3f25f8c21edb3f230271b260bbf1b956eecc28e2966f2ff15c669b8c"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (criterion 1, PROOF):\\n- gh run list --repo wojons/muster --workflow CI --limit 5: 46668750315 (0d2b3949) completed success; 46665259347 (12bd0c3e) completed success; 46660479384 (094c591a) completed success; older runs 46649161046 (e99dd9bc) and 46648844628 (39a6c804) completed FAILURE.\\n- git merge-base --is-ancestor: 39a6c804 is ancestor of HEAD (0d2b3949) and of 094c591a/12bd0c3e -> green runs are at commits at-or-after 39a6c804. Run 46668750315 headSha == local HEAD 0d2b394988aac4e7e4f0329cb94e5ebbf2dcd243.\\n- Demo step log of run 46668750315 (job 142717826611, fetched via gh run view --log): line \\\"23-asyncapi-kafka.sh...   \\u2713 23-asyncapi-kafka.sh\\\" at 2026-12-01T14:35:17.6706699Z. Grep for Failed|failed|FAIL over the entire Demo step: zero matches (grep exit 1). Summary block: \\\"Passed: 35\\\" and \\\"All 35 checks passed!\\\".\\n- No Demo-step run at/after the green window reports the leg failed: runs 46660479384 (job 142688361107) and 46665259347 (job 142705348074) also show \\\"\\u2713 23-asyncapi-kafka.sh\\\" with no \\\"Failed:\\\" line. The only \\u2717 runs (39a6c804, e99dd9bc) precede the fix commits.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "93951d25c31e78485f0f21bc6d5f75b276b5fc19c09471eecd72f2cb1a9103f0"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls -la bin/openapi-cli 2>/dev/null; ls bin/ 2>/dev/null | head",
+          "exit_code": 0,
+          "output_sha": "7a44a3c152d48fcc9c38b86f81d8ea490cce3fbd248bd1e879cbd38656f35bb6"
+        },
+        {
+          "tool": "run_command",
+          "command": "timeout 240 bash demo/demos/23-asyncapi-kafka.sh > /tmp/leg23.txt 2>&1; echo \"exit_code=$?\"; tail -15 /tmp/leg23.txt",
+          "exit_code": 0,
+          "output_sha": "92887a2469c4953c54b301a22d61e94e9ea57276dd617113d679b9bef7448116"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"derived_0: The success run's head commit is at or after 39a6c804 in the main history (reachability of the proof window). -> PASS: gh run view --json shows headSha=0d2b394988aac4e7e4f0329cb94e5ebbf2dcd243 == local HEAD; `git merge-base --is-ancestor 39a6c804 HEAD` and against 094c591a/12bd0c3e both report ancestor-true.\\nderived_1: The Demo-step \\u2713 reflects a genuine end-to-end pass of the leg, not a suppressed/skipped failure (run-all.sh has no skip path; leg is network-free by design). -> PASS: demo/run-all.sh:145-132 demo loop + 159-161 summary show only pass/fail (Failed: line printed only when FAIL>0); grep -E \\\"SKIP|skip\\\" over 23-asyncapi-kafka.sh: no matches; local `bash demo/demos/23-asyncapi-kafka.sh` exit_code=0 with all steps PASS (broker harness 127.0.0.1:43343, ingest, publish x2, bounded drain, cap bound exit 4).\\nderived_2: No Demo-step run at/after the fix still reports the leg red without a named reason. -> PASS: the only runs showing \\\"\\u2717 23-asyncapi-kafka.sh\\\" + \\\"Failed: 1\\\" are 46648844628 (39a6c804) and 46649161046 (e99dd9bc), both before the first green run 46660479384; three consecutive later runs (46660479384, 46665259347, 46668750315) show \\\"\\u2713 23-asyncapi-kafka.sh\\\" with no Failed: line (job logs 142688361107, 142705348074, 142717826611).\", \"key\": \"derived_all\"}",
+          "exit_code": 0,
+          "output_sha": "e639439acbfc194a758784f83437e5b9198b3f35ebf06e08cd9fcd1a0f067a84"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS derived_0: headSha of success run 46668750315 = 0d2b3949... == local HEAD; git merge-base --is-ancestor 39a6c804 HEAD -> true; also ancestor of 094c591a and 12bd0c3e.\\nPASS derived_1: demo/run-all.sh:148-160 has no skip path (pass/fail only; \\\"Failed:\\\" printed only if FAIL>0); no SKIP in demo/demos/23-asyncapi-kafka.sh; local run of the leg: exit_code=0, output \\\"\\u2713 PASS: Demo 23 complete: AsyncAPI Kafka leg verified end to end\\\".\\nPASS derived_2: \\u2717 runs (46648844628 at 39a6c804, 46649161046 at e99dd9bc) both precede first green run 46660479384; jobs 142688361107/142705348074/142717826611 all show \\\"\\u2713 23-asyncapi-kafka.sh\\\", no \\\"Failed:\\\" line.\", \"key\": \"verified_derived\"}",
+          "exit_code": 0,
+          "output_sha": "a0cb51322862c29c838c684113421ac74a79fd72a3ff1362b5291cab2130216f"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 7240
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "The diff is a board-only bookkeeping update to the QA-MUSTER-042 row in .coding-hermes/board/tasks.jsonl (bumped updated_at to 2026-12-01 14:33:54 and appended a foreman_note confirmation paragraph); the rest of the record is byte-identical to the removed line, the JSONL line structure is preserved, the timestamp format matches the row's own prior convention, and no code, wiring, or tests are touched, so no evidenced defect exists.",
+    "review_state": {
+      "emitted": [],
+      "carried": []
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.015s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.015s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: gh run list --repo wojons/muster --workflow CI shows a completed success at a commit at or after 39a6c804, and that run's Demo step log shows the line '23-asyncapi-kafka.sh...   \u2713 23-asyncapi-kafka.sh' with no Failed count. FAILIF: any Demo-step run still reports the asyncapi kafka leg as failed without a named reason.: gh run list --repo wojons/muster --workflow CI: run 46668750315 (headSha 0d2b3949, msg 'board(muster): close wave muster-foreman-2026-12-01-12-58-27-w1\u2026') is completed/success; gh run view --json confirms {status:completed, conclusion:success, headSha:0d2b394988aac4e7e4f0329cb94e5ebbf2dcd243} == local HEAD, and `git merge-base --is-ancestor 39a6c804 HEAD` returned true, so the run is at a commit at-or-after 39a6c804. Its job 142717826611 Demo step log (gh run view --log) contains at 2026-12-01T14:35:17.6706699Z the exact line '23-asyncapi-kafka.sh...   \u2713 23-asyncapi-kafka.sh'; grep -E 'Failed|failed|FAIL' over the full Demo step returns zero matches (exit 1), and the step summary prints 'Passed: 35' / 'All 35 checks passed!'. Two earlier green runs (46660479384 @ 094c591a, 46665259347 @ 12bd0c3e, both descendants of 39a6c804) also show '\u2713 23-asyncapi-kafka.sh' with no 'Failed:' line (jobs 142688361107, 142705348074). The only runs reporting '\u2717 23-asyncapi-kafka.sh' + 'Failed: 1' are 46648844628 (39a6c804 itself) and 46649161046 (e99dd9bc), both BEFORE the first green run 46660479384, so no Demo-step run at/after the fix still reports the leg failed. [resolution 0.01; 23-asyncapi-kafka.sh]\n  \u2713 The success run's head commit is at or after 39a6c804 in the main branch history (proof window reachable): gh run view 46668750315 --json: headSha=0d2b394988aac4e7e4f0329cb94e5ebbf2dcd243 equals `git rev-parse HEAD`; `git merge-base --is-ancestor 39a6c804 HEAD` \u2192 true, and 39a6c804 is also ancestor of the two prior green-run commits 094c591a and 12bd0c3e (both commands exited 0 with the ancestor confirmation echoed).\n  \u2713 The Demo-step \u2713 reflects a genuine end-to-end pass of the kafka leg, not a suppressed or skipped failure: demo/run-all.sh:124-131 runs every demo/demos/[0-9]*.sh with only pass/fail branches and :159-161 prints 'Failed:' only when FAIL>0 (no skip path exists; grep -E 'SKIP|skip' on demo/demos/23-asyncapi-kafka.sh finds none). Local confirmation at the same HEAD: `bash demo/demos/23-asyncapi-kafka.sh` \u2192 exit_code=0 with '\u2713 PASS: Kafka broker harness ready at 127.0.0.1:43343', ingest/publish/bounded-drain PASS, cap-bound exit 4 PASS, and '\u2713 PASS: Demo 23 complete: AsyncAPI Kafka leg verified end to end' \u2014 the CI \u2713 corresponds to the same network-free leg the repo ships.\n  \u2713 No Demo-step run at or after the fix still reports the asyncapi kafka leg failed without a named reason: Checked all CI runs since 39a6c804: only 46648844628 (at 39a6c804) and 46649161046 (at e99dd9bc) show '\u2717 23-asyncapi-kafka.sh' and 'Failed: 1' in their Demo logs (fetched via gh api repos/wojons/muster/actions/jobs/{142647232825,\u2026}/logs); the three subsequent runs \u2014 46660479384, 46665259347, 46668750315, all completed success and all at descendants of 39a6c804 \u2014 show '\u2713 23-asyncapi-kafka.sh' with no Failed count. Additionally demo/demos/23-asyncapi-kafka.sh:21-27 writes any future failure reason to GITHUB_STEP_SUMMARY, satisfying the 'without a named reason' FAILIF clause structurally.\nCI run 46668750315 (completed success, headSha 0d2b3949, a descendant of 39a6c804) shows '\u2713 23-asyncapi-kafka.sh' in its Demo step log with no Failed count, the two prior green runs agree, the only \u2717 runs precede the fix window, and the leg passes end-to-end locally with exit 0.\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-01T14:42:10.878005",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-01T14:42:10.947394+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 262176,
+        "truncated": true,
+        "source": "git show 0d2b394988aa"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 51632,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "INT-CI-15"
+  }
+}
