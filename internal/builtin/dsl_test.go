@@ -3,6 +3,7 @@ package builtin
 import (
 	"bytes"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -1208,6 +1209,109 @@ func TestDslCommand_HelpDocumentsBodyTypes(t *testing.T) {
 		if !strings.Contains(help, want) {
 			t.Errorf("dsl --help missing %q; got:\n%s", want, help)
 		}
+	}
+}
+
+// =============================================================================
+// Shipped demo script guard (QA-MUSTER-042 AC2)
+// =============================================================================
+
+// taskForgeStubAddr is the address demo/scripts/dsl-builtins.star hardcodes
+// for its HTTP calls (base = "http://localhost:9801").
+const taskForgeStubAddr = "127.0.0.1:9801"
+
+// TestDslDemoScriptsRun enumerates every *.star shipped in demo/scripts/ and
+// executes each through the real DSL compile+run path — runDsl, the same
+// function the `openapi-cli dsl run` command drives — so a shipped example
+// that fails to parse, compile, or execute fails here with a message naming
+// the file (QA-MUSTER-042 AC2). The test never shells out to a built binary,
+// and fails outright if demo/scripts/ contains no *.star files to guard.
+func TestDslDemoScriptsRun(t *testing.T) {
+	scriptsDir := filepath.Join(repoRootDir(t), "demo", "scripts")
+	entries, err := os.ReadDir(scriptsDir)
+	if err != nil {
+		t.Fatalf("reading %s: %v", scriptsDir, err)
+	}
+
+	type demoScript struct {
+		name            string
+		path            string
+		requiresNetwork bool
+	}
+	var scripts []demoScript
+	for _, entry := range entries {
+		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".star") {
+			continue
+		}
+		path := filepath.Join(scriptsDir, entry.Name())
+		src, err := os.ReadFile(path)
+		if err != nil {
+			t.Fatalf("reading %s: %v", path, err)
+		}
+		// Scripts calling the HTTP builtins need something listening at the
+		// address they target (dsl-builtins.star points at the bundled Task
+		// Forge on localhost:9801); standalone scripts run without network.
+		scripts = append(scripts, demoScript{
+			name:            entry.Name(),
+			path:            path,
+			requiresNetwork: strings.Contains(string(src), "http_"),
+		})
+	}
+	if len(scripts) == 0 {
+		t.Fatalf("no *.star scripts found in %s; the guard expects shipped demo examples", scriptsDir)
+	}
+
+	// Stub the Task Forge endpoints the network-dependent scripts hit so the
+	// run leg stays hermetic. If the port is already taken (e.g. the real
+	// demo service running), skip only those scripts' run leg instead of
+	// failing on an environment quirk — the guard for standalone scripts is
+	// unaffected. See taskForgeStubHandler for why one stub covers all.
+	var bindErr error
+	stubUp := false
+	for _, s := range scripts {
+		if !s.requiresNetwork {
+			continue
+		}
+		ln, listenErr := net.Listen("tcp", taskForgeStubAddr)
+		if listenErr != nil {
+			bindErr = listenErr
+			t.Logf("port %s unavailable (%v); the run leg for HTTP-dependent demo scripts cannot start its stub", taskForgeStubAddr, listenErr)
+			break
+		}
+		srv := &http.Server{Handler: http.HandlerFunc(taskForgeStubHandler)}
+		go func() { _ = srv.Serve(ln) }()
+		t.Cleanup(func() { _ = srv.Close() })
+		stubUp = true
+		break
+	}
+
+	for _, s := range scripts {
+		s := s
+		t.Run(s.name, func(t *testing.T) {
+			if s.requiresNetwork && !stubUp {
+				t.Skipf("script %s calls the HTTP builtins but port %s is unavailable (%v), so its run leg cannot execute", s.name, taskForgeStubAddr, bindErr)
+			}
+			if err := runDsl(nil, []string{"dsl", s.path}, false); err != nil {
+				t.Errorf("shipped demo script %s does not run through the real DSL compile+run path (`openapi-cli dsl run`): %v", s.path, err)
+			}
+		})
+	}
+}
+
+// taskForgeStubHandler answers generously whatever the network-dependent demo
+// scripts request: writes get 201 with a JSON object, reads get 200 with a
+// JSON array. The builtin treats any real HTTP response as a value (only
+// transport failures abort a script), so the stub does not need per-endpoint
+// fidelity — it just needs to look like a live server.
+func taskForgeStubHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	switch r.Method {
+	case http.MethodPost, http.MethodPut:
+		w.WriteHeader(http.StatusCreated)
+		_, _ = w.Write([]byte(`{"id":1}`))
+	default:
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`[]`))
 	}
 }
 

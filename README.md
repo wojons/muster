@@ -174,7 +174,7 @@ openapi-cli request GET https://api.example.com/admin --auth myapi
 openapi-cli request GET https://api.example.com/data --wasm-plugin ./transform.wasm
 
 # Starlark DSL
-openapi-cli dsl run workflow.star
+openapi-cli dsl run demo/scripts/workflow.star
 ```
 
 ### Webhook subscriptions

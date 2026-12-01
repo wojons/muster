@@ -286,10 +286,10 @@ $ openapi-cli dsl run demo/scripts/workflow.star --verbose
 Input: hello world
 Output: HELLO WORLD
 Success: Data validated and transformed
-input_data = "hello world"
-output = "HELLO WORLD"
 transform_data = <function transform_data>
 validate_data = <function validate_data>
+workflow = <function workflow>
+input_data = "hello world"
 ```
 
 All global bindings — functions as well as values — are listed after the script's own output (binding order may vary between runs). Without `--verbose`, only the `print()` lines appear.
