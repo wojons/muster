@@ -144,6 +144,24 @@ func handleRequest(cfg *config.Config, method, targetURL string, headers, params
 		return fmt.Errorf("parse URL: %w", err)
 	}
 
+	// REVIEW-MUSTER-19: a scheme-less target (a bare path such as "/health")
+	// parses with an empty scheme and used to surface as the generic
+	// `unsupported scheme ""` diagnostic, which left the caller with no way
+	// to recover. When the scheme is missing entirely, name the way out
+	// instead: pass a full http(s) URL, or use the generator
+	// (openapi-cli generate), which emits ready-made request commands that
+	// carry the spec's base URL. Targets with a present-but-unsupported
+	// scheme (ftp://, gopher://) still fall through to validateURLScheme
+	// below, unchanged.
+	if parsedURL.Scheme == "" {
+		// Derive the example from the caller's own path so the hint shows
+		// the target in recoverable form ("health" and "/health" both
+		// render as https://host/health); an empty path shows the bare host.
+		examplePath := "/" + strings.TrimPrefix(parsedURL.Path, "/")
+		return fmt.Errorf("target %q has no URL scheme: a full http(s) URL is required (e.g. https://host%s), or use a generated command (openapi-cli generate)",
+			targetURL, examplePath)
+	}
+
 	if err := validateURLScheme(parsedURL.Scheme); err != nil {
 		return fmt.Errorf("invalid URL scheme: %w", err)
 	}
