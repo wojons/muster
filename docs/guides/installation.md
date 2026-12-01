@@ -13,7 +13,7 @@ source**.
 
 ## Prerequisites
 
-- **Go 1.26.10+** (see `go.mod`; older toolchains get a hard toolchain error)
+- **Go ≥ the version declared in `go.mod`** (currently 1.26.11; older toolchains get a hard toolchain error)
 - **A C compiler** — `gcc` or `clang`. SQLite support is a CGO package
   (`github.com/mattn/go-sqlite3`) and `make` builds with `CGO_ENABLED=1`, so
   without one `make build-cli` stops with
@@ -142,7 +142,7 @@ go.mod requires go >= 1.26.10
 ```
 
 **Solution**: your installed Go is older than the version in `go.mod`.
-Upgrade to Go 1.26.10+ (see https://go.dev/dl).
+Upgrade to the Go version declared in your checked-out `go.mod` (currently 1.26.11; see https://go.dev/dl).
 
 ### First build is slow / network errors
 
