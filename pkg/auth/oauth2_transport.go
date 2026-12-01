@@ -80,6 +80,30 @@ func bearerValue(token *Token) string {
 	return scheme + " " + token.AccessToken
 }
 
+// http3Capable mirrors pkg/client's exported HTTP3Capable interface
+// (interface{ SupportsHTTP3() bool }) structurally — OAuth2Transport wraps
+// transports that may be HTTP/3-capable, and a client gate on that
+// interface must see through the wrapper without pkg/auth importing
+// pkg/client.
+type http3Capable interface {
+	SupportsHTTP3() bool
+}
+
+// SupportsHTTP3 reports whether the wrapped base transport can attempt
+// HTTP/3, so a transport chain that recognizes HTTP3Capable wrappers
+// treats OAuth2Transport exactly like the transport it wraps.
+func (t *OAuth2Transport) SupportsHTTP3() bool {
+	if t == nil {
+		return false
+	}
+	base := t.Base
+	if base == nil {
+		base = http.DefaultTransport
+	}
+	capable, ok := base.(http3Capable)
+	return ok && capable.SupportsHTTP3()
+}
+
 // cloneRequestWithAuth returns a copy of req with Authorization set to
 // value. The original body reader cannot be reused after the first send;
 // retryableRequest handles that concern for the retry path.

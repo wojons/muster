@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
 	"net/url"
 	"os"
 	"strings"
@@ -119,6 +120,24 @@ var resolveRequestCredential = func(name string) (auth.CredentialHeader, error) 
 	return auth.ResolveCredentialHeader(kc, name)
 }
 
+// resolveRequestOAuth2Source returns the OAuth2 token source backing a
+// stored credential, or nil when the credential is not an oauth2 one (no
+// grant config) — the seam the request command uses to wrap its transport
+// in auth.OAuth2Transport, sharing the same process-level source (and its
+// cached token) that credential resolution drives. Package-level var, same
+// test-seam pattern as resolveRequestCredential.
+var resolveRequestOAuth2Source = func(name string) *auth.OAuth2TokenSource {
+	kc, err := auth.NewKeychain()
+	if err != nil {
+		return nil
+	}
+	ts, err := auth.StoredOAuth2TokenSource(kc, auth.CredentialConfigDir(), name)
+	if err != nil {
+		return nil
+	}
+	return ts
+}
+
 func handleRequest(cfg *config.Config, method, targetURL string, headers, params []string, output string, verbose bool, timeout time.Duration, httpBody, wasmPlugin, authName string) error {
 	parsedURL, err := url.Parse(targetURL)
 	if err != nil {
@@ -197,6 +216,33 @@ func handleRequest(cfg *config.Config, method, targetURL string, headers, params
 	var clientOpts []client.ClientOption
 	clientOpts = append(clientOpts, client.WithTimeout(timeout))
 	clientOpts = append(clientOpts, client.WithHTTPVersion(version))
+	// OAuth2 credentials: the resolved header is a cached token that can
+	// be stale the moment it is attached (revoked server-side before its
+	// expiry). Wrapping the version transport in auth.OAuth2Transport
+	// makes a server-side 401 re-mint from the SAME source resolution
+	// used and retry once, so the command self-heals instead of failing.
+	// WithTransport re-installs the exchange transport, so it must come
+	// after WithHTTPVersion (which installs one too) and before the
+	// WithRateLimiter/WithCache wrappers (which wrap whatever exists).
+	if authName != "" {
+		if oauth2Source := resolveRequestOAuth2Source(authName); oauth2Source != nil {
+			var base http.RoundTripper
+			switch version {
+			case client.HTTPVersion11:
+				base = client.HTTP11Transport()
+			case client.HTTPVersion3:
+				// A nil recorder only loses the fallback RECORD; the
+				// QUIC-attempt-then-HTTP/2 behavior is in the transport.
+				base = client.HTTP3FallbackTransport(nil)
+			default:
+				base = client.DefaultTransport()
+			}
+			clientOpts = append(clientOpts, client.WithTransport(&auth.OAuth2Transport{
+				Base:   base,
+				Source: oauth2Source,
+			}))
+		}
+	}
 	// Retries are on by default (3 attempts: the first try plus up to two
 	// retries on 429/500/502/503/504) and MUSTER_MAX_RETRIES=0 disables them.
 	// cfg.RetryAttempts applies the config file key, the environment variable

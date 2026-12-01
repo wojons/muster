@@ -176,6 +176,46 @@ func ResetOAuth2TokenSources() {
 	clearOAuth2SourceRegistry()
 }
 
+// StoredOAuth2TokenSource returns the process-shared token source backing
+// the named stored oauth2 credential so several surfaces — credential
+// resolution (Authorization headers) and the request command's transport
+// wrapping (401 re-mint-and-retry) — drive ONE cache, and a re-mint on
+// either side is visible to the other. It returns (nil, nil) when the
+// credential has no oauth2 grant config (i.e. it is not an oauth2
+// credential); errors cover a present-but-broken config or a missing
+// keychain secret, and never echo the secret.
+func StoredOAuth2TokenSource(kc Keychain, dir, name string) (*OAuth2TokenSource, error) {
+	key := oauth2SourceKey(dir, name)
+	if cached, ok := oauth2SourceRegistry.Load(key); ok {
+		if ts, ok := cached.(*OAuth2TokenSource); ok && ts != nil {
+			return ts, nil
+		}
+	}
+
+	cfg, ok := LoadOAuth2CredentialConfig(dir, name)
+	if !ok || strings.TrimSpace(cfg.TokenURL) == "" {
+		return nil, nil
+	}
+
+	secret, err := kc.Get(credentialServiceName, name)
+	if err != nil {
+		if err == ErrNotFound {
+			return nil, fmt.Errorf(
+				"credential %q not found: add it first with 'auth add --name %s --type oauth2 --token-url <url> --client-id <id> --client-secret <secret>'",
+				name, name)
+		}
+		return nil, fmt.Errorf("read credential %q: %w", name, err)
+	}
+
+	flow, err := NewClientCredentialsFlow(cfg.ClientID, secret, cfg.TokenURL, cfg.Scopes)
+	if err != nil {
+		return nil, fmt.Errorf("credential %q: %w", name, err)
+	}
+	ts := NewOAuth2TokenSource(flow)
+	oauth2SourceRegistry.Store(key, ts)
+	return ts, nil
+}
+
 // ResolveOAuth2Credential drives a stored OAuth2 client-credentials
 // credential: it loads the stored config, fetches the client secret from
 // the keychain, mints (or reuses) a token via ClientCredentialsFlow and
@@ -185,33 +225,14 @@ func ResetOAuth2TokenSources() {
 // generated commands, reloaded commands) reaches it through the same
 // --auth NAME entry point as the other credential types.
 func ResolveOAuth2Credential(kc Keychain, dir, name string) (CredentialHeader, error) {
-	cfg, ok := LoadOAuth2CredentialConfig(dir, name)
-	if !ok || strings.TrimSpace(cfg.TokenURL) == "" {
+	source, err := StoredOAuth2TokenSource(kc, dir, name)
+	if err != nil {
+		return CredentialHeader{}, err
+	}
+	if source == nil {
 		return CredentialHeader{}, fmt.Errorf(
 			"credential %q has no oauth2 config: re-add it with 'auth add --name %s --type oauth2 --token-url <url> --client-id <id> --client-secret <secret>'",
 			name, name)
-	}
-
-	secret, err := kc.Get(credentialServiceName, name)
-	if err != nil {
-		if err == ErrNotFound {
-			return CredentialHeader{}, fmt.Errorf(
-				"credential %q not found: add it first with 'auth add --name %s --type oauth2 --token-url <url> --client-id <id> --client-secret <secret>'",
-				name, name)
-		}
-		return CredentialHeader{}, fmt.Errorf("read credential %q: %w", name, err)
-	}
-
-	key := oauth2SourceKey(dir, name)
-	cached, _ := oauth2SourceRegistry.Load(key)
-	source, _ := cached.(*OAuth2TokenSource)
-	if source == nil {
-		flow, err := NewClientCredentialsFlow(cfg.ClientID, secret, cfg.TokenURL, cfg.Scopes)
-		if err != nil {
-			return CredentialHeader{}, fmt.Errorf("credential %q: %w", name, err)
-		}
-		source = NewOAuth2TokenSource(flow)
-		oauth2SourceRegistry.Store(key, source)
 	}
 
 	token, err := source.Token()
