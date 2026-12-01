@@ -1,6 +1,6 @@
 # Protocol Adapters: Design Authority
 
-**Status**: 🚧 DRAFT — design only, no protocol code landed  
+**Status**: 🚧 ADAPTERS LANDING — OpenAPI remains the first adapter; five more are implemented and wired to both the CLI and MCP: gRPC (PROTO-002 unary, PROTO-003 streaming, PROTO-016 schema surface), GraphQL (PROTO-005 queries/mutations, PROTO-022 subscriptions), JSON-RPC 2.0/OpenRPC (PROTO-004), SOAP/WSDL (PROTO-008) and AsyncAPI 3.x (PROTO-021/023, Kafka transport). The pipeline and cross-cutting contracts in this document remain the design authority for every new adapter; the §1.2/§4.7 transport-stage dimension has also landed (HTTP/2 PROTO-014, HTTP/3 PROTO-015).  
 **Version**: 1.1.0  
 **Last Updated**: 2026-09-26  
 **Component**: Architecture (all protocols)  
@@ -10,7 +10,7 @@
 
 ## Executive Summary
 
-Muster today is an OpenAPI-3.x-only engine: `pkg/openapi` parses OpenAPI 3.x documents (kin-openapi v0.149.0), `pkg/generator` turns them into cobra commands, `pkg/mcp` turns them into MCP tools, and `pkg/client` executes HTTP. gRPC has since landed as the first non-OpenAPI adapter (`pkg/protocol/grpc`, PROTO-002 unary + PROTO-003 streaming), and `google.golang.org/protobuf` is a **direct** dependency of it (go.mod carries no `// indirect` marker; `go list -m` → `direct=true`; `go mod why` → `pkg/protocol/grpc` → `encoding/protojson`). GraphQL, JSON-RPC (client-side), AsyncAPI and SOAP client code are still absent.
+Muster today is an OpenAPI-3.x-first engine: `pkg/openapi` parses OpenAPI 3.x documents (kin-openapi v0.149.0), `pkg/generator` turns them into cobra commands, `pkg/mcp` turns them into MCP tools, and `pkg/client` executes HTTP. Five further adapters have since landed on the same pipeline contract, each with its own package, CLI group and MCP surface: gRPC (`pkg/protocol/grpc`, PROTO-002 unary + PROTO-003 streaming, PROTO-016 `.proto` schema surface), GraphQL (`pkg/protocol/graphql`, PROTO-005 queries/mutations + PROTO-022 subscriptions), JSON-RPC 2.0/OpenRPC (`pkg/protocol/jsonrpc`, PROTO-004), SOAP/WSDL (`pkg/protocol/soap`, PROTO-008) and AsyncAPI 3.x over Kafka (`pkg/protocol/asyncapi`, PROTO-021/023); `google.golang.org/protobuf` is a **direct** dependency of the gRPC adapter (go.mod carries no `// indirect` marker; `go list -m` → `direct=true`). Per-adapter gate evidence: `go test -short ./pkg/protocol/grpc/ ./pkg/protocol/graphql/ ./pkg/protocol/jsonrpc/ ./pkg/protocol/soap/ ./pkg/protocol/asyncapi/ ./internal/builtin/ ./pkg/mcp/` and the numbered demo legs (`demo/demos/11-proto-schema.sh`, `19-http2-transport.sh`, `20-http3-transport.sh`, `21-soap-adapter.sh`, `22-graphql-subscriptions.sh`, `23-asyncapi-kafka.sh`). Not yet landed: the non-Kafka AsyncAPI transports (AMQP/MQTT/NATS/WebSocket).
 
 This spec makes **OpenAPI the first adapter, not the engine**. It defines:
 
