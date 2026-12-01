@@ -10,6 +10,8 @@ import (
 	"strings"
 	"time"
 
+	"net/url"
+
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
@@ -109,6 +111,23 @@ Use --list to inspect the current persisted store, or --clear to remove it.`,
 			resolution := resolveGenerateBaseURL(baseURL, baseURLExplicit, result.Document)
 			baseURLPath := resolution.URL
 			fmt.Println(resolution.Describe())
+			// REVIEW-MUSTER-15: disclose when the spec's declared server
+			// origin differs from the fetch origin, so a resolved-but-unexpected
+			// base URL (e.g. http://localhost:9803 bound while fetching port 19103)
+			// is visible instead of silently persisted.
+			if specSourceURL != "" && result.Document != nil && len(result.Document.Servers) > 0 && result.Document.Servers[0] != nil {
+				specServer := result.Document.Servers[0].URL
+				if strings.Contains(specServer, "://") {
+					if su, err := url.Parse(specServer); err == nil {
+						if fu, ferr := url.Parse(specSourceURL); ferr == nil {
+							if su.Host != "" && fu.Host != "" && !strings.EqualFold(su.Host, fu.Host) {
+								fmt.Printf("Warning: spec declares server URL %s but was fetched from %s; persisted base URL is %s (per spec servers[0])\n",
+									specServer, specSourceURL, baseURLPath)
+							}
+						}
+					}
+				}
+			}
 			// PROTO-006: the generator must never return an empty command
 			// set for a document that parsed successfully. The one measured
 			// way a 2.0 document could produce zero commands was a missing

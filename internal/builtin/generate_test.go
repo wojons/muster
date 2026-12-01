@@ -1744,3 +1744,26 @@ func TestGenerateCommand_RequiredBodyPropsPersistAndEnforce_QAMUSTER036(t *testi
 	require.Contains(t, err.Error(), "--title")
 	require.Equal(t, 0, hits, "the refusal must happen before any network I/O")
 }
+
+// TestGenerateCommand_ReviewMuster15SpecServerFetchOriginMismatch covers the
+// disclosure added for REVIEW-MUSTER-15: a spec fetched over http(s) whose
+// declared servers[0] points at a different host must produce a warning naming
+// both origins.
+func TestGenerateCommand_ReviewMuster15SpecServerFetchOriginMismatch(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	t.Setenv("MUSTER_BASE_URL", "")
+
+	specSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"openapi":"3.0.0","info":{"title":"Review API","version":"1.0.0"},"servers":[{"url":"http://localhost:9803"}],"paths":{"/projects":{"get":{"operationId":"list-projects","responses":{"200":{"description":"ok"}}}}}}`))
+	}))
+	defer specSrv.Close()
+
+	cfg := &config.Config{}
+	generate := newGenerateCommand(cfg)
+	out, err := captureStdout(func() error { return generate.RunE(generate, []string{specSrv.URL}) })
+	require.NoError(t, err)
+	require.Contains(t, out, "Warning: spec declares server URL http://localhost:9803")
+	require.Contains(t, out, "but was fetched from "+specSrv.URL)
+}
