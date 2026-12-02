@@ -1,0 +1,59 @@
+DOC-11-R2 — configuration.md env-table completeness, evidence
+
+Row: DOC-11-R2 "configuration.md still claims its env table is 'the complete set
+the CLI reads'; 3+ shipped MUSTER_ vars are read and absent"
+Commit: 9a5f6f59 (docs/guides/configuration.md, scripts/check-env-docs.sh)
+Tick: muster-foreman-2026-12-02-01-36-56
+
+AC1 — the five named vars, plus five more the same sweep found, are documented
+with effect and default taken from the source line:
+  MUSTER_AUTH_TYPE                 cmd/mcp-server/main.go:85-93
+  MUSTER_STRICT_VALIDATION         cmd/mcp-server/main.go:100-121
+  MUSTER_TENANT_ID                 cmd/daemon/main.go:64-69
+  MUSTER_BACKEND_TOKEN_FILE        cmd/daemon/main.go:253-255
+  MUSTER_DAEMON_CLIENT_TOKEN_FILE  cmd/daemon/main.go:256-258
+  MUSTER_COMMAND_CACHE             pkg/generator/generator.go:1969-1974
+  MUSTER_CLI_METRICS_PATH          internal/monitoring/textfile.go:67-75
+  MUSTER_MCP_METRICS_PATH          internal/monitoring/textfile.go:44-52
+  MUSTER_TEXTFILE_DIR              internal/monitoring/textfile.go:44-75
+  MUSTER_TEXTFILE_MODE             internal/monitoring/textfile.go:29-40
+
+AC2 — the completeness sentence is scoped to shipped non-test code across the
+three binaries and points at the new "Test-only variables" section (15 names).
+
+AC3/AC4 — live differential and checker output, re-run for this record:
+
+### git rev-parse HEAD
+9a5f6f590792910e9b9b0aeff74857e44c4133f7
+
+### ./scripts/check-env-docs.sh   (green, shipped tree)
+check-env-docs: ok — all 27 shipped MUSTER_* variables are documented in docs/guides/configuration.md
+RC=0
+
+### differential (shipped = non-test .go; documented = the guide)
+shipped=27 documented=42
+--- shipped NOT documented (want: empty) ---
+--- documented NOT shipped outside tests (test-only table) ---
+MUSTER_API_HTTP_PORT
+MUSTER_API_METRICS_PORT
+MUSTER_AUDIT_LOGW
+MUSTER_CONFIG_DIR
+MUSTER_DAEMON_PORT
+MUSTER_DB_PORT
+MUSTER_GRAFANA_PORT
+MUSTER_NGINX_HTTPS_PORT
+MUSTER_NGINX_HTTP_PORT
+MUSTER_PROMETHEUS_PORT
+MUSTER_REDIS_PORT
+MUSTER_SECCOMP_PROBE
+MUSTER_SECCOMP_TESTS
+MUSTER_TENANT_CLI_HELPER
+MUSTER_TEST_WAVE
+
+### RED proof: same check against a copy with one row stripped
+check-env-docs: FAIL — shipped variable(s) missing from /tmp/env-docs-redproof.GwAcYQ.md:
+  MUSTER_COMMAND_CACHE
+RC=1
+
+### the retired claim (must be absent)
+absent — ok

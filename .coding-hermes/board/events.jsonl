@@ -1287,3 +1287,4 @@
 {"id":1795164467717878330,"timestamp":"2026-12-02 01:05:19.269315","event_type":"task_completed","task_id":"QA-MUSTER-064","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"dc0cf42a\"}"}
 {"id":1795164467717878331,"timestamp":"2026-12-02 01:05:19.339103","event_type":"task_completed","task_id":"RELEASE-021","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"43620970\"}"}
 {"id":1795164467717878332,"timestamp":"2026-12-02 01:05:19.404976","event_type":"task_completed","task_id":"RELEASE-027","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"c2ce6416\"}"}
+{"id":1795164467717878333,"timestamp":"2026-12-02 02:48:33.093841","event_type":"task_completed","task_id":"DOC-11-R2","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"a7c36663\"}"}
