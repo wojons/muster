@@ -316,19 +316,52 @@ panics.
 
 ## 5. Collection path
 
-- **Scrape job** (to be added to `/root/fleet-monitoring/prometheus/prometheus.yml`
-  by whoever owns the monitoring stack — *not by this audit*):
+**Landed 2026-12-02 (OBS-MUSTER-7).** The scrape job is live in the fleet
+Prometheus. The literal `127.0.0.1:9110` target proposed below is
+**unsatisfiable** and is not what shipped: Prometheus runs on `fleet-monitor`
+(100.122.154.108) while the daemon runs on the work box (100.97.236.14), so
+`127.0.0.1` on the monitoring host is the monitoring host itself.
+
+- **Daemon listener — unchanged by design.** `127.0.0.1:9110/metrics`
+  (override with `--metrics-addr`), loopback-validated at startup
+  (`cmd/daemon/main.go`), serving only `/metrics`. `muster-daemon.service`
+  (systemd `--user` on the work box) keeps it running.
+
+- **Tailnet side-door — the fleet collection path for daemon metrics.**
+  `muster-metrics-tailnet.service` (systemd `--user`) runs
+  `socat TCP-LISTEN:9110,bind=<tailnet IPv4>,fork,reuseaddr TCP:127.0.0.1:9110`.
+  The relay dials loopback, so the daemon's bind validation is untouched and
+  exposure is tailnet-only — the same shape as the task-router and hermes-cost
+  relays. Loopback-only binding stays a property of the product; the relay is
+  host configuration, not a code change.
+
+- **Scrape job** in `/root/fleet-monitoring/stack/prometheus/prometheus.yml`
+  (mounted read-only at `/etc/prometheus/prometheus.yml`):
 
   ```yaml
   - job_name: muster
+    metrics_path: /metrics
     scrape_interval: 30s
     static_configs:
-      - targets: ['127.0.0.1:9110']
-        labels:
-          host: <hostname>
-          product: muster
-          service: daemon
+      - targets: ['100.97.236.14:9110']
+        labels: { host: karahermes-mde-7840hs, product: muster, service: daemon }
   ```
+
+  `product`/`service` ride on the target, not the job: promtool v3.15 rejects a
+  job-level `labels` key.
+
+- **Alert** — `MusterDaemonDown` in `alerts/rules/muster.yml`:
+  `expr: max(muster_daemon_up) == 0 or up{job="muster"} == 0`, `for: 5m`. The
+  second arm is required, not decoration: when the daemon is stopped its
+  `muster_daemon_up` series disappears from the TSDB and `max()` over no series
+  is empty, never zero — the literal expression alone could never fire on the
+  outage it is named for.
+
+- **Proven 2026-12-02** — `up{job="muster"} = 1`, target health `up`,
+  `max by (product,service) ({__name__=~"muster_.*"})` returns
+  `product="muster", service="daemon"`, 22 `muster_*` lines at the endpoint;
+  stopping the daemon raised `MusterDaemonDown` (firing after the 5m window) and
+  restarting it resolved the alert with `up` back to 1.
 
 - **textfile collector** for `mcp-server`/`cli`: point node_exporter at a
   directory (e.g. `/var/lib/node_exporter/textfile`) and have the binaries write
