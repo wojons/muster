@@ -4,6 +4,22 @@
 
 Muster reads an OpenAPI specification and generates executable commands — no codegen, no boilerplate, no SDK install. Point it at a spec URL and go.
 
+## When to use muster (and when not to)
+
+Muster is the runtime bridge in a stack: it parses the OpenAPI document when it runs and exposes the same spec as a CLI, an MCP server, and a Unix-socket proxy daemon, with no generated source or SDK build step. The composition is deliberate — muster provides the shared runtime surface, while typed clients still live in the application repos whose language, build, and release process own them.
+
+Use muster when you want one spec to serve both people and agents without checking generated code into every repo, when several local processes should share one upstream connection, or when a daemon should hold an upstream credential on the caller's behalf.
+
+Other tools overlap but make a different trade:
+
+- [FastMCP](https://gofastmcp.com/) is a Python framework for writing MCP servers in application code (it also offers an OpenAPI integration); choose it when the server's logic belongs in Python beside your app.
+- [openapi-mcp-generator](https://github.com/abutbul/openapi-mcp-generator) converts a spec into a generated MCP server project that you then own and deploy; choose it when generated source in your repo is the wanted artifact.
+- [OpenAPI Generator](https://openapi-generator.tech/) generates typed client libraries, server stubs, and documentation for many languages; choose it when compile-time types are the point.
+
+When not to use muster: if a static, compile-time typed SDK is the only deliverable, or if you do not want runtime spec parsing and a proxy layer, generate a client with OpenAPI Generator (or use the upstream SDK) instead.
+
+The daemon carries the credential-isolation case. `--backend-token-file` is read once at startup and never logged; the daemon injects it as `Authorization: Bearer` or `X-API-Key` on every proxied request, replacing any caller-supplied value, so app code never receives the upstream secret. Because that makes the daemon an authenticated upstream identity, `--backend-token-file` requires `--client-token-file`, and a request without that separate client token is refused before it reaches the upstream.
+
 ## What you get
 
 | Surface | Binary / Import | For |
