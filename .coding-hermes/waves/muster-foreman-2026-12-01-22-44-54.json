@@ -1,0 +1,62 @@
+{
+  "tick_id": "muster-foreman-2026-12-01-22-44-54",
+  "project": "muster",
+  "created_at": "2026-12-01T17:52:00-05:00",
+  "base": "origin/main",
+  "base_sha": "4e4947e0",
+  "wave_budget": 12,
+  "wave_size": 7,
+  "seam_note": "31 ready rows collapse to 7 file seams; 15 [HARNESS] rows share ~/.hermes/scripts/bunker-qa.sh (not git-tracked, one writer max) so only QA-MUSTER-059 ships this tick; DOC-20/21/23/11-R2 share docs/guides/configuration.md so only DOC-20 ships; README-064/065/066 + REVIEW-17/20 share README.md so only README-064 ships. Rows below are mutually disjoint by fence.",
+  "ownership_receipt": {
+    "canonical_root": "/home/kara/wojons/muster",
+    "branch": "main",
+    "porcelain": "clean",
+    "parity": "0 0 (HEAD == origin/main 4e4947e0)",
+    "census": "no live checkout owner; ownership.py absent in this repo (fleet helper not installed); stale September continuation tick superseded - tree clean, nothing to recover"
+  },
+  "handbook": "absent: no docs/handbook/OUTLINE.md or README.md (established disposition from prior waves; doc rows verified against source, not the handbook)",
+  "premise_checks": {
+    "QA-MUSTER-059": "classifier ladder at bunker-qa.sh ~4540-4551 confirmed: rc=124/127/infra handled, else grades ANY rc OK 'fails fast on disconnect'; reproducer 7d187222 named in row",
+    "DOC-20": "live hits confirmed: docs/LINUX-INSTALLATION-GUIDE.md:404 + docs/guides/configuration.md:459 (cache clear/stats); no cache verb exists",
+    "DOC-24": "docs/guides has no soap doc; commands.md has no protocol soap row; binary HAS protocol soap (help verified live)",
+    "README-064": "README has 6 'pinned' hits; demo/requirements.txt is a floor (flask>=2.0), no lock/constraints file",
+    "QA-MUSTER-064": "build.yml carries actions/cache@v3 on ~/go/pkg/mod at lines ~22 and ~61 over setup-go@v5 (go 1.26.11) - duplicate cache confirmed",
+    "RELEASE-021": "PREMISE DRIFT: gh api releases length=1 (v0.2.0 published by RELEASE-014 wave). Row still live: v0.1.0/v0.1.1 backfill still required (AC wants >=2 releases)",
+    "RELEASE-027": "git ls-remote --heads origin = 37 refs (row said 34 - drift to note); 9 non-default refs with unreachable commits to re-count live"
+  },
+  "intended_worker_seat": {
+    "model": "glm-5.3-flash",
+    "provider": "opencode-go"
+  },
+  "actual_dispatch": {
+    "method": "CLI first: hermes chat --query-file -Q x7 -> ALL 7 died 'Gateway did not answer session.create' (13min retry then exit 1; 1 husk session per worktree). Fallback per gateway-direct-dispatch skill: HTTP POST /v1/responses (Bearer API_SERVER_KEY), smoke 200 in 61s.",
+    "seat_readback": "smoke + worker sessions: model=glm-5.3-flash, billing_provider=zai-glm-default @ https://api.z.ai/api/coding/paas/v4/ - commanded provider 'opencode-go' is NOT a configured slug (only opencode-go-2 exists), so the request silently serves the zai coding-plan lane at the same commanded model; disclosed, not switched (same rout as the 21:41 tick)",
+    "http_sessions": {
+      "QA-MUSTER-059": "4f5e5438-f2da",
+      "DOC-20": "19dcf6d8-05df",
+      "DOC-24": "7cbed356-dd76",
+      "README-064": "e7a65245-c571",
+      "QA-MUSTER-064": "7f336a4f-24fc",
+      "RELEASE-021": "a1950f89-56a1",
+      "RELEASE-027": "pending (gateway 429 max-75 concurrent runs at fire time; retry loop armed)"
+    },
+    "husks": "1 dead CLI husk session per worktree from the failed session.create path; harmless, disclosed"
+  },
+  "rows": [
+    {"id": "QA-MUSTER-059", "priority": "P2", "worktree": "/home/kara/worktrees/muster-QA-MUSTER-059", "branch": "wt/QA-MUSTER-059", "fence": ["~/.hermes/scripts/bunker-qa.sh (outside repo, direct edit w/ backup)", ".coding-hermes/board/evidence/QA-MUSTER-059-classifier-fix.md"], "gitreins": "in_progress"},
+    {"id": "DOC-20", "priority": "P4", "worktree": "/home/kara/worktrees/muster-DOC-20", "branch": "wt/DOC-20", "fence": ["docs/guides/configuration.md", "docs/LINUX-INSTALLATION-GUIDE.md", "docs/_build (tracked pages for these two only)"], "gitreins": "in_progress"},
+    {"id": "DOC-24", "priority": "P4", "worktree": "/home/kara/worktrees/muster-DOC-24", "branch": "wt/DOC-24", "fence": ["docs/guides/soap-adapter.md (new)", "docs/guides/commands.md", "docs/_build (tracked pages changed by this row only)"], "gitreins": "in_progress"},
+    {"id": "README-064", "priority": "P4", "worktree": "/home/kara/worktrees/muster-README-064", "branch": "wt/README-064", "fence": ["demo/requirements.txt", "README.md (only if path b)"], "gitreins": "in_progress"},
+    {"id": "QA-MUSTER-064", "priority": "P4", "worktree": "/home/kara/worktrees/muster-QA-MUSTER-064", "branch": "wt/QA-MUSTER-064", "fence": [".github/workflows/build.yml"], "gitreins": "in_progress", "special": "worker pushes branch + opens PR for hosted CI proof; foreman merges"},
+    {"id": "RELEASE-021", "priority": "P2", "worktree": "/home/kara/worktrees/muster-RELEASE-021", "branch": "wt/RELEASE-021", "fence": ["(external gh api; evidence note only)"], "gitreins": "in_progress"},
+    {"id": "RELEASE-027", "priority": "P2", "worktree": "/home/kara/worktrees/muster-RELEASE-027", "branch": "wt/RELEASE-027", "fence": [".coding-hermes/board/evidence/RELEASE-027-branch-inventory-2026-12-01.md (new)"], "gitreins": "in_progress"}
+  ],
+  "not_dispatched_reasons": [
+    "QA-MUSTER-025/025-R2-R2/026/027/033/047/048/049/050/051/056/057/058/060: same seam as QA-MUSTER-059 (~/.hermes/scripts/bunker-qa.sh) - one harness writer per tick",
+    "DOC-21/DOC-23/DOC-11-R2: same seam as DOC-20 (docs/guides/configuration.md)",
+    "README-065/README-066/REVIEW-MUSTER-17/REVIEW-MUSTER-20: same seam as README-064 (README.md)",
+    "REVIEW-MUSTER-27 (P3): reproduction row needing clean-agent battery run - deferred, harness seam saturated",
+    "DF-063 (P2): requires Go toolchain install on bunker-las-02/03 = host mutation outside wave scope; prior evidence recorded 2026-11-21",
+    "RELEASE-028 (P2): owner-gated - Dependabot enable requires repository administrator"
+  ]
+}
