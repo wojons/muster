@@ -365,8 +365,9 @@ run <code>openapi-cli grpc call --help</code>.</p>
 <p>Protocol families other than OpenAPI and gRPC mount under the <code>protocol</code>
 group (specs/PROTOCOLS.md §5.1; root OpenAPI verbs stay at the top level).
 The GraphQL adapter is covered in the
-<a href="graphql-adapter.md">GraphQL Adapter guide</a>; the JSON-RPC adapter is
-documented below. Implementation: <code>internal/builtin/protocol.go</code>.</p>
+<a href="graphql-adapter.md">GraphQL Adapter guide</a>; the SOAP/WSDL adapter is
+covered in the <a href="soap-adapter.md">SOAP/WSDL Adapter guide</a>; the JSON-RPC
+adapter is documented below. Implementation: <code>internal/builtin/protocol.go</code>.</p>
 <h3 id="protocol-jsonrpc"><code>protocol jsonrpc</code></h3>
 <p>Discover JSON-RPC 2.0 methods from an OpenRPC discovery document and execute
 them over HTTP POST. One command, three modes:</p>
@@ -435,6 +436,61 @@ invocation without <code>--method</code> fails with
 <code>--method is required when --doc is omitted (...)</code>, and a <code>--doc</code>-backed
 call with an unknown method lists the methods that were discovered.</p>
 <p>Run <code>openapi-cli protocol jsonrpc --help</code> for the full mode contract.</p>
+<h3 id="protocol-soap"><code>protocol soap</code></h3>
+<p>Ingest a WSDL 1.1 <code>&lt;definitions&gt;</code> or WSDL 2.0 <code>&lt;description&gt;</code> document and
+invoke its operations as one SOAP envelope per POST. One command, three uses:</p>
+<table>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Flags</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Discovery</td>
+<td><code>--wsdl</code></td>
+<td>Ingest the document (file path or http(s) URL; no server contact) and print every operation as a neutral JSON list with typed parts and source stamps</td>
+</tr>
+<tr>
+<td>Call</td>
+<td><code>--wsdl --operation</code></td>
+<td>Build the version-appropriate envelope (SOAP 1.1 or 1.2) and send one POST to <code>--endpoint</code>, defaulting to the <code>wsdl:service</code> address</td>
+</tr>
+<tr>
+<td>Dry run</td>
+<td><code>--operation</code> + <code>--document</code></td>
+<td>Print the request envelope (Content-Type, SOAPAction, XML) instead of calling</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-bash">openapi-cli protocol soap [flags]
+</code></pre>
+<p><strong>Options</strong> (all nine flags):
+- <code>--wsdl &lt;path-or-url&gt;</code> - WSDL 1.1 or 2.0 document (file path or http(s) URL; required)
+- <code>--operation &lt;id&gt;</code> - Operation in Service-Operation form; omit it to only list discovered operations
+- <code>--endpoint &lt;url&gt;</code> - Invocation endpoint (default: the <code>wsdl:service</code> address)
+- <code>--args &lt;json&gt;</code> - Operation arguments as a JSON object (default <code>{}</code>); repeated fields take arrays; <code>"_output":"xml"</code> selects raw XML
+- <code>--soap-version &lt;1.1|1.2&gt;</code> - Force the SOAP envelope version (default: the WSDL binding's)
+- <code>--addressing</code> - Add the WS-Addressing 1.0 header block (<code>wsa:Action</code>, <code>wsa:To</code>, <code>wsa:MessageID</code>)
+- <code>--document</code> - Print the request envelope instead of calling
+- <code>--timeout &lt;duration&gt;</code> - Per-call timeout, default 30s (applies only when the call has no other deadline)
+- <code>-o, --output &lt;json|raw&gt;</code> - Output format (default <code>json</code>)</p>
+<p>SOAP 1.1 posts <code>text/xml</code> with a <code>SOAPAction</code> header; SOAP 1.2 posts
+<code>application/soap+xml</code> with an <code>action</code> content-type parameter. SOAP faults
+map onto Muster's error codes with the fault code preserved: Client/Sender →
+<code>BAD_REQUEST</code>, Server/Receiver → <code>INTERNAL_ERROR</code>. WS-Security and
+MTOM/XOP are out of scope and documented in the
+<a href="soap-adapter.md">SOAP/WSDL Adapter guide</a>.</p>
+<pre><code class="language-bash"># Discovery — lists operations with id, parts, soap_version, soap_action, endpoint:
+openapi-cli protocol soap --wsdl ./service.wsdl
+# Call — --endpoint defaults to the wsdl:service address:
+openapi-cli protocol soap --wsdl ./service.wsdl --operation EchoService-Echo --args '{&quot;message&quot;:&quot;hi&quot;}'
+# Dry run — print the envelope without contacting the endpoint:
+openapi-cli protocol soap --wsdl ./service.wsdl --operation EchoService-Echo --document
+</code></pre>
+<p>Run <code>openapi-cli protocol soap --help</code> for the full flag contract.</p>
 <h2 id="api-interaction-commands">API Interaction Commands</h2>
 <h3 id="request"><code>request</code></h3>
 <p>Send HTTP requests with support for various methods, headers, and output formats.</p>
