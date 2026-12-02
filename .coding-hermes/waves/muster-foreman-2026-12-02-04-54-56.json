@@ -2,7 +2,7 @@
   "tick_id": "muster-foreman-2026-12-02-04-54-56",
   "project": "muster",
   "created_at": "2026-12-02T05:55:00Z",
-  "finished_at": null,
+  "finished_at": "2026-12-02T07:20:00Z",
   "base": "origin/main",
   "base_sha": "c3b7ad79",
   "wave_budget": 12,
@@ -29,8 +29,8 @@
       "integrated_commit": "172a51f3",
       "premise_recheck": "3-file claim had drifted: docs/guides/configuration.md and docs/guides/troubleshooting.md already documented rate_per_sec on main; only docs/api/README.md (and its tracked generated page) still carried requests_per_second + algorithm: token_bucket.",
       "gates": "grep retired keys over docs+README = 0 hits; rate_per_sec present in both doc files; generator rerun produced no further diff (reproducible); Tier-1 guard PASS at commit",
-      "verdict_runs": {"judge": null, "task_complete": null},
-      "outcome": "pending-verdict"
+      "verdict_runs": {"judge": "03a35bb4 (passed=true, pass_class=judged)", "task_complete": "249fc5ec (passed=true, judged)"},
+      "outcome": "complete"
     },
     {
       "id": "README-066",
@@ -42,8 +42,8 @@
       "rebased_commit": "2359097321b8ebbb939ce15c06e3742982e8a181",
       "integrated_commit": "23590973",
       "live_probe": "minimal backend on 127.0.0.1:18099 answering GET /users with {\"users\":[]}; documented start line `openapi-daemon start --backend-url http://127.0.0.1:18099 --socket-path /tmp/r066-muster.sock` -> 'Daemon started successfully'; documented curl -> {\"users\": []} (HTTP 200); POST control -> backend's own 501 page (proves proxying); negative control with no --backend-url -> {\"status\":\"ok\",\"message\":\"Muster daemon is running\"}",
-      "verdict_runs": {"judge": null, "task_complete": null},
-      "outcome": "pending-verdict"
+      "verdict_runs": {"judge": "e3a800ff (passed=true, pass_class=judged)", "task_complete": "452bc539 (passed=true, judged)"},
+      "outcome": "complete"
     }
   ],
   "merged_tree_gates": "go build ./... rc=0; go vet ./... rc=0; retired-key grep rc=1 (no hits); rate_per_sec present in docs/api/README.md, docs/_build/api/README.html, docs/guides/configuration.md, docs/guides/troubleshooting.md; README.md:280 carries the --backend-url start line.",

@@ -1,0 +1,303 @@
+{
+  "task_id": "DOC-23",
+  "task_title": "docs(api): rate_limit block documents keys the loader never reads",
+  "task_criteria": [
+    "PROOF: docs/api/README.md documents only the rate_limit keys the loader reads: its rate_limit block carries rate_per_sec and burst and carries no requests_per_second key and no algorithm key, consistent with pkg/config/types.go RateLimitConfig mapstructure tags; grep of the tracked docs sources for requests_per_second and token_bucket returns zero hits; the tracked docs/_build/api/README.html is regenerated so it also shows rate_per_sec. FAILIF: any tracked doc source or tracked docs/_build page still shows requests_per_second or algorithm token_bucket under rate_limit, or docs/api/README.md omits rate_per_sec."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "de607d2463c2812f2095ea8f6b8032ada693339f",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "07f3d5799c932766bf4b3cbb5c3fc6b49f86cdd071189d21579da2df05bedf29",
+  "working_tree_dirty_path_count": 1,
+  "items": [
+    {
+      "criterion": "PROOF: docs/api/README.md documents only the rate_limit keys the loader reads: its rate_limit block carries rate_per_sec and burst and carries no requests_per_second key and no algorithm key, consistent with pkg/config/types.go RateLimitConfig mapstructure tags; grep of the tracked docs sources for requests_per_second and token_bucket returns zero hits; the tracked docs/_build/api/README.html is regenerated so it also shows rate_per_sec. FAILIF: any tracked doc source or tracked docs/_build page still shows requests_per_second or algorithm token_bucket under rate_limit, or docs/api/README.md omits rate_per_sec.",
+      "status": "PASS",
+      "detail": "docs/api/README.md:383-386 rate_limit block = enabled/rate_per_sec: 10/burst: 100 only (no requests_per_second, no algorithm key); prose at 389-391 explains token-bucket semantics. Contract match: pkg/config/types.go:105-109 RateLimitConfig mapstructure tags are exactly enabled, rate_per_sec, burst. Gate command run fresh: `git grep -n \"requests_per_second\" -- docs/` and `git grep -n \"token_bucket\" -- docs/` both returned rc=1 (zero hits). Tracked docs/_build/api/README.html:440-447 shows the same block with rate_per_sec; regeneration verified live: `python3 docs/scripts/generate-docs.py --source docs --output /tmp/docgen_check` then `diff /tmp/docgen_check/api/README.html docs/_build/api/README.html` \u2192 IDENTICAL, so the tracked page is genuinely regenerated, not hand-edited. Out-of-scope hits checked and excluded by the criterion's own scope: k8s/overlays/prod/configmap-patch.yaml:37 (a live k8s manifest, not a doc source) and specs/RATE-LIMITING.md:31-47 (a different `rate_limiting:` design schema, not the loader contract); tracked docs sources and all four tracked docs/_build pages are clean. FAILIF conditions all disproven."
+    }
+  ],
+  "not_reviewed": {
+    "reason": "Full coverage for a docs-only change: both changed files (docs/api/README.md, docs/_build/api/README.html) read in full, tree-wide git grep for the retired keys, RateLimitConfig source read, and the tracked build page byte-diffed against a live run of docs/scripts/generate-docs.py. No test surface exists for doc content beyond the grep gates, which were executed directly.",
+    "areas": []
+  },
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.014s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n1:12AM INF scanned ~32904069 bytes (32.90 MB) in 2.43s\n1:12AM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.014s\nok  \tgithub.com/wojons/muster/cmd/daemon\t19.375s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t21.949s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.493s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.068s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t12.587s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.185s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.402s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.163s\nok  \tgithub.com/wojons/muster/internal/builtin\t11.205s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.420s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.019s\nok  \tgithub.com/wojons/muster/internal/version\t0.012s\nok  \tgithub.com/wojons/muster/packaging\t0.314s\nok  \tgithub.com/wojons/muster/pkg/auth\t11.311s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.325s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.445s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.007s\nok  \tgithub.com/wojons/muster/pkg/client\t5.515s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.550s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.456s\nok  \tgithub.com/wojons/muster/pkg/config\t0.068s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.527s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.033s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.018s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.389s\nok  \tgithub.com/wojons/muster/pkg/log\t0.023s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.089s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.014s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.325s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.011s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.754s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.337s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.465s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.649s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t1.004s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.036s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.460s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.116s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.122s\nok  \tgithub.com/wojons/muster/pkg/request\t17.819s\nok  \tgithub.com/wojons/muster/pkg/response\t0.006s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.072s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.371s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.023s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.032s\nok  \tgithub.com/wojons/muster/test/docker\t2.940s\nok  \tgithub.com/wojons/muster/test/e2e\t11.190s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.019s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.012s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.088s\nok  \tgithub.com/wojons/muster/test/production\t7.276s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.011s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: docs/api/README.md documents only the rate_limit keys the loader reads: its rate_limit block carries rate_per_sec and burst and carries no requests_per_second key and no algorithm key, consistent with pkg/config/types.go RateLimitConfig mapstructure tags; grep of the tracked docs sources for requests_per_second and token_bucket returns zero hits; the tracked docs/_build/api/README.html is regenerated so it also shows rate_per_sec. FAILIF: any tracked doc source or tracked docs/_build page still shows requests_per_second or algorithm token_bucket under rate_limit, or docs/api/README.md omits rate_per_sec.: docs/api/README.md:383-386 rate_limit block = enabled/rate_per_sec: 10/burst: 100 only (no requests_per_second, no algorithm key); prose at 389-391 explains token-bucket semantics. Contract match: pkg/config/types.go:105-109 RateLimitConfig mapstructure tags are exactly enabled, rate_per_sec, burst. Gate command run fresh: `git grep -n \"requests_per_second\" -- docs/` and `git grep -n \"token_bucket\" -- docs/` both returned rc=1 (zero hits). Tracked docs/_build/api/README.html:440-447 shows the same block with rate_per_sec; regeneration verified live: `python3 docs/scripts/generate-docs.py --source docs --output /tmp/docgen_check` then `diff /tmp/docgen_check/api/README.html docs/_build/api/README.html` \u2192 IDENTICAL, so the tracked page is genuinely regenerated, not hand-edited. Out-of-scope hits checked and excluded by the criterion's own scope: k8s/overlays/prod/configmap-patch.yaml:37 (a live k8s manifest, not a doc source) and specs/RATE-LIMITING.md:31-47 (a different `rate_limiting:` design schema, not the loader contract); tracked docs sources and all four tracked docs/_build pages are clean. FAILIF conditions all disproven.\nThe rate_limit docs now document exactly the keys RateLimitConfig reads (rate_per_sec, burst at docs/api/README.md:383-386), tracked docs sources grep clean for the retired keys, and the tracked _build page is byte-identical to fresh generator output \u2014 with one adjacent latent issue left open in a k8s manifest, outside the criterion's docs scope.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: docs/api/README.md documents only the rate_limit keys the loader reads: its rate_limit block carries rate_per_sec and burst and carries no requests_per_second key and no algorithm key, consistent with pkg/config/types.go RateLimitConfig mapstructure tags; grep of the tracked docs sources for requests_per_second and token_bucket returns zero hits; the tracked docs/_build/api/README.html is regenerated so it also shows rate_per_sec. FAILIF: any tracked doc source or tracked docs/_build page still shows requests_per_second or algorithm token_bucket under rate_limit, or docs/api/README.md omits rate_per_sec.: docs/api/README.md:383-386 rate_limit block = enabled/rate_per_sec: 10/burst: 100 only (no requests_per_second, no algorithm key); prose at 389-391 explains token-bucket semantics. Contract match: pkg/config/types.go:105-109 RateLimitConfig mapstructure tags are exactly enabled, rate_per_sec, burst. Gate command run fresh: `git grep -n \"requests_per_second\" -- docs/` and `git grep -n \"token_bucket\" -- docs/` both returned rc=1 (zero hits). Tracked docs/_build/api/README.html:440-447 shows the same block with rate_per_sec; regeneration verified live: `python3 docs/scripts/generate-docs.py --source docs --output /tmp/docgen_check` then `diff /tmp/docgen_check/api/README.html docs/_build/api/README.html` \u2192 IDENTICAL, so the tracked page is genuinely regenerated, not hand-edited. Out-of-scope hits checked and excluded by the criterion's own scope: k8s/overlays/prod/configmap-patch.yaml:37 (a live k8s manifest, not a doc source) and specs/RATE-LIMITING.md:31-47 (a different `rate_limiting:` design schema, not the loader contract); tracked docs sources and all four tracked docs/_build pages are clean. FAILIF conditions all disproven.\nThe rate_limit docs now document exactly the keys RateLimitConfig reads (rate_per_sec, burst at docs/api/README.md:383-386), tracked docs sources grep clean for the retired keys, and the tracked _build page is byte-identical to fresh generator output \u2014 with one adjacent latent issue left open in a k8s manifest, outside the criterion's docs scope.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: docs/api/README.md documents only the rate_limit keys the loader reads: its rate_limit block carries rate_per_sec and burst and carries no requests_per_second key and no algorithm key, consistent with pkg/config/types.go RateLimitConfig mapstructure tags; grep of the tracked docs sources for requests_per_second and token_bucket returns zero hits; the tracked docs/_build/api/README.html is regenerated so it also shows rate_per_sec. FAILIF: any tracked doc source or tracked docs/_build page still shows requests_per_second or algorithm token_bucket under rate_limit, or docs/api/README.md omits rate_per_sec.",
+                "status": "PASS",
+                "detail": "docs/api/README.md:383-386 rate_limit block = enabled/rate_per_sec: 10/burst: 100 only (no requests_per_second, no algorithm key); prose at 389-391 explains token-bucket semantics. Contract match: pkg/config/types.go:105-109 RateLimitConfig mapstructure tags are exactly enabled, rate_per_sec, burst. Gate command run fresh: `git grep -n \"requests_per_second\" -- docs/` and `git grep -n \"token_bucket\" -- docs/` both returned rc=1 (zero hits). Tracked docs/_build/api/README.html:440-447 shows the same block with rate_per_sec; regeneration verified live: `python3 docs/scripts/generate-docs.py --source docs --output /tmp/docgen_check` then `diff /tmp/docgen_check/api/README.html docs/_build/api/README.html` \u2192 IDENTICAL, so the tracked page is genuinely regenerated, not hand-edited. Out-of-scope hits checked and excluded by the criterion's own scope: k8s/overlays/prod/configmap-patch.yaml:37 (a live k8s manifest, not a doc source) and specs/RATE-LIMITING.md:31-47 (a different `rate_limiting:` design schema, not the loader contract); tracked docs sources and all four tracked docs/_build pages are clean. FAILIF conditions all disproven."
+              }
+            ],
+            "summary": "The rate_limit docs now document exactly the keys RateLimitConfig reads (rate_per_sec, burst at docs/api/README.md:383-386), tracked docs sources grep clean for the retired keys, and the tracked _build page is byte-identical to fresh generator output \u2014 with one adjacent latent issue left open in a k8s manifest, outside the criterion's docs scope.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 6012
+            },
+            "not_reviewed": {
+              "reason": "Full coverage for a docs-only change: both changed files (docs/api/README.md, docs/_build/api/README.html) read in full, tree-wide git grep for the retired keys, RateLimitConfig source read, and the tracked build page byte-diffed against a live run of docs/scripts/generate-docs.py. No test surface exists for doc content beyond the grep gates, which were executed directly.",
+              "areas": []
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 6012
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"DOC-23\"}",
+          "exit_code": 0,
+          "output_sha": "4574b263f232d53fc565157d7726a70df623174e939e84e2f15bd0dcb1399943"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"DOC-23: verify docs/api/README.md rate_limit block matches pkg/config/types.go RateLimitConfig mapstructure tags (rate_per_sec, burst; no requests_per_second, no algorithm/token_bucket); grep tracked docs sources for requests_per_second and token_bucket = zero hits; docs/_build/api/README.html regenerated showing rate_per_sec.\", \"key\": \"plan\"}",
+          "exit_code": 0,
+          "output_sha": "801edc32c7eb1906f8f3af9df26aaee655fbfad8aa33e17ba9f4bf3515da2a41"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"pkg/config/types.go\"}",
+          "exit_code": 0,
+          "output_sha": "b582d5535c7cf5d71e0fdfafeb547ca6b5085c1e3dd0bb1442146c5e1c0f154b"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"docs/api/README.md\"}",
+          "exit_code": 0,
+          "output_sha": "2b99b7a94d39945cd9b99b67968f99d6cbfb4144fc0b6a255a76aefb3d8cde4a"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"docs/_build/api/README.html\"}",
+          "exit_code": 0,
+          "output_sha": "dc8f1bf078315747fe0acc1e54f17127122214319915b7c71bee8ac4f175b403"
+        },
+        {
+          "tool": "run_command",
+          "command": "git grep -n \"requests_per_second\" -- docs/ ; echo \"---exit $?\"; git grep -n \"token_bucket\" -- docs/ ; echo \"---exit2 $?\"",
+          "exit_code": 0,
+          "output_sha": "9732d30bc57647a321cef526882da05ff307c7b073824c262707e0f4c386032d"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 130, \"offset\": 400, \"path\": \"docs/_build/api/README.html\"}",
+          "exit_code": 0,
+          "output_sha": "7416f805219d60a7e14485271623cb519973e658a70f1c4a6ab4d00f93e33175"
+        },
+        {
+          "tool": "run_command",
+          "command": "git ls-files docs/_build/api/ | head -20; echo \"---\"; git log --oneline -3 -- docs/api/README.md docs/_build/api/README.html; echo \"---\"; cat .gitreins/config.yaml 2>/dev/null | head -40",
+          "exit_code": 0,
+          "output_sha": "404835e15450d39011059155ca906706f53c4b415fd6b880d86381d52eeb8c5b"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show --stat 172a51f3 | head -30; echo \"===\"; git show 172a51f3 -- docs/api/README.md | head -60",
+          "exit_code": 0,
+          "output_sha": "8f27f0f41291d1633eaebc992c096a936f65ce246695a5790e714aad25495ad2"
+        },
+        {
+          "tool": "run_command",
+          "command": "git grep -rn \"requests_per_second\\|algorithm\" -- docs/ pkg/ | grep -i \"rate\" | head -20; echo \"===search builder===\"; git grep -ln \"_build\" -- Makefile scripts/ docs/ package.json 2>/dev/null | head",
+          "exit_code": 0,
+          "output_sha": "bd32979721a1237e2c0199e43fdebb6a548d742a071f6de6d65265829e714e16"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"docs/scripts/generate-docs.py\"}",
+          "exit_code": 0,
+          "output_sha": "1ef070a4a4705edaa49fba3b3714621f8ac578fa461006902ade05f788f3dcbb"
+        },
+        {
+          "tool": "run_command",
+          "command": "git grep -n \"requests_per_second\" | head; echo \"rc=$?\"; echo \"===token_bucket===\"; git grep -n \"token_bucket\" -- docs README.md 2>/dev/null | head; echo \"rc2=$?\"",
+          "exit_code": 0,
+          "output_sha": "b112abe205d829229e42a2276565f55b76adf100098018908cb83fa90db49d50"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /tmp && rm -rf docgen_check && python3 docs/scripts/generate-docs.py --source docs --output /tmp/docgen_check 2>&1 | tail -3; diff /tmp/docgen_check/api/README.html docs/_build/api/README.html && echo \"IDENTICAL\" || echo \"DIFFERS\"",
+          "exit_code": 0,
+          "output_sha": "80552b3cc2644df9891c11c581b2a244e4ec1fc4fa0430c6e22389f6a5329f4c"
+        },
+        {
+          "tool": "run_command",
+          "command": "rm -rf /tmp/docgen_check && python3 docs/scripts/generate-docs.py --source docs --output /tmp/docgen_check 2>&1 | tail -2; diff /tmp/docgen_check/api/README.html docs/_build/api/README.html && echo \"IDENTICAL\" || echo \"DIFFERS\"",
+          "exit_code": 0,
+          "output_sha": "e85360fbf619ac05c436baf0f154ecf1f5549f8529933af654d80771517a793a"
+        },
+        {
+          "tool": "run_command",
+          "command": "git grep -n \"requests_per_second\\|token_bucket\" -- ':!.gitreins' ':!.agents' ':!.coding-hermes' ':!.gitreins*' ; echo \"rc=$?\"; echo \"===rate_limit context check in docs===\"; git grep -n -A4 \"rate_limit:\" -- docs/ | head -40",
+          "exit_code": 0,
+          "output_sha": "dd6a63a9c49fa3c7326fa6162b0edc7fafaa8e6149d164e807ed840a7515a6c4"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 25,55p specs/RATE-LIMITING.md; echo \"=== configmap context ===\"; sed -n 28,45p k8s/overlays/prod/configmap-patch.yaml; echo \"=== hpa context ===\"; sed -n 18,30p k8s/overlays/prod/hpa-patch.yaml",
+          "exit_code": 0,
+          "output_sha": "739a10a160ec63c9e89b2583349bc6f12fef528ee5e088c2fa6380c025924581"
+        },
+        {
+          "tool": "run_command",
+          "command": "git grep -n \"requests_per_second\\|token_bucket\\|algorithm\" -- docs README.md docs/guides docs/api 2>/dev/null; echo \"docs-grep rc=$?\"; echo \"=== rate_per_sec present? ===\"; git grep -c \"rate_per_sec\" -- docs/api/README.md docs/_build/api/README.html",
+          "exit_code": 0,
+          "output_sha": "a4785cbc313660a6b3efb24bfac40a4ccf2d954f6bef8e7c8c44c7e3a77ee409"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat .gitignore | grep -n \"k8s\\|specs\\|build\" ; echo \"===\"; git check-ignore -v k8s/overlays/prod/configmap-patch.yaml specs/RATE-LIMITING.md 2>&1; echo \"check-ignore rc=$?\"; echo \"=== tracked? ===\"; git ls-files k8s/overlays/prod/configmap-patch.yaml specs/RATE-LIMITING.md",
+          "exit_code": 0,
+          "output_sha": "bba1249424129876c2d2466b4d5ced64e1a2aa78d1d3ac38e5df48a553d44f96"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS so far: docs/api/README.md Rate Limiting block (lines ~380-391) = enabled/rate_per_sec/burst only, no requests_per_second, no algorithm key; prose explains token-bucket semantics. pkg/config/types.go:104-109 RateLimitConfig mapstructure tags = enabled, rate_per_sec, burst (exact match). git grep 'requests_per_second|token_bucket' in docs/ -> zero hits (rc=1). docs/_build/api/README.html:440-447 regenerated showing rate_per_sec; regenerate via docs/scripts/generate-docs.py is byte-identical to tracked page (diff = IDENTICAL).\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "a13418efe0b06d5191d7e81333302b8201c2894e693dc8f16bb60ac3a14bba6e"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n 1,30p k8s/overlays/prod/configmap-patch.yaml; echo \"===\"; git log --oneline -2 -- k8s/overlays/prod/configmap-patch.yaml; echo \"=== any docs README referencing k8s overlays? ===\"; git grep -ln \"overlays/prod\" -- docs/ README.md | head -5",
+          "exit_code": 0,
+          "output_sha": "e64bc9b29e4a012532a42ddb1f6552687e7e33962234e76da68ee40a7820e793"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"rate_limit\\|rate_per_sec\\|burst\\|Rate Limiting\" docs/api/README.md; echo \"===\"; grep -n \"rate_limit\\|rate_per_sec\\|burst\\|Rate Limiting\" docs/_build/api/README.html | head",
+          "exit_code": 0,
+          "output_sha": "bc6b8ffed4f5ecd1f28a254c5eb4447841871f689829437542c476a17b8983bf"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 6012
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "The diff is board bookkeeping only: two completed rows (DOC-23, README-066) re-pointed to commit de607d24 with appended 're-judge re-point' notes that match the existing convention already used by DOC-20 and DOC-24, and both re-pointed commit_hash fields agree with the stated old\u2192new values, so no defect is evidenced.",
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 13
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.014s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task",
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.014s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: docs/api/README.md documents only the rate_limit keys the loader reads: its rate_limit block carries rate_per_sec and burst and carries no requests_per_second key and no algorithm key, consistent with pkg/config/types.go RateLimitConfig mapstructure tags; grep of the tracked docs sources for requests_per_second and token_bucket returns zero hits; the tracked docs/_build/api/README.html is regenerated so it also shows rate_per_sec. FAILIF: any tracked doc source or tracked docs/_build page still shows requests_per_second or algorithm token_bucket under rate_limit, or docs/api/README.md omits rate_per_sec.: docs/api/README.md:383-386 rate_limit block = enabled/rate_per_sec: 10/burst: 100 only (no requests_per_second, no algorithm key); prose at 389-391 explains token-bucket semantics. Contract match: pkg/config/types.go:105-109 RateLimitConfig mapstructure tags are exactly enabled, rate_per_sec, burst. Gate command run fresh: `git grep -n \"requests_per_second\" -- docs/` and `git grep -n \"token_bucket\" -- docs/` both returned rc=1 (zero hits). Tracked docs/_build/api/README.html:440-447 shows the same block with rate_per_sec; regeneration verified live: `python3 docs/scripts/generate-docs.py --source docs --output /tmp/docgen_check` then `diff /tmp/docgen_check/api/README.html docs/_build/api/README.html` \u2192 IDENTICAL, so the tracked page is genuinely regenerated, not hand-edited. Out-of-scope hits checked and excluded by the criterion's own scope: k8s/overlays/prod/configmap-patch.yaml:37 (a live k8s manifest, not a doc source) and specs/RATE-LIMITING.md:31-47 (a different `rate_limiting:` design schema, not the loader contract); tracked docs sources and all four tracked docs/_build pages are clean. FAILIF conditions all disproven.\nThe rate_limit docs now document exactly the keys RateLimitConfig reads (rate_per_sec, burst at docs/api/README.md:383-386), tracked docs sources grep clean for the retired keys, and the tracked _build page is byte-identical to fresh generator output \u2014 with one adjacent latent issue left open in a k8s manifest, outside the criterion's docs scope.\n\nReview scope: repo-read (whole worktree; criteria source: task)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-02T06:15:56.924731",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-02T06:15:56.997621+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 174466,
+        "truncated": false,
+        "source": "git show de607d2463c2"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 78794,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "DOC-23"
+  }
+}
