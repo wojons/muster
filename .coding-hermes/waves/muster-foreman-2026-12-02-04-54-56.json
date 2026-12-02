@@ -1,0 +1,55 @@
+{
+  "tick_id": "muster-foreman-2026-12-02-04-54-56",
+  "project": "muster",
+  "created_at": "2026-12-02T05:55:00Z",
+  "finished_at": null,
+  "base": "origin/main",
+  "base_sha": "c3b7ad79",
+  "wave_budget": 12,
+  "wave_size": 2,
+  "execution_mode": "foreman-direct (docs rows). Worker dispatch path was probed and is BLOCKED fleet-wide: `hermes -z` answered 'Gateway connection failed; no local fallback' for opencode-go, opencode-go-2 and zai-glm-default, and the chat path answered 'storage_unavailable' (gateway.log: session.create storage failure - database is locked, in-process state.db writer mutex exceeded write patience, 00:31:58 and 00:33:02 local). Rows DOC-23 and README-066 are single-file documentation changes, which this lane's routing assigns to foreman-direct, so the tick executed them itself in one worktree per row, ran the gates, and will judge/close each row independently. No worker seat was used; no seat substitution is claimed.",
+  "seam_note": "Two repository-owned pending rows share no file: DOC-23 (docs/api/README.md + its tracked generated page) and README-066 (README.md). Excluded on seam grounds: the nine open P2 [HARNESS] rows (QA-MUSTER-025, 025-R2-R2, 033, 047, 048, 049, 051, 056, 060) whose fix surface is ~/.hermes/scripts/bunker-qa.sh outside this repository - QA-MUSTER-025 says verbatim it must not be dispatched to a muster worker; RELEASE-028 needs repo-administrator Dependabot enablement (owner-gated); DF-063 asks for host provisioning or a prebuilt release (owner-gated); README-065 is a stale premise (README already names v0.1.1 at :74/:351/:445) and shares README.md with README-066; REVIEW-MUSTER-27 is a non-reproduction investigation whose AC resolves to a no-diff outcome.",
+  "ownership_receipt": {
+    "canonical_root": "/home/kara/wojons/muster",
+    "branch": "main",
+    "porcelain": "clean (0 lines) at gate and re-probed before worktrees/commits",
+    "parity": "0 0 before the tick (HEAD == origin/main c3b7ad79)",
+    "census": "no live checkout writer: 6 long-lived go-run soapfixture processes from 3 other Hermes sessions (etimes 4h37m-17h10m) hold cwd in the checkout, tree clean, no index.lock, no rebase/merge/sequencer markers",
+    "continuation": "scheduler resume named tick muster-2026-09-24-23-11-33; the board shows no rows or commits from it, and the 03-04-55 wave closed 3/3 - nothing to redo."
+  },
+  "handbook": "absent: no docs/handbook/OUTLINE.md or docs/handbook/README.md in this repo (same disposition as prior waves). Rows were verified against the loader source (pkg/config/types.go) and a live daemon probe instead.",
+  "rows": [
+    {
+      "id": "DOC-23",
+      "priority": "P4",
+      "worktree": "/home/kara/worktrees/muster-doc23-w1202",
+      "branch": "wt/doc23-w1202",
+      "fence": ["docs/api/README.md", "docs/_build/api/README.html"],
+      "worker_commit": "172a51f3ff2584d9f24f8e3507166143167fc14a",
+      "integrated_commit": "172a51f3",
+      "premise_recheck": "3-file claim had drifted: docs/guides/configuration.md and docs/guides/troubleshooting.md already documented rate_per_sec on main; only docs/api/README.md (and its tracked generated page) still carried requests_per_second + algorithm: token_bucket.",
+      "gates": "grep retired keys over docs+README = 0 hits; rate_per_sec present in both doc files; generator rerun produced no further diff (reproducible); Tier-1 guard PASS at commit",
+      "verdict_runs": {"judge": null, "task_complete": null},
+      "outcome": "pending-verdict"
+    },
+    {
+      "id": "README-066",
+      "priority": "P4",
+      "worktree": "/home/kara/worktrees/muster-readme066-w1202",
+      "branch": "wt/readme066-w1202",
+      "fence": ["README.md"],
+      "worker_commit": "de4b5fddec5573657717d8abb82f4f568b2d7c0f",
+      "rebased_commit": "2359097321b8ebbb939ce15c06e3742982e8a181",
+      "integrated_commit": "23590973",
+      "live_probe": "minimal backend on 127.0.0.1:18099 answering GET /users with {\"users\":[]}; documented start line `openapi-daemon start --backend-url http://127.0.0.1:18099 --socket-path /tmp/r066-muster.sock` -> 'Daemon started successfully'; documented curl -> {\"users\": []} (HTTP 200); POST control -> backend's own 501 page (proves proxying); negative control with no --backend-url -> {\"status\":\"ok\",\"message\":\"Muster daemon is running\"}",
+      "verdict_runs": {"judge": null, "task_complete": null},
+      "outcome": "pending-verdict"
+    }
+  ],
+  "merged_tree_gates": "go build ./... rc=0; go vet ./... rc=0; retired-key grep rc=1 (no hits); rate_per_sec present in docs/api/README.md, docs/_build/api/README.html, docs/guides/configuration.md, docs/guides/troubleshooting.md; README.md:280 carries the --backend-url start line.",
+  "follow_ups": [
+    "Fleet-wide: state.db write-mutex contention (59 GB state.db, ~168 sessions started in 90 min) is failing gateway session.create with 'storage_unavailable' for every lane; dispatches are unreliable until it is addressed. Owner-level infrastructure action, not a muster row.",
+    "README-065 premise is dead on main (README already names v0.1.1) - candidate for verification-only closeout; a newer tag v0.2.0 now exists and the README's 'no v0.2.0 release assets yet' note should be re-checked.",
+    "Nine open P2 [HARNESS] rows belong to the muster-qa lane seam (~/.hermes/scripts/bunker-qa.sh, outside the repo)."
+  ]
+}

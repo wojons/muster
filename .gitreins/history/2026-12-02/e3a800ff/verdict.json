@@ -1,0 +1,355 @@
+{
+  "task_id": "README-066",
+  "task_title": "docs(readme): daemon examples must reach a real backend",
+  "task_criteria": [
+    "PROOF: README.md Daemon section no longer invites a backend-less daemon curl example as the working path: either the documented start line carries --backend-url (with the proxy form shown) or the section states in one sentence that a daemon started without --backend-url answers a fixed {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} stub for every path and does not proxy; a scratch probe starts a minimal backend that answers GET /users with {\"users\":[]}, starts the daemon exactly as the README documents, and curl over the documented unix socket returns {\"users\":[]}, with the probe command lines and response bodies quoted in the commit message. FAILIF: the documented example still returns {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} for /users, or README.md still shows a curl /users example under a start line that carries no --backend-url."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "2359097321b8ebbb939ce15c06e3742982e8a181",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "aa6a461511da94167eb47e7c50a8de0d8a2914064ccb623071c78434c495a9f2",
+  "working_tree_dirty_path_count": 1,
+  "items": [
+    {
+      "criterion": "PROOF: README.md Daemon section no longer invites a backend-less daemon curl example as the working path: either the documented start line carries --backend-url (with the proxy form shown) or the section states in one sentence that a daemon started without --backend-url answers a fixed {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} stub for every path and does not proxy; a scratch probe starts a minimal backend that answers GET /users with {\"users\":[]}, starts the daemon exactly as the README documents, and curl over the documented unix socket returns {\"users\":[]}, with the probe command lines and response bodies quoted in the commit message. FAILIF: the documented example still returns {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} for /users, or README.md still shows a curl /users example under a start line that carries no --backend-url.",
+      "status": "PASS",
+      "detail": "BOTH branches of the PROOF disjunction hold in README.md of commit 2359097 (working tree clean, `git status --porcelain README.md` empty). (a) Documented start line carries --backend-url: README.md:280 `openapi-daemon start --backend-url https://api.example.com --socket-path /tmp/muster.sock`; proxy form shown at README.md:287-288 (`proxy --backend-url ...` and `start --foreground --backend-url ...`). (b) One-sentence stub disclosure at README.md:276-278: a daemon started WITHOUT --backend-url 'answers a fixed {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} stub for EVERY path and proxies nothing'. Live scratch probe run in this conversation (fresh binary: `go build -o /tmp/r066/openapi-daemon ./cmd/daemon`, exit 0): minimal python3 backend on 127.0.0.1:18099 -> direct GET /users returned {\"users\":[]} (BACKEND_DIRECT); started daemon with the README-documented line shape `openapi-daemon start --backend-url http://127.0.0.1:18099 --socket-path /tmp/r066/muster.sock` -> 'Proxying requests to: http://127.0.0.1:18099' + 'Daemon started successfully'; documented curl `curl -s --unix-socket /tmp/r066/muster.sock http://localhost/users` -> {\"users\":[]} (DAEMON_CURL, exit 0), NOT the stub. Negative control: `openapi-daemon start` (no --backend-url) -> same curl on /users AND /healthz returned {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} for both, confirming the README's EVERY-path claim; POST /users through the proxied daemon hit the backend's own 501 HTML page (proxied, not stubbed). Commit message of 2359097321b8ebbb939ce15c06e3742982e8a181 quotes all probe command lines and response bodies (backend direct GET, documented start, documented curl, POST control, negative control). FAILIF conditions do NOT hold: the documented curl /users (README.md:291-292) sits only under start lines carrying --backend-url (README.md:280, :288); the stub appears only in the negative control. Regression tests for this exact path pass fresh in-conversation: `go test ./cmd/daemon -run TestStartModeHandler -count=1 -v` -> exit 0, ---PASS x3 (TestStartModeHandler_WithBackendURL_ServesProxiedData, TestStartModeHandler_NoBackendURL_ServesCannedHandler, TestStartModeHandler_ReadyIsHonest), 'ok github.com/wojons/muster/cmd/daemon 0.024s'. [resolution 0.27; README.md]"
+    },
+    {
+      "criterion": "The README's stub sentence accurately reflects actual daemon behavior (stub served for every path, no proxying, when started without --backend-url; proxying when --backend-url given)",
+      "status": "PASS",
+      "detail": "Live probe: start WITHOUT --backend-url answered the fixed stub for both /users and /healthz over the unix socket (matches catch-all '/' subtree handler at cmd/daemon/main.go:590 and pkg/daemon/proxy.go:542, and the regression tests cmd/daemon/start_proxy_test.go:70,111); start WITH --backend-url proxied (curl returned the backend's {\"users\":[]}, POST hit the backend's 501 page). No discrepancy between README text and binary behavior.",
+      "derived": true
+    },
+    {
+      "criterion": "The --backend-url flag documented in README actually exists in the daemon CLI and accepts the documented start line",
+      "status": "PASS",
+      "detail": "cmd/daemon/main.go:107 `flagSet.StringVar(&backendURL, \"backend-url\", \"\", \"Backend URL for proxy mode\")`; live run of the documented start line printed 'Proxying requests to: http://127.0.0.1:18099' then 'Daemon started successfully' (exit 0).",
+      "derived": true
+    },
+    {
+      "criterion": "No backend-less `openapi-daemon start` line remains above the curl /users examples in README.md",
+      "status": "PASS",
+      "detail": "search_pattern '/users|openapi-daemon start' on README.md: every `openapi-daemon start` occurrence is line 280 (--backend-url https://api.example.com ...) and line 288 (--foreground --backend-url ...); curl /users examples at lines 291-292 sit under those start lines; the other /users hits (lines 27, 182-183) are openapi-cli direct requests, not daemon examples.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.043s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n12:58AM INF scanned ~32901801 bytes (32.90 MB) in 2.82s\n12:58AM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.043s\nok  \tgithub.com/wojons/muster/cmd/daemon\t20.470s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t23.580s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.285s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.006s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t11.889s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.027s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.332s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.111s\nok  \tgithub.com/wojons/muster/internal/builtin\t15.502s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.376s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.009s\nok  \tgithub.com/wojons/muster/internal/version\t0.027s\nok  \tgithub.com/wojons/muster/packaging\t0.307s\nok  \tgithub.com/wojons/muster/pkg/auth\t11.009s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.277s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.415s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.023s\nok  \tgithub.com/wojons/muster/pkg/client\t5.441s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.858s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.476s\nok  \tgithub.com/wojons/muster/pkg/config\t0.108s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.502s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.063s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.004s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.587s\nok  \tgithub.com/wojons/muster/pkg/log\t0.007s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.424s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.013s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.418s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.009s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.554s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.427s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.646s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.621s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t1.068s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.241s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.457s\nok  \tgithub.com/wojons/muster/pkg/repository\t6.179s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.117s\nok  \tgithub.com/wojons/muster/pkg/request\t17.758s\nok  \tgithub.com/wojons/muster/pkg/response\t0.004s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.070s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.287s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.019s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.007s\nok  \tgithub.com/wojons/muster/test/docker\t2.056s\nok  \tgithub.com/wojons/muster/test/e2e\t10.133s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.016s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.006s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.030s\nok  \tgithub.com/wojons/muster/test/production\t5.355s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.011s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: README.md Daemon section no longer invites a backend-less daemon curl example as the working path: either the documented start line carries --backend-url (with the proxy form shown) or the section states in one sentence that a daemon started without --backend-url answers a fixed {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} stub for every path and does not proxy; a scratch probe starts a minimal backend that answers GET /users with {\"users\":[]}, starts the daemon exactly as the README documents, and curl over the documented unix socket returns {\"users\":[]}, with the probe command lines and response bodies quoted in the commit message. FAILIF: the documented example still returns {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} for /users, or README.md still shows a curl /users example under a start line that carries no --backend-url.: BOTH branches of the PROOF disjunction hold in README.md of commit 2359097 (working tree clean, `git status --porcelain README.md` empty). (a) Documented start line carries --backend-url: README.md:280 `openapi-daemon start --backend-url https://api.example.com --socket-path /tmp/muster.sock`; proxy form shown at README.md:287-288 (`proxy --backend-url ...` and `start --foreground --backend-url ...`). (b) One-sentence stub disclosure at README.md:276-278: a daemon started WITHOUT --backend-url 'answers a fixed {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} stub for EVERY path and proxies nothing'. Live scratch probe run in this conversation (fresh binary: `go build -o /tmp/r066/openapi-daemon ./cmd/daemon`, exit 0): minimal python3 backend on 127.0.0.1:18099 -> direct GET /users returned {\"users\":[]} (BACKEND_DIRECT); started daemon with the README-documented line shape `openapi-daemon start --backend-url http://127.0.0.1:18099 --socket-path /tmp/r066/muster.sock` -> 'Proxying requests to: http://127.0.0.1:18099' + 'Daemon started successfully'; documented curl `curl -s --unix-socket /tmp/r066/muster.sock http://localhost/users` -> {\"users\":[]} (DAEMON_CURL, exit 0), NOT the stub. Negative control: `openapi-daemon start` (no --backend-url) -> same curl on /users AND /healthz returned {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} for both, confirming the README's EVERY-path claim; POST /users through the proxied daemon hit the backend's own 501 HTML page (proxied, not stubbed). Commit message of 2359097321b8ebbb939ce15c06e3742982e8a181 quotes all probe command lines and response bodies (backend direct GET, documented start, documented curl, POST control, negative control). FAILIF conditions do NOT hold: the documented curl /users (README.md:291-292) sits only under start lines carrying --backend-url (README.md:280, :288); the stub appears only in the negative control. Regression tests for this exact path pass fresh in-conversation: `go test ./cmd/daemon -run TestStartModeHandler -count=1 -v` -> exit 0, ---PASS x3 (TestStartModeHandler_WithBackendURL_ServesProxiedData, TestStartModeHandler_NoBackendURL_ServesCannedHandler, TestStartModeHandler_ReadyIsHonest), 'ok github.com/wojons/muster/cmd/daemon 0.024s'. [resolution 0.27; README.md]\n  \u2713 The README's stub sentence accurately reflects actual daemon behavior (stub served for every path, no proxying, when started without --backend-url; proxying when --backend-url given): Live probe: start WITHOUT --backend-url answered the fixed stub for both /users and /healthz over the unix socket (matches catch-all '/' subtree handler at cmd/daemon/main.go:590 and pkg/daemon/proxy.go:542, and the regression tests cmd/daemon/start_proxy_test.go:70,111); start WITH --backend-url proxied (curl returned the backend's {\"users\":[]}, POST hit the backend's 501 page). No discrepancy between README text and binary behavior.\n  \u2713 The --backend-url flag documented in README actually exists in the daemon CLI and accepts the documented start line: cmd/daemon/main.go:107 `flagSet.StringVar(&backendURL, \"backend-url\", \"\", \"Backend URL for proxy mode\")`; live run of the documented start line printed 'Proxying requests to: http://127.0.0.1:18099' then 'Daemon started successfully' (exit 0).\n  \u2713 No backend-less `openapi-daemon start` line remains above the curl /users examples in README.md: search_pattern '/users|openapi-daemon start' on README.md: every `openapi-daemon start` occurrence is line 280 (--backend-url https://api.example.com ...) and line 288 (--foreground --backend-url ...); curl /users examples at lines 291-292 sit under those start lines; the other /users hits (lines 27, 182-183) are openapi-cli direct requests, not daemon examples.\nThe Daemon section now starts the daemon with --backend-url, discloses the backend-less stub in one sentence, and a live scratch probe reproduced the documented start and curl over the unix socket returning {\"users\":[]} with the negative control returning the fixed stub \u2014 all quoted in commit 2359097's message.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n\n\u2026 [3783 chars omitted \u2014 2 line(s)] \u2026\n  \u2713 The --backend-url flag documented in README actually exists in the daemon CLI and accepts the documented start line: cmd/daemon/main.go:107 `flagSet.StringVar(&backendURL, \"backend-url\", \"\", \"Backend URL for proxy mode\")`; live run of the documented start line printed 'Proxying requests to: http://127.0.0.1:18099' then 'Daemon started successfully' (exit 0).\n  \u2713 No backend-less `openapi-daemon start` line remains above the curl /users examples in README.md: search_pattern '/users|openapi-daemon start' on README.md: every `openapi-daemon start` occurrence is line 280 (--backend-url https://api.example.com ...) and line 288 (--foreground --backend-url ...); curl /users examples at lines 291-292 sit under those start lines; the other /users hits (lines 27, 182-183) are openapi-cli direct requests, not daemon examples.\nThe Daemon section now starts the daemon with --backend-url, discloses the backend-less stub in one sentence, and a live scratch probe reproduced the documented start and curl over the unix socket returning {\"users\":[]} with the negative control returning the fixed stub \u2014 all quoted in commit 2359097's message.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: README.md Daemon section no longer invites a backend-less daemon curl example as the working path: either the documented start line carries --backend-url (with the proxy form shown) or the section states in one sentence that a daemon started without --backend-url answers a fixed {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} stub for every path and does not proxy; a scratch probe starts a minimal backend that answers GET /users with {\"users\":[]}, starts the daemon exactly as the README documents, and curl over the documented unix socket returns {\"users\":[]}, with the probe command lines and response bodies quoted in the commit message. FAILIF: the documented example still returns {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} for /users, or README.md still shows a curl /users example under a start line that carries no --backend-url.",
+                "status": "PASS",
+                "detail": "BOTH branches of the PROOF disjunction hold in README.md of commit 2359097 (working tree clean, `git status --porcelain README.md` empty). (a) Documented start line carries --backend-url: README.md:280 `openapi-daemon start --backend-url https://api.example.com --socket-path /tmp/muster.sock`; proxy form shown at README.md:287-288 (`proxy --backend-url ...` and `start --foreground --backend-url ...`). (b) One-sentence stub disclosure at README.md:276-278: a daemon started WITHOUT --backend-url 'answers a fixed {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} stub for EVERY path and proxies nothing'. Live scratch probe run in this conversation (fresh binary: `go build -o /tmp/r066/openapi-daemon ./cmd/daemon`, exit 0): minimal python3 backend on 127.0.0.1:18099 -> direct GET /users returned {\"users\":[]} (BACKEND_DIRECT); started daemon with the README-documented line shape `openapi-daemon start --backend-url http://127.0.0.1:18099 --socket-path /tmp/r066/muster.sock` -> 'Proxying requests to: http://127.0.0.1:18099' + 'Daemon started successfully'; documented curl `curl -s --unix-socket /tmp/r066/muster.sock http://localhost/users` -> {\"users\":[]} (DAEMON_CURL, exit 0), NOT the stub. Negative control: `openapi-daemon start` (no --backend-url) -> same curl on /users AND /healthz returned {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} for both, confirming the README's EVERY-path claim; POST /users through the proxied daemon hit the backend's own 501 HTML page (proxied, not stubbed). Commit message of 2359097321b8ebbb939ce15c06e3742982e8a181 quotes all probe command lines and response bodies (backend direct GET, documented start, documented curl, POST control, negative control). FAILIF conditions do NOT hold: the documented curl /users (README.md:291-292) sits only under start lines carrying --backend-url (README.md:280, :288); the stub appears only in the negative control. Regression tests for this exact path pass fresh in-conversation: `go test ./cmd/daemon -run TestStartModeHandler -count=1 -v` -> exit 0, ---PASS x3 (TestStartModeHandler_WithBackendURL_ServesProxiedData, TestStartModeHandler_NoBackendURL_ServesCannedHandler, TestStartModeHandler_ReadyIsHonest), 'ok github.com/wojons/muster/cmd/daemon 0.024s'. [resolution 0.27; README.md]",
+                "resolution_probability": 0.27,
+                "cited_path": "README.md"
+              },
+              {
+                "criterion": "The README's stub sentence accurately reflects actual daemon behavior (stub served for every path, no proxying, when started without --backend-url; proxying when --backend-url given)",
+                "status": "PASS",
+                "detail": "Live probe: start WITHOUT --backend-url answered the fixed stub for both /users and /healthz over the unix socket (matches catch-all '/' subtree handler at cmd/daemon/main.go:590 and pkg/daemon/proxy.go:542, and the regression tests cmd/daemon/start_proxy_test.go:70,111); start WITH --backend-url proxied (curl returned the backend's {\"users\":[]}, POST hit the backend's 501 page). No discrepancy between README text and binary behavior.",
+                "derived": true
+              },
+              {
+                "criterion": "The --backend-url flag documented in README actually exists in the daemon CLI and accepts the documented start line",
+                "status": "PASS",
+                "detail": "cmd/daemon/main.go:107 `flagSet.StringVar(&backendURL, \"backend-url\", \"\", \"Backend URL for proxy mode\")`; live run of the documented start line printed 'Proxying requests to: http://127.0.0.1:18099' then 'Daemon started successfully' (exit 0).",
+                "derived": true
+              },
+              {
+                "criterion": "No backend-less `openapi-daemon start` line remains above the curl /users examples in README.md",
+                "status": "PASS",
+                "detail": "search_pattern '/users|openapi-daemon start' on README.md: every `openapi-daemon start` occurrence is line 280 (--backend-url https://api.example.com ...) and line 288 (--foreground --backend-url ...); curl /users examples at lines 291-292 sit under those start lines; the other /users hits (lines 27, 182-183) are openapi-cli direct requests, not daemon examples.",
+                "derived": true
+              }
+            ],
+            "summary": "The Daemon section now starts the daemon with --backend-url, discloses the backend-less stub in one sentence, and a live scratch probe reproduced the documented start and curl over the unix socket returning {\"users\":[]} with the negative control returning the fixed stub \u2014 all quoted in commit 2359097's message.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 6714
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 6714
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"README-066\"}",
+          "exit_code": 0,
+          "output_sha": "9ca597b59f46b36d7d0b934a41eba8183fab22c4ed473a0b03ac75919fad4ecb"
+        },
+        {
+          "tool": "run_command",
+          "command": "git -C . log -1 --format=full 2359097321b8ebbb939ce15c06e3742982e8a181",
+          "exit_code": 0,
+          "output_sha": "e4753e55e7c61a6ae7a3c95bd51075adeb76778a37754058b3a4df48f969bb0b"
+        },
+        {
+          "tool": "run_command",
+          "command": "git -C . show 2359097321b8ebbb939ce15c06e3742982e8a181 --stat",
+          "exit_code": 0,
+          "output_sha": "56a197adb0076545a6c204b8335782f8e6ee238d4d80338355b61cc4eac3ad37"
+        },
+        {
+          "tool": "run_command",
+          "command": "git -C . show 2359097321b8ebbb939ce15c06e3742982e8a181 -- README.md",
+          "exit_code": 0,
+          "output_sha": "70a92548be7e6aa94603e7673044647026a1058cb1cebc7f6985c552d2cd0427"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"README.md\", \"regex\": \"backend-url\"}",
+          "exit_code": 0,
+          "output_sha": "508acf0816cb8e06cea0084a5acc2813520e9c038d79fc6b3778cd6fa8aafdc4"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"cmd/daemon/*.go\", \"regex\": \"backend-url|backendURL\"}",
+          "exit_code": 0,
+          "output_sha": "0246f42fdb5ae26eba578fa377ba9070906e324f12ddc0ea5d00b087eb52039a"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"regex\": \"Muster daemon is running\"}",
+          "exit_code": 0,
+          "output_sha": "68912b4ccb86bd2dbdbffece3b5551c50f32fe7a63b151da1a424a4970f21922"
+        },
+        {
+          "tool": "run_command",
+          "command": "mkdir -p /tmp/r066 && cat > /tmp/r066/r066-backend.py <<'EOF'\nimport sys\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\nclass H(BaseHTTPRequestHandler):\n    def do_GET(self):\n        self.send_response(200)\n        self.send_header('Content-Type','application/json')\n        self.end_headers()\n        self.wfile.write(b'{\"users\":[]}')\n    def log_message(self, *a): pass\nHTTPServer(('127.0.0.1', int(sys.argv[1])), H).serve_forever()\nEOF\ncd /tmp/r066 && python3 r066-backend.py 18099 & sleep 1; curl -s http://127.0.0.1:18099/users; echo",
+          "exit_code": 0,
+          "output_sha": "5b7943f1757f0d30cf740f92560c4a85cc22fed1856e758c3018d5314a1d8027"
+        },
+        {
+          "tool": "run_command",
+          "command": "go build -o /tmp/r066/openapi-daemon ./cmd/daemon 2>&1",
+          "exit_code": 0,
+          "output_sha": "3ed2a0fa20cac0ca75d965846cf9b804ed7c13addc438d18ad8785a435f598db"
+        },
+        {
+          "tool": "run_command",
+          "command": "/tmp/r066/openapi-daemon start --backend-url http://127.0.0.1:18099 --socket-path /tmp/r066/muster.sock && curl -s --unix-socket /tmp/r066/muster.sock http://localhost/users; echo \" <- curl_exit=$?\"",
+          "exit_code": 0,
+          "output_sha": "5171d491d1ba6407d4c9e6cbabb73d6974442f0e785ce494939f08c4c1870304"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat /tmp/r066/muster.sock.log; echo \"---- direct curl again ----\"; curl -s --unix-socket /tmp/r066/muster.sock http://localhost/users; echo \" <- curl_exit=$?\"",
+          "exit_code": 0,
+          "output_sha": "58e2cdc2ccd720098ead335e095b427d7e7c048912f051fe226e18f63b12a56a"
+        },
+        {
+          "tool": "run_command",
+          "command": "/tmp/r066/openapi-daemon stop --socket-path /tmp/r066/muster.sock; sleep 1; rm -f /tmp/r066/muster.sock*; pkill -f 'r066-backend.py 18099'; sleep 1; cd /tmp/r066 && (setsid python3 r066-backend.py 18099 >/tmp/r066/backend.log 2>&1 < /dev/null &) ; sleep 1; curl -s http://127.0.0.1:18099/users; echo \" <- direct_backend_exit=$?\"",
+          "exit_code": -15,
+          "output_sha": "42e3173dcdfbc12cf45dae792fa8639a8bd2726d2401303431823b429fef3a7c"
+        },
+        {
+          "tool": "run_command",
+          "command": "pgrep -fa 'r066-backend' || echo \"no backend running\"; ls -la /tmp/r066/ 2>/dev/null",
+          "exit_code": 0,
+          "output_sha": "3a6e7947413047f803fd45a03644f48531e0efcfd90522873a8a5d699e2be730"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"/tmp/r066/runprobe.sh\"}",
+          "exit_code": 1,
+          "output_sha": "f1aebcb12d2b033bf8a2eae921f6bc8acd9e035c6657f6b8da882c862e746558"
+        },
+        {
+          "tool": "run_command",
+          "command": "pgrep -fa 'openapi-daemon' || echo \"no daemon running\"",
+          "exit_code": 0,
+          "output_sha": "c2e618609a9e0a3d6e197dd88d69bf39f38ddb257c5c0fea210a5aa9489684e3"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat > /tmp/r066/probe.sh <<'EOF'\n#!/bin/bash\n# start backend fully detached so it survives this shell\nsetsid nohup python3 /tmp/r066/r066-backend.py 18099 >/tmp/r066/backend.log 2>&1 </dev/null &\nsleep 1\necho \"BACKEND_DIRECT: $(curl -s http://127.0.0.1:18099/users)\"\nrm -f /tmp/r066/muster.sock /tmp/r066/muster.sock.log /tmp/r066/muster.sock.pid\n/tmp/r066/openapi-daemon start --backend-url http://127.0.0.1:18099 --socket-path /tmp/r066/muster.sock\nsleep 1\necho \"DAEMON_CURL: $(curl -s --unix-socket /tmp/r066/muster.sock http://localhost/users)\"\necho \"PROXY_LOG: $(cat /tmp/r066/muster.sock.log)\"\nEOF\nchmod +x /tmp/r066/probe.sh; /tmp/r066/probe.sh",
+          "exit_code": 0,
+          "output_sha": "f29986e03138c58a1becfbb2fc7508fde7cbe42a58c973c22d82663f50885e8b"
+        },
+        {
+          "tool": "run_command",
+          "command": "cat > /tmp/r066/probe2.sh <<'EOF'\n#!/bin/bash\n/tmp/r066/openapi-daemon stop --socket-path /tmp/r066/muster.sock >/dev/null 2>&1\nsleep 1\nrm -f /tmp/r066/muster.sock /tmp/r066/muster.sock.log /tmp/r066/muster.sock.pid\n/tmp/r066/openapi-daemon start --socket-path /tmp/r066/muster.sock\nsleep 1\necho \"NO_BACKEND_CURL_USERS: $(curl -s --unix-socket /tmp/r066/muster.sock http://localhost/users)\"\necho \"NO_BACKEND_CURL_HEALTH: $(curl -s --unix-socket /tmp/r066/muster.sock http://localhost/healthz)\"\n/tmp/r066/openapi-daemon stop --socket-path /tmp/r066/muster.sock\n# proxy mode sanity, then POST through proxy form too\nrm -f /tmp/r066/muster.sock /tmp/r066/muster.sock.log /tmp/r066/muster.sock.pid\n/tmp/r066/openapi-daemon start --backend-url http://127.0.0.1:18099 --socket-path /tmp/r066/muster.sock >/dev/null\nsleep 1\necho \"POST_USERS_VIA_PROXY: $(curl -s --unix-socket /tmp/r066/muster.sock -X POST http://localhost/users -H 'Content-Type: application/json' -d '{\"name\":\"Alice\"}' | head -c 200)\"\necho \"GET_USERS_AGAIN: $(curl -s --unix-socket /tmp/r066/muster.sock http://localhost/users)\"\nEOF\nchmod +x /tmp/r066/probe2.sh; /tmp/r066/probe2.sh",
+          "exit_code": 0,
+          "output_sha": "e8c0d999568d7dd247f9c7bf7a4906efe0ac730b1f8a473f12198c90aa9db6c0"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 28, \"offset\": 270, \"path\": \"README.md\"}",
+          "exit_code": 0,
+          "output_sha": "1eb9554953d7486ac1a24c8115e6020dbf436eb5d953f334cd4db77f49257fb2"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"README.md\", \"regex\": \"/users|openapi-daemon start\"}",
+          "exit_code": 0,
+          "output_sha": "eec655ede181e27eec582f8f470610cf6257ebb2f6e9b25a16213abd0c0aaca5"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./cmd/daemon -run 'TestStartWithBackend|TestStartWithoutBackend' -count=1 -v 2>&1 | tail -20",
+          "exit_code": 0,
+          "output_sha": "feff2fd93b5bbe38345400fffd7bdf0abb3d6427b128e4d3cdae3f07ff2b599c"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: README.md:275-280 documents `openapi-daemon start --backend-url https://api.example.com --socket-path /tmp/muster.sock` (start line carries --backend-url); README.md:287-288 shows the proxy form (`proxy --backend-url ...` and `start --foreground --backend-url ...`); README.md:276-278 states in one sentence that a daemon started WITHOUT --backend-url answers a fixed {\\\"status\\\":\\\"ok\\\",\\\"message\\\":\\\"Muster daemon is running\\\"} stub for EVERY path and proxies nothing. Live scratch probe (this conversation): minimal python backend on 127.0.0.1:18099 answered direct GET /users with {\\\"users\\\":[]} (BACKEND_DIRECT); started daemon exactly as README documents (`openapi-daemon start --backend-url http://127.0.0.1:18099 --socket-path /tmp/r066/muster.sock` -> \\\"Daemon started successfully\\\"); `curl -s --unix-socket /tmp/r066/muster.sock http://localhost/users` returned {\\\"users\\\":[]} (DAEMON_CURL, exit 0). Negative control: start WITHOUT --backend-url, same curl on /users AND /healthz returned {\\\"status\\\":\\\"ok\\\",\\\"message\\\":\\\"Muster daemon is running\\\"} (stub, confirming README's EVERY-path claim). POST through the socket hit the backend's 501 HTML page = proxied, not stubbed. Commit 2359097 message quotes all probe command lines and response bodies (backend direct GET, documented start, documented curl, POST control, negative control). FAILIF conditions do NOT hold: documented curl /users is under start lines that both carry --backend-url (README.md:280, :288); the stub response only appears in the negative control. Binary used was freshly built from this tree (`go build -o /tmp/r066/openapi-daemon ./cmd/daemon`, exit 0); targeted regression `go test ./cmd/daemon -run TestStartWithBackend|TestStartWithoutBackend -count=1` passing (start_proxy_test.go:66,109 covers exactly this).\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "9272eb8d51e109184d74223d9941f5bd025d5b4afd5e0e7fdd064cd245ee5277"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n '^func Test' cmd/daemon/start_proxy_test.go",
+          "exit_code": 0,
+          "output_sha": "35716f02ffcbb338e7635fb56c99118eac28bc8ed2fe8cb4363e407505382357"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./cmd/daemon -run 'TestStartModeHandler' -count=1 -v 2>&1 | tail -25",
+          "exit_code": 0,
+          "output_sha": "47ab476376d4d50a94faede750c7cd9c497ff10042ccd3749f9a2eefdd1c2c0e"
+        },
+        {
+          "tool": "run_command",
+          "command": "/tmp/r066/openapi-daemon stop --socket-path /tmp/r066/muster.sock; kill $(cat /tmp/r066/backend.pid 2>/dev/null) 2>/dev/null; pgrep -f 'r066-backend' | while read p; do kill \"$p\" 2>/dev/null; done; sleep 1; pgrep -fa 'r066' || echo \"probe processes cleaned\"; rm -f /tmp/r066/muster.sock /tmp/r066/muster.sock.log /tmp/r066/muster.sock.pid",
+          "exit_code": 0,
+          "output_sha": "8aabb2443323edd877e345b936009447b0f791dbef72448692a0b749dcf7156e"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Correction to verified_0 note: regression tests in cmd/daemon/start_proxy_test.go are named TestStartModeHandler_WithBackendURL_ServesProxiedData, TestStartModeHandler_NoBackendURL_ServesCannedHandler, TestStartModeHandler_ReadyIsHonest. Fresh in-conversation run: `go test ./cmd/daemon -run TestStartModeHandler -count=1 -v` -> exit 0, \\\"--- PASS\\\" x3, \\\"ok github.com/wojons/muster/cmd/daemon 0.024s\\\".\\n\\nDERIVED CRITERIA (proposed before grading):\\n1. derived_0: The README's stub sentence accurately reflects actual daemon behavior (stub for EVERY path, no proxy when no --backend-url). VERIFIED PASS live: start WITHOUT --backend-url, curl /users AND /healthz over the socket BOTH returned {\\\"status\\\":\\\"ok\\\",\\\"message\\\":\\\"Muster daemon is running\\\"} (stub served for arbitrary paths, matching pkg/daemon/proxy.go:542 and cmd/daemon/main.go:590 \\\"/\\\" subtree catch-all); with --backend-url POST /users hit the backend's own 501 HTML page = proxied, not stubbed.\\n2. derived_1: The --backend-url flag the README documents actually exists in the daemon CLI and accepts the documented start line. VERIFIED PASS: cmd/daemon/main.go:107 flagSet.StringVar(&backendURL, \\\"backend-url\\\", ...); live run of the documented start line printed \\\"Proxying requests to: http://127.0.0.1:18099\\\" then \\\"Daemon started successfully\\\" (exit 0).\\n3. derived_2: No backend-less start line remains above the curl /users examples in README.md. VERIFIED PASS: all `openapi-daemon start` occurrences in README.md are line 280 (--backend-url https://api.example.com) and line 288 (--foreground --backend-url ...); curl /users examples at lines 291-292 sit under those; the only other curl /users hits in README.md (lines 182-183) are direct openapi-cli calls, not daemon examples.\\nAll three derived criteria PASS; verdict COMPLETE.\", \"key\": \"derived_summary\"}",
+          "exit_code": 0,
+          "output_sha": "f51df660ed40180664c0c88273d0ec8d5ff87d5e7de0a6c7c7cc208c95af6f23"
+        },
+        {
+          "tool": "run_command",
+          "command": "pgrep -fa '[r]066-backend' || echo \"backend cleaned\"; pgrep -fa '[t]mp/r066/muster.sock' || echo \"probe daemon cleaned\"; git status --porcelain README.md; git log -1 --format=%H",
+          "exit_code": 0,
+          "output_sha": "ab140a79d2742267f4285903bd23616bfdcd4f0f005ac04056c1e326c5fa6574"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 6714
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "The diff is a documentation-only change to README.md that adds --backend-url to the daemon start examples and explains the no-backend stub behavior; nothing in the visible diff shows a correctness, wiring, test, or convention defect.",
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 13
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.043s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task+derived",
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.043s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: README.md Daemon section no longer invites a backend-less daemon curl example as the working path: either the documented start line carries --backend-url (with the proxy form shown) or the section states in one sentence that a daemon started without --backend-url answers a fixed {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} stub for every path and does not proxy; a scratch probe starts a minimal backend that answers GET /users with {\"users\":[]}, starts the daemon exactly as the README documents, and curl over the documented unix socket returns {\"users\":[]}, with the probe command lines and response bodies quoted in the commit message. FAILIF: the documented example still returns {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} for /users, or README.md still shows a curl /users example under a start line that carries no --backend-url.: BOTH branches of the PROOF disjunction hold in README.md of commit 2359097 (working tree clean, `git status --porcelain README.md` empty). (a) Documented start line carries --backend-url: README.md:280 `openapi-daemon start --backend-url https://api.example.com --socket-path /tmp/muster.sock`; proxy form shown at README.md:287-288 (`proxy --backend-url ...` and `start --foreground --backend-url ...`). (b) One-sentence stub disclosure at README.md:276-278: a daemon started WITHOUT --backend-url 'answers a fixed {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} stub for EVERY path and proxies nothing'. Live scratch probe run in this conversation (fresh binary: `go build -o /tmp/r066/openapi-daemon ./cmd/daemon`, exit 0): minimal python3 backend on 127.0.0.1:18099 -> direct GET /users returned {\"users\":[]} (BACKEND_DIRECT); started daemon with the README-documented line shape `openapi-daemon start --backend-url http://127.0.0.1:18099 --socket-path /tmp/r066/muster.sock` -> 'Proxying requests to: http://127.0.0.1:18099' + 'Daemon started successfully'; documented curl `curl -s --unix-socket /tmp/r066/muster.sock http://localhost/users` -> {\"users\":[]} (DAEMON_CURL, exit 0), NOT the stub. Negative control: `openapi-daemon start` (no --backend-url) -> same curl on /users AND /healthz returned {\"status\":\"ok\",\"message\":\"Muster daemon is running\"} for both, confirming the README's EVERY-path claim; POST /users through the proxied daemon hit the backend's own 501 HTML page (proxied, not stubbed). Commit message of 2359097321b8ebbb939ce15c06e3742982e8a181 quotes all probe command lines and response bodies (backend direct GET, documented start, documented curl, POST control, negative control). FAILIF conditions do NOT hold: the documented curl /users (README.md:291-292) sits only under start lines carrying --backend-url (README.md:280, :288); the stub appears only in the negative control. Regression tests for this exact path pass fresh in-conversation: `go test ./cmd/daemon -run TestStartModeHandler -count=1 -v` -> exit 0, ---PASS x3 (TestStartModeHandler_WithBackendURL_ServesProxiedData, TestStartModeHandler_NoBackendURL_ServesCannedHandler, TestStartModeHandler_ReadyIsHonest), 'ok github.com/wojons/muster/cmd/daemon 0.024s'. [resolution 0.27; README.md]\n  \u2713 The README's stub sentence accurately reflects actual daemon behavior (stub served for every path, no proxying, when started without --backend-url; proxying when --backend-url given): Live probe: start WITHOUT --backend-url answered the fixed stub for both /users and /healthz over the unix socket (matches catch-all '/' subtree handler at cmd/daemon/main.go:590 and pkg/daemon/proxy.go:542, and the regression tests cmd/daemon/start_proxy_test.go:70,111); start WITH --backend-url proxied (curl returned the backend's {\"users\":[]}, POST hit the backend's 501 page). No discrepancy between README text and binary behavior.\n  \u2713 The --backend-url flag documented in README actually exists in the daemon CLI and accepts the documented start line: cmd/daemon/main.go:107 `flagSet.StringVar(&backendURL, \"backend-url\", \"\", \"Backend URL for proxy mode\")`; live run of the documented start line printed 'Proxying requests to: http://127.0.0.1:18099' then 'Daemon started successfully' (exit 0).\n  \u2713 No backend-less `openapi-daemon start` line remains above the curl /users examples in README.md: search_pattern '/users|openapi-daemon start' on README.md: every `openapi-daemon start` occurrence is line 280 (--backend-url https://api.example.com ...) and line 288 (--foreground --backend-url ...); curl /users examples at lines 291-292 sit under those start lines; the other /users hits (lines 27, 182-183) are openapi-cli direct requests, not daemon examples.\nThe Daemon section now starts the daemon with --backend-url, discloses the backend-less stub in one sentence, and a live scratch probe reproduced the documented start and curl over the unix socket returning {\"users\":[]} with the negative control returning the fixed stub \u2014 all quoted in commit 2359097's message.\n\nReview scope: repo-read (whole worktree; criteria source: task+derived)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-02T06:03:21.229275",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-02T06:03:21.248212+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 3886,
+        "truncated": false,
+        "source": "git show 2359097321b8"
+      }
+    ],
+    "task_id": "README-066"
+  }
+}
