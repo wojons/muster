@@ -439,10 +439,12 @@ export MUSTER_LOG_LEVEL=debug
 <p>Configure rate limits for API protection:</p>
 <pre><code class="language-yaml">rate_limit:
   enabled: true
-  requests_per_second: 10
+  rate_per_sec: 10
   burst: 100
-  algorithm: token_bucket
 </code></pre>
+<p><code>rate_per_sec</code> is the number of tokens the limiter adds per second and <code>burst</code>
+is the maximum number of tokens it accumulates; the implementation is a single
+token bucket, so there is no algorithm selector to configure.</p>
 <h2 id="caching">Caching</h2>
 <h3 id="cache-configuration">Cache Configuration</h3>
 <pre><code class="language-yaml">cache:

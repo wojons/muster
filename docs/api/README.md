@@ -382,10 +382,13 @@ Configure rate limits for API protection:
 ```yaml
 rate_limit:
   enabled: true
-  requests_per_second: 10
+  rate_per_sec: 10
   burst: 100
-  algorithm: token_bucket
 ```
+
+`rate_per_sec` is the number of tokens the limiter adds per second and `burst`
+is the maximum number of tokens it accumulates; the implementation is a single
+token bucket, so there is no algorithm selector to configure.
 
 ## Caching
 
