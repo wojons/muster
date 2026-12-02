@@ -1,13 +1,29 @@
 package config
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+	"syscall"
 	"testing"
 	"time"
 
 	"github.com/spf13/viper"
 )
+
+func readInConfig(read func() error) error {
+	var err error
+	for attempt := 0; attempt < 5; attempt++ {
+		err = read()
+		if !errors.Is(err, syscall.EBADF) {
+			return err
+		}
+		if attempt < 4 {
+			time.Sleep(10 * time.Millisecond)
+		}
+	}
+	return err
+}
 
 // newTestViper creates a viper instance with a temporary config file on disk,
 // required for WatchConfig to function.
@@ -22,7 +38,7 @@ func newTestViper(t *testing.T, content string) (*viper.Viper, string) {
 
 	v := viper.New()
 	v.SetConfigFile(cfgPath)
-	if err := v.ReadInConfig(); err != nil {
+	if err := readInConfig(v.ReadInConfig); err != nil {
 		t.Fatalf("read config: %v", err)
 	}
 
@@ -226,6 +242,76 @@ extra_unknown_field: true
 	}
 	if cfg.Version != "valid" {
 		t.Errorf("Version = %q, want valid", cfg.Version)
+	}
+}
+
+func TestWatcher_StopHaltsWatch(t *testing.T) {
+	v, path := newTestViper(t, "version: initial\n")
+	changed := make(chan struct{}, 10)
+	w := NewWatcher(v, func() {
+		select {
+		case changed <- struct{}{}:
+		default:
+		}
+	})
+	if err := w.WatchConfig(); err != nil {
+		t.Fatal(err)
+	}
+	defer w.Stop()
+	if err := os.WriteFile(path, []byte("version: changed\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-changed:
+	case <-time.After(3 * time.Second):
+		t.Fatal("callback did not fire")
+	}
+	w.Stop()
+	for len(changed) > 0 {
+		<-changed
+	}
+	if err := os.WriteFile(path, []byte("version: stopped\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-changed:
+		t.Fatal("callback fired after Stop")
+	case <-time.After(750 * time.Millisecond):
+	}
+}
+
+func TestWatcher_GetConfigRetriesTransientEBADF(t *testing.T) {
+	attempts := 0
+	err := readInConfig(func() error {
+		attempts++
+		if attempts == 1 {
+			return &os.PathError{Op: "read", Path: "config.yaml", Err: syscall.EBADF}
+		}
+		return nil
+	})
+	if err != nil || attempts != 2 {
+		t.Fatalf("retry: err=%v attempts=%d", err, attempts)
+	}
+	other := errors.New("other error")
+	attempts = 0
+	err = readInConfig(func() error { attempts++; return other })
+	if !errors.Is(err, other) || attempts != 1 {
+		t.Fatalf("non-EBADF: err=%v attempts=%d", err, attempts)
+	}
+	attempts = 0
+	err = readInConfig(func() error { attempts++; return syscall.EBADF })
+	if !errors.Is(err, syscall.EBADF) || attempts != 5 {
+		t.Fatalf("exhausted: err=%v attempts=%d", err, attempts)
+	}
+}
+
+func TestWatcher_WatchConfigNoConfigFile(t *testing.T) {
+	w := NewWatcher(viper.New(), nil)
+	if err := w.WatchConfig(); err == nil {
+		t.Fatal("expected error for missing config")
+	}
+	if w.IsWatching() {
+		t.Fatal("watcher should not be active")
 	}
 }
 
