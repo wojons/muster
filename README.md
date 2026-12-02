@@ -273,8 +273,11 @@ only.
 ## Daemon
 
 ```bash
-# Start daemon (daemonizes by default: returns to the shell once the socket is up)
-openapi-daemon start --socket-path /tmp/muster.sock
+# Start daemon (daemonizes by default: returns to the shell once the socket is up).
+# --backend-url is what makes the socket proxy traffic: a daemon started WITHOUT it
+# answers a fixed {"status":"ok","message":"Muster daemon is running"} stub for EVERY
+# path and proxies nothing, so the curl calls below would prove nothing.
+openapi-daemon start --backend-url https://api.example.com --socket-path /tmp/muster.sock
 
 # Check status / stop it
 openapi-daemon status --socket-path /tmp/muster.sock
@@ -282,9 +285,9 @@ openapi-daemon stop --socket-path /tmp/muster.sock
 
 # Or run as a foreground proxy (useful for debugging)
 openapi-daemon proxy --backend-url https://api.example.com --socket-path /tmp/muster.sock
-openapi-daemon start --foreground --socket-path /tmp/muster.sock
+openapi-daemon start --foreground --backend-url https://api.example.com --socket-path /tmp/muster.sock
 
-# Talk to it via curl
+# Talk to it via curl (the requests are proxied to the backend above)
 curl --unix-socket /tmp/muster.sock http://localhost/users
 curl --unix-socket /tmp/muster.sock -X POST http://localhost/users -H "Content-Type: application/json" -d '{"name":"Alice"}'
 ```
