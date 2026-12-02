@@ -1,0 +1,47 @@
+{
+  "tick_id": "muster-foreman-2026-12-02-19-05-49",
+  "project": "muster",
+  "created_at": "2026-12-02T19:20:00Z",
+  "finished_at": "2026-12-02T20:05:00Z",
+  "base": "origin/main",
+  "base_sha": "f3c4e0b6",
+  "wave_budget": 12,
+  "wave_size": 1,
+  "serial_reason": "Only ONE executable repository-owned row was dispatchable. The other 15 pending rows are [HARNESS]/QA-MUSTER findings owned by the bunker-qa.sh seam in ~/.hermes/scripts (coding-hermes-tools lane, explicitly not this repo per the muster foreman-ops skill), or RELEASE-028 which is owner-gated repository administration and deferred with defer_review_by=2026-12-16.",
+  "execution_mode": "delegate_task worker (substitution). The CLI dispatch path was probed first: `hermes chat --query-file <brief> -m glm-5.3-flash --provider opencode-go -Q` exited rc=1 in 100s with 'Hermes couldn't start the model connection: Gateway did not answer session.create' (proc_8390b6d3bf8c). Per the muster foreman-ops skill the chat path is the dispatch path, and while it is down delegate_task is the sanctioned dispatch path with an unchanged brief contract. The child ran in the same worktree and committed; the foreman verified the commit, re-ran every gate, and added one hardening commit. SEAT DISCLOSURE: the child reported model cx/gpt-6.1-terra, not the configured glm-5.3-flash/opencode-go; the seat could not be verified in state.db (no gateway session for a delegated child) and is disclosed rather than claimed.",
+  "ownership_receipt": {
+    "canonical_root": "/home/kara/wojons/muster",
+    "branch": "main",
+    "porcelain": "clean except untracked .coding-hermes/tick-report-2026-12-02.md (prior tick receipt residue, not a writer)",
+    "parity": "0 0 before the tick (HEAD == origin/main f3c4e0b6); 0 after the final push (origin/main 7ae44696)",
+    "census": "no index.lock, no rebase/merge/sequencer markers at probe time"
+  },
+  "handbook": "absent: no docs/handbook/OUTLINE.md or docs/handbook/README.md in this repo (verified this tick, same disposition as prior waves). The row is a CI-determinism fix in pkg/config with no doc surface.",
+  "rows": [
+    {
+      "id": "INT-CI-013-R2",
+      "priority": "P3",
+      "worktree": "/home/kara/worktrees/muster-INT-CI-013-R2",
+      "branch": "wt/INT-CI-013-R2",
+      "fence": ["pkg/config/watcher.go", "pkg/config/watcher_test.go"],
+      "worker_commit": "7e1e73ed5b780b3fd87a57da01df7a385ee3c661",
+      "foreman_hardening_commit": "7ae44696f9a6839fcb822548e7b255f3ef67a353",
+      "integrated_commit": "7ae44696f9a6839fcb822548e7b255f3ef67a353",
+      "pre_fix_red_evidence": "GitHub run 46943725482 (Cross-Platform Tests, job 'ARM64 Compatibility (macOS Apple Silicon)') at f3c4e0b6: '--- FAIL: TestWatcher_GetConfig (0.00s) watcher_test.go:160: read config: read /var/folders/.../TestWatcher_GetConfig.../001/config.yaml: bad file descriptor', with the leaked watcher from TestWatcher_WatchConfig logging 'Config file changed' 2s earlier. Same SHA: CI and Build green.",
+      "root_cause": "Watcher delegated to viper.WatchConfig, which starts an fsnotify goroutine with no stop API; Watcher.Stop only closed an unread stopCh. The watch goroutine outlived TestWatcher_WatchConfig and kept reading configs concurrently with later tests, so a read could land on a recycled descriptor (EBADF).",
+      "gates": "gofmt -l pkg/config empty; go build ./... rc=0; go vet ./pkg/config/ rc=0; GOOS=darwin go vet rc=0; GOOS=windows go vet rc=0; go test ./pkg/config/ -run TestWatcher -count=20 ok 16.085s; -race -count=3 ok 3.445s; package -count=1 ok 0.822s; golangci-lint ./pkg/config/... 0 issues; Tier 1 PASS at both commits",
+      "verdict_runs": {
+        "judge": "bff7e0cf (passed=true, pass_class=judged, commit 7ae44696, DeepSeek-direct lane deepseek-v4-pro)",
+        "degraded_artifact": "01e9413b (pass_class=degraded, INCOMPLETE: z.ai glm-5.3-flash 429 on 3/3 attempts)"
+      },
+      "post_push_ci": "run 46960956516 Cross-Platform Tests success at 7ae44696 with all 9 jobs green including 'ARM64 Compatibility (macOS Apple Silicon)' (push 1 of the 3 the acceptance requires); run 46960956479 CI success; Build and Docker Build still in_progress at report time",
+      "outcome": "held open (in_progress) on purpose: acceptance requires THREE consecutive main pushes with the arm64 Cross-Platform leg green. Two remain. Do not close on a single green run."
+    }
+  ],
+  "merged_tree_gates": "go build ./... rc=0; go test ./pkg/config/ -run TestWatcher -count=5 ok 4.045s at the merged tip 7ae44696",
+  "follow_ups": [
+    "Next muster ticks: two more consecutive main pushes must keep Cross-Platform / ARM64 (macOS Apple Silicon) green before INT-CI-013-R2 is closed; the row note names the unblock.",
+    "GitReins judge lane: z.ai api/coding/paas/v4 429'd on every attempt; DeepSeek-direct (api.deepseek.com/v1, deepseek-v4-pro) graded PASS with pass_class=judged - keep that staged fallback for this lane.",
+    "Docker Build at f3c4e0b6 failed on a ghcr.io login 'EOF' (network), not on product code; Build/Docker Build at 7ae44696 were still in progress when the tick ended."
+  ]
+}

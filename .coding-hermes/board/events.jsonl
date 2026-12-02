@@ -1301,3 +1301,4 @@
 {"id":1795164467717878344,"timestamp":"2026-12-02 10:41:45.236125","event_type":"audit","task_id":"QA-MUSTER-060","actor":"qa-lane","detail":"{\"run_id\":\"qa-20261202T103057Z\"}"}
 {"id":1795164467717878345,"timestamp":"2026-12-02 18:29:58.334842","event_type":"task_completed","task_id":"OBS-MUSTER-7","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"2f227873\"}"}
 {"id":1795164467717878346,"timestamp":"2026-12-02 18:38:37.677232","event_type":"task_created","task_id":"INT-CI-013-R2","actor":"foreman","detail":"{\"id\":\"INT-CI-013-R2\",\"status\":\"pending\"}"}
+{"id":1795164467717878347,"timestamp":"2026-12-02 20:24:39.195757","event_type":"task_updated","task_id":"INT-CI-013-R2","actor":"foreman","detail":"{\"status\":\"in_progress\"}"}

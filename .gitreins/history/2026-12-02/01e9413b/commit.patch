@@ -1,0 +1,52 @@
+commit 7ae44696f9a6839fcb822548e7b255f3ef67a353
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Wed Dec 2 15:12:20 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Wed Dec 2 15:12:20 2026 -0500
+
+    fix(config): bound the watcher stop wait so Stop cannot deadlock
+    
+    Follow-up hardening for INT-CI-013-R2: Watcher.Stop waits for the fsnotify
+    goroutine to exit, but a callback that calls Stop itself would then wait
+    forever. Wait for the goroutine with a one second ceiling and warn instead of
+    blocking the caller.
+    
+    Verified in the worktree: gofmt clean; go build ./... ; go vet ./pkg/config/ ;
+    GOOS=darwin/GOOS=windows go vet ./pkg/config/ ; go test ./pkg/config/ -run
+    TestWatcher -count=20 ; -race -count=3 ; whole package -count=1 ;
+    golangci-lint run ./pkg/config/... = 0 issues.
+    
+    ch:trace wave=muster-foreman-2026-12-02-19-05-49 row=INT-CI-013-R2 test="go test ./pkg/config/ -run TestWatcher -count=20" evidence=ci:46943725482
+    
+    Co-authored-by: Alexis Okuwa <wojonstech@gmail.com>
+---
+ pkg/config/watcher.go | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/pkg/config/watcher.go b/pkg/config/watcher.go
+index e4db80af..780639b1 100644
+--- a/pkg/config/watcher.go
++++ b/pkg/config/watcher.go
+@@ -4,6 +4,7 @@ import (
+ 	"fmt"
+ 	"path/filepath"
+ 	"sync"
++	"time"
+ 
+ 	"github.com/fsnotify/fsnotify"
+ 	"github.com/spf13/viper"
+@@ -121,7 +122,13 @@ func (w *Watcher) Stop() {
+ 		_ = f.Close()
+ 	}
+ 	if done != nil {
+-		<-done
++		select {
++		case <-done:
++		case <-time.After(time.Second):
++			// A callback that calls Stop synchronously cannot let the watch
++			// goroutine finish; do not hang the caller waiting for it.
++			log.Global().Warn().Msg("config watcher did not stop within 1s")
++		}
+ 	}
+ }
+ 
