@@ -1,0 +1,310 @@
+{
+  "task_id": "DF-063",
+  "task_title": "Document the published prebuilt v0.2.0 install path so a clean host without Go can install Muster",
+  "task_criteria": [
+    "PROOF: docs/guides/installation.md documents the v0.2.0 prebuilt archives for Linux, macOS and Windows with checksum verification and a version check, and docs/_build/guides/installation.html carries the same prebuilt path. Downloading muster-v0.2.0-linux-amd64.tar.gz must match its checksums.txt sha256 and the extracted openapi-cli must print v0.2.0. FAILIF: installation.md or its generated page still says no prebuilt release binaries exist, still calls the repository private, or omits checksum and version verification."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "943cbada38fd177ab15377dc4da5e769b12016f9",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "b0240bf817405f6c67bec9d7c4e50e45007edbad646a072a376ef6b5924e2081",
+  "working_tree_dirty_path_count": 50,
+  "items": [
+    {
+      "criterion": "PROOF: docs/guides/installation.md documents the v0.2.0 prebuilt archives for Linux, macOS and Windows with checksum verification and a version check, and docs/_build/guides/installation.html carries the same prebuilt path. Downloading muster-v0.2.0-linux-amd64.tar.gz must match its checksums.txt sha256 and the extracted openapi-cli must print v0.2.0. FAILIF: installation.md or its generated page still says no prebuilt release binaries exist, still calls the repository private, or omits checksum and version verification.",
+      "status": "PASS",
+      "detail": "docs/guides/installation.md:14-44 lists all six v0.2.0 archives (linux/darwin amd64+arm64 tar.gz, windows amd64+arm64 zip) plus checksums.txt, instructs `grep \" muster-${VERSION}-${OS}-${ARCH}.tar.gz$\" checksums.txt | sha256sum -c -` and expects `openapi-cli version v0.2.0 (<commit>)`; docs/_build/guides/installation.html lines 74-108 carry the identical asset list, checksum command (html:132) and `openapi-cli --version` check (html:137). LIVE PROOF EXECUTED: curl of https://github.com/wojons/muster/releases/download/v0.2.0/checksums.txt returned exit 0 with exactly the six documented asset names; downloaded muster-v0.2.0-linux-amd64.tar.gz (21.12MB, exit 0); ran the doc's exact checksum command -> output 'muster-v0.2.0-linux-amd64.tar.gz: OK' (4b7d56519dc2c41af0f4c1c238671ebe43b1c4a89088990a4fced4ac1da652d3); tar -xzf then ./muster-v0.2.0-linux-amd64/openapi-cli --version printed 'openapi-cli version v0.2.0 (5109be58)' exit 0. FAILIF negatives clean: grep -rni 'no prebuilt|does not publish|private rep|repository is private' over both files returned exit 1 (no matches); both state 'The project source lives in the public repository github.com/wojons/muster' (installation.md:2-4), consistent with README.md:353 'This repository is PUBLIC'. Docs-only change; no test suite applies \u2014 the required proof is the live download/checksum/version run above, plus Tier-1 full Go suite all 'ok' and gitleaks 'no leaks found' (exit 0)."
+    },
+    {
+      "criterion": "derived: Neither installation.md nor the generated HTML still claims prebuilt release binaries don't exist or calls the repository private; both must present the repo as public and the prebuilt install as requiring no Go toolchain.",
+      "status": "PASS",
+      "detail": "Negative grep (exit 1, no matches) over both files; installation.md:6-8 states 'A prebuilt install needs no Go toolchain or C compiler' and installation.html line 100-101 renders the identical sentence; both files count v0.2.0 exactly 11 times each (grep -c: 11/11), confirming the generated page is in sync with the markdown.",
+      "derived": true
+    }
+  ],
+  "not_reviewed": {
+    "reason": "Full coverage of the change surface: both changed files read in full, the release assets fetched and verified live, negative FAILIF greps run, and Tier-1 suite/secrets/lint results reviewed from pipeline context",
+    "areas": []
+  },
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.021s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n3:00AM INF scanned ~32914046 bytes (32.91 MB) in 1.66s\n3:00AM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.021s\nok  \tgithub.com/wojons/muster/cmd/daemon\t23.395s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t26.273s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.839s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.033s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t11.774s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.069s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.147s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.372s\nok  \tgithub.com/wojons/muster/internal/builtin\t11.717s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.216s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.017s\nok  \tgithub.com/wojons/muster/internal/version\t0.009s\nok  \tgithub.com/wojons/muster/packaging\t0.196s\nok  \tgithub.com/wojons/muster/pkg/auth\t9.635s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.276s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.404s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.007s\nok  \tgithub.com/wojons/muster/pkg/client\t5.617s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.641s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.468s\nok  \tgithub.com/wojons/muster/pkg/config\t0.085s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.529s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.042s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.009s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.409s\nok  \tgithub.com/wojons/muster/pkg/log\t0.012s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.036s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.011s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.370s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.008s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.711s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.570s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.408s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.608s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t1.043s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.056s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.460s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.074s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.120s\nok  \tgithub.com/wojons/muster/pkg/request\t17.893s\nok  \tgithub.com/wojons/muster/pkg/response\t0.005s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.069s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.368s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.004s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.009s\nok  \tgithub.com/wojons/muster/test/docker\t2.294s\nok  \tgithub.com/wojons/muster/test/e2e\t10.840s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.025s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.030s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.113s\nok  \tgithub.com/wojons/muster/test/production\t5.237s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.010s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: docs/guides/installation.md documents the v0.2.0 prebuilt archives for Linux, macOS and Windows with checksum verification and a version check, and docs/_build/guides/installation.html carries the same prebuilt path. Downloading muster-v0.2.0-linux-amd64.tar.gz must match its checksums.txt sha256 and the extracted openapi-cli must print v0.2.0. FAILIF: installation.md or its generated page still says no prebuilt release binaries exist, still calls the repository private, or omits checksum and version verification.: docs/guides/installation.md:14-44 lists all six v0.2.0 archives (linux/darwin amd64+arm64 tar.gz, windows amd64+arm64 zip) plus checksums.txt, instructs `grep \" muster-${VERSION}-${OS}-${ARCH}.tar.gz$\" checksums.txt | sha256sum -c -` and expects `openapi-cli version v0.2.0 (<commit>)`; docs/_build/guides/installation.html lines 74-108 carry the identical asset list, checksum command (html:132) and `openapi-cli --version` check (html:137). LIVE PROOF EXECUTED: curl of https://github.com/wojons/muster/releases/download/v0.2.0/checksums.txt returned exit 0 with exactly the six documented asset names; downloaded muster-v0.2.0-linux-amd64.tar.gz (21.12MB, exit 0); ran the doc's exact checksum command -> output 'muster-v0.2.0-linux-amd64.tar.gz: OK' (4b7d56519dc2c41af0f4c1c238671ebe43b1c4a89088990a4fced4ac1da652d3); tar -xzf then ./muster-v0.2.0-linux-amd64/openapi-cli --version printed 'openapi-cli version v0.2.0 (5109be58)' exit 0. FAILIF negatives clean: grep -rni 'no prebuilt|does not publish|private rep|repository is private' over both files returned exit 1 (no matches); both state 'The project source lives in the public repository github.com/wojons/muster' (installation.md:2-4), consistent with README.md:353 'This repository is PUBLIC'. Docs-only change; no test suite applies \u2014 the required proof is the live download/checksum/version run above, plus Tier-1 full Go suite all 'ok' and gitleaks 'no leaks found' (exit 0).\n  \u2713 derived: Neither installation.md nor the generated HTML still claims prebuilt release binaries don't exist or calls the repository private; both must present the repo as public and the prebuilt install as requiring no Go toolchain.: Negative grep (exit 1, no matches) over both files; installation.md:6-8 states 'A prebuilt install needs no Go toolchain or C compiler' and installation.html line 100-101 renders the identical sentence; both files count v0.2.0 exactly 11 times each (grep -c: 11/11), confirming the generated page is in sync with the markdown.\nThe prebuilt v0.2.0 install path is fully documented in both the markdown and generated HTML with checksum and version verification, and I proved it live: the real GitHub release asset downloaded, passed its checksums.txt sha256 check via the doc's exact command, and the extracted openapi-cli printed v0.2.0 (5109be58).",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: docs/guides/installation.md documents the v0.2.0 prebuilt archives for Linux, macOS and Windows with checksum verification and a version check, and docs/_build/guides/installation.html carries the same prebuilt path. Downloading muster-v0.2.0-linux-amd64.tar.gz must match its checksums.txt sha256 and the extracted openapi-cli must print v0.2.0. FAILIF: installation.md or its generated page still says no prebuilt release binaries exist, still calls the repository private, or omits checksum and version verification.: docs/guides/installation.md:14-44 lists all six v0.2.0 archives (linux/darwin amd64+arm64 tar.gz, windows amd64+arm64 zip) plus checksums.txt, instructs `grep \" muster-${VERSION}-${OS}-${ARCH}.tar.gz$\" checksums.txt | sha256sum -c -` and expects `openapi-cli version v0.2.0 (<commit>)`; docs/_build/guides/installation.html lines 74-108 carry the identical asset list, checksum command (html:132) and `openapi-cli --version` check (html:137). LIVE PROOF EXECUTED: curl of https://github.com/wojons/muster/releases/download/v0.2.0/checksums.txt returned exit 0 with exactly the six documented asset names; downloaded muster-v0.2.0-linux-amd64.tar.gz (21.12MB, exit 0); ran the doc's exact checksum command -> output 'muster-v0.2.0-linux-amd64.tar.gz: OK' (4b7d56519dc2c41af0f4c1c238671ebe43b1c4a89088990a4fced4ac1da652d3); tar -xzf then ./muster-v0.2.0-linux-amd64/openapi-cli --version printed 'openapi-cli version v0.2.0 (5109be58)' exit 0. FAILIF negatives clean: grep -rni 'no prebuilt|does not publish|private rep|repository is private' over both files returned exit 1 (no matches); both state 'The project source lives in the public repository github.com/wojons/muster' (installation.md:2-4), consistent with README.md:353 'This repository is PUBLIC'. Docs-only change; no test suite applies \u2014 the required proof is the live download/checksum/version run above, plus Tier-1 full Go suite all 'ok' and gitleaks 'no leaks found' (exit 0).\n  \u2713 derived: Neither installation.md nor the generated HTML still claims prebuilt release binaries don't exist or calls the repository private; both must present the repo as public and the prebuilt install as requiring no Go toolchain.: Negative grep (exit 1, no matches) over both files; installation.md:6-8 states 'A prebuilt install needs no Go toolchain or C compiler' and installation.html line 100-101 renders the identical sentence; both files count v0.2.0 exactly 11 times each (grep -c: 11/11), confirming the generated page is in sync with the markdown.\nThe prebuilt v0.2.0 install path is fully documented in both the markdown and generated HTML with checksum and version verification, and I proved it live: the real GitHub release asset downloaded, passed its checksums.txt sha256 check via the doc's exact command, and the extracted openapi-cli printed v0.2.0 (5109be58).",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: docs/guides/installation.md documents the v0.2.0 prebuilt archives for Linux, macOS and Windows with checksum verification and a version check, and docs/_build/guides/installation.html carries the same prebuilt path. Downloading muster-v0.2.0-linux-amd64.tar.gz must match its checksums.txt sha256 and the extracted openapi-cli must print v0.2.0. FAILIF: installation.md or its generated page still says no prebuilt release binaries exist, still calls the repository private, or omits checksum and version verification.",
+                "status": "PASS",
+                "detail": "docs/guides/installation.md:14-44 lists all six v0.2.0 archives (linux/darwin amd64+arm64 tar.gz, windows amd64+arm64 zip) plus checksums.txt, instructs `grep \" muster-${VERSION}-${OS}-${ARCH}.tar.gz$\" checksums.txt | sha256sum -c -` and expects `openapi-cli version v0.2.0 (<commit>)`; docs/_build/guides/installation.html lines 74-108 carry the identical asset list, checksum command (html:132) and `openapi-cli --version` check (html:137). LIVE PROOF EXECUTED: curl of https://github.com/wojons/muster/releases/download/v0.2.0/checksums.txt returned exit 0 with exactly the six documented asset names; downloaded muster-v0.2.0-linux-amd64.tar.gz (21.12MB, exit 0); ran the doc's exact checksum command -> output 'muster-v0.2.0-linux-amd64.tar.gz: OK' (4b7d56519dc2c41af0f4c1c238671ebe43b1c4a89088990a4fced4ac1da652d3); tar -xzf then ./muster-v0.2.0-linux-amd64/openapi-cli --version printed 'openapi-cli version v0.2.0 (5109be58)' exit 0. FAILIF negatives clean: grep -rni 'no prebuilt|does not publish|private rep|repository is private' over both files returned exit 1 (no matches); both state 'The project source lives in the public repository github.com/wojons/muster' (installation.md:2-4), consistent with README.md:353 'This repository is PUBLIC'. Docs-only change; no test suite applies \u2014 the required proof is the live download/checksum/version run above, plus Tier-1 full Go suite all 'ok' and gitleaks 'no leaks found' (exit 0)."
+              },
+              {
+                "criterion": "derived: Neither installation.md nor the generated HTML still claims prebuilt release binaries don't exist or calls the repository private; both must present the repo as public and the prebuilt install as requiring no Go toolchain.",
+                "status": "PASS",
+                "detail": "Negative grep (exit 1, no matches) over both files; installation.md:6-8 states 'A prebuilt install needs no Go toolchain or C compiler' and installation.html line 100-101 renders the identical sentence; both files count v0.2.0 exactly 11 times each (grep -c: 11/11), confirming the generated page is in sync with the markdown.",
+                "derived": true
+              }
+            ],
+            "summary": "The prebuilt v0.2.0 install path is fully documented in both the markdown and generated HTML with checksum and version verification, and I proved it live: the real GitHub release asset downloaded, passed its checksums.txt sha256 check via the doc's exact command, and the extracted openapi-cli printed v0.2.0 (5109be58).",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 5625
+            },
+            "not_reviewed": {
+              "reason": "Full coverage of the change surface: both changed files read in full, the release assets fetched and verified live, negative FAILIF greps run, and Tier-1 suite/secrets/lint results reviewed from pipeline context",
+              "areas": []
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 5625
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"DF-063\"}",
+          "exit_code": 0,
+          "output_sha": "599a9a4db339db7d3415202914e006526b4ebc6ca8bb2a9fa4ca518aaa4e0dee"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls docs/guides/ && wc -l docs/guides/installation.md docs/_build/guides/installation.html",
+          "exit_code": 0,
+          "output_sha": "a8e81a2010c44d9b742ef702f5a6c21643eb97f77a766f17a51b9753cd374c5b"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"docs/guides/installation.md\"}",
+          "exit_code": 0,
+          "output_sha": "fdea6c0eac0a7d05936e208cac8d699adcc40f8f956c457348d6060a8f9046a5"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"docs/_build/guides/installation.html\"}",
+          "exit_code": 0,
+          "output_sha": "417e67cde75126d0590f4190d88e490c45b3d704e5c1fe6cdbd7f72388d234b0"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rni \"no prebuilt\\|prebuilt.*not\\|private\" docs/guides/installation.md docs/_build/guides/installation.html README.md 2>/dev/null | head -20; echo \"---goreleaser---\"; ls .goreleaser* 2>/dev/null; ls | head -30",
+          "exit_code": 0,
+          "output_sha": "7c2ff3df385615dbf373137cd486694dd7e271b4b0e9040dce6ddb22eeab9946"
+        },
+        {
+          "tool": "run_command",
+          "command": "curl -sfL --max-time 30 https://github.com/wojons/muster/releases/download/v0.2.0/checksums.txt -o /tmp/muster-checksums.txt; echo \"exit=$?\"; cat /tmp/muster-checksums.txt 2>/dev/null",
+          "exit_code": 0,
+          "output_sha": "e9dcbff0c2e635eddc5c062315b41f4ac457cfaf4d9439745db3189690b9634b"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /tmp && curl -fL --max-time 120 https://github.com/wojons/muster/releases/download/v0.2.0/muster-v0.2.0-linux-amd64.tar.gz -o muster-v0.2.0-linux-amd64.tar.gz && echo \"download_exit=$?\" && grep \" muster-v0.2.0-linux-amd64.tar.gz$\" muster-checksums.txt | sha256sum -c - && tar -tzf muster-v0.2.0-linux-amd64.tar.gz | head -10",
+          "exit_code": 0,
+          "output_sha": "abeeca402732017a9e90512f52e806e8c23f6a8dd82b2b2052fd3541dc384e09"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /tmp && tar -xzf muster-v0.2.0-linux-amd64.tar.gz && ./muster-v0.2.0-linux-amd64/openapi-cli --version; echo \"version_exit=$?\"",
+          "exit_code": 0,
+          "output_sha": "25cc2bfa8d7ef74298bb6a0379709cf570100a299577797af2720797eed7d854"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: docs/guides/installation.md:14-44 lists v0.2.0 archives for linux/darwin (amd64+arm64 tar.gz) and windows (amd64+arm64 zip) plus checksums.txt, with sha256sum -c verification (line ~41) and `openapi-cli --version` check expecting \\\"openapi-cli version v0.2.0 (<commit>)\\\". docs/_build/guides/installation.html carries identical prebuilt path (same asset list, same curl+sha256sum+tar+install script, same expected version output). END-TO-END PROOF: downloaded https://github.com/wojons/muster/releases/download/v0.2.0/muster-v0.2.0-linux-amd64.tar.gz (exit 0, 21.12MB), ran the doc's exact command `grep \\\" muster-v0.2.0-linux-amd64.tar.gz$\\\" checksums.txt | sha256sum -c -` -> \\\"muster-v0.2.0-linux-amd64.tar.gz: OK\\\" (4b7d56519dc2...), extracted -> ./muster-v0.2.0-linux-amd64/openapi-cli --version printed \\\"openapi-cli version v0.2.0 (5109be58)\\\" exit 0. Release checksums.txt contains all 6 documented asset names.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "6628d0ecc76b9cd723aa4768afa6c6f36ca33bc5a03bac5d3dca171a2e19f605"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"derived_0: The FAILIF negatives hold \\u2014 neither installation.md nor the generated HTML still claims no prebuilt release binaries exist or calls the repository private (docs must say repo is PUBLIC and installable without Go).\", \"key\": \"derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "44ed90b28377c53cf36ee2f8b4fcff8898d90c66b9913bbfd701ab445412d6ef"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rni \"no prebuilt\\|doesn't publish\\|does not publish\\|not available\\|private rep\\|repo is private\\|repository is private\" docs/guides/installation.md docs/_build/guides/installation.html; echo \"neg_grep_exit=$?\"; echo \"---md-vs-html consistency---\"; grep -c \"v0.2.0\" docs/guides/installation.md docs/_build/guides/installation.html; grep -n \"sha256sum\\|--version\" docs/_build/guides/installation.html | head -8",
+          "exit_code": 0,
+          "output_sha": "2a66a452463b2a199a45995664c6fd45659647d24cec52e33d5370d5f6de21c4"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"verified_derived_0: PASS: grep -rni \\\"no prebuilt|does not publish|private rep|repository is private\\\" docs/guides/installation.md docs/_build/guides/installation.html returned exit 1 (no matches). Both files instead state \\\"The project source lives in the public repository github.com/wojons/muster\\\" (installation.md:2-4; installation.html corresponding paragraph). README.md:353 confirms repo is PUBLIC. Both md and html mention v0.2.0 exactly 11 times each (grep -c output: 11/11), html carries the identical sha256sum check at line 132 and --version check at line 137, matching the md.\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "28a6801a915b4c6ea6e7ce578af9e3b50abae49b41146dcd0e0f686c226b5635"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 5625
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [
+      {
+        "severity": "medium",
+        "file": "docs/_build/guides/installation.html",
+        "line": 1,
+        "detection": "change hand-edits a file under a generated build-output directory (docs/_build/) instead of the documentation source",
+        "detail": "the entire change is made to docs/_build/guides/installation.html, a generated-artifact path (and the page itself links to a markdown source, upgrade-verification.md), so these edits risk being overwritten by the next docs build",
+        "category": "unknown",
+        "fingerprint": "87b0be4c189b2b26ec7c2df7dcad2a7191c17d08ffbdee425c0c907298db0544",
+        "state": "ACTIVE",
+        "echo": "[medium][unknown] docs/_build/guides/installation.html:1 \u2014 change hand-edits a file under a generated build-output directory (docs/_build/) instead of the documentation source\nthe entire change is made to docs/_build/guides/installation.html, a generated-artifact path (and the page itself links to a markdown source, upgrade-verification.md), so these edits risk being overwritten by the next docs build"
+      },
+      {
+        "severity": "low",
+        "file": "docs/_build/guides/installation.html",
+        "line": 254,
+        "detection": "upgrade example's comment claims 'a newer VERSION' but the literal assignment re-downloads the same v0.2.0 release",
+        "detail": "line 253 comments '# Example: v0.2.0 -> a newer VERSION, same OS/ARCH' yet line 254 sets VERSION=v0.2.0, so the worked upgrade example downloads and reinstalls the version the user already has",
+        "category": "unknown",
+        "fingerprint": "8f12db54ed35b152315d47732c2facdd960a5defbee0710f7efdf982b7962494",
+        "state": "ACTIVE",
+        "echo": "[low][unknown] docs/_build/guides/installation.html:254 \u2014 upgrade example's comment claims 'a newer VERSION' but the literal assignment re-downloads the same v0.2.0 release\nline 253 comments '# Example: v0.2.0 -> a newer VERSION, same OS/ARCH' yet line 254 sets VERSION=v0.2.0, so the worked upgrade example downloads and reinstalls the version the user already has"
+      }
+    ],
+    "summary": "The diff is pure board bookkeeping (DF-063 pending\u2192complete plus its task_completed event) with internally consistent ids, timestamps, evidence references, and a completed-row field shape matching neighboring rows like DF-060; no code, wiring, or test paths are touched.",
+    "review_state": {
+      "emitted": [
+        {
+          "severity": "medium",
+          "file": "docs/_build/guides/installation.html",
+          "line": 1,
+          "detection": "change hand-edits a file under a generated build-output directory (docs/_build/) instead of the documentation source",
+          "detail": "the entire change is made to docs/_build/guides/installation.html, a generated-artifact path (and the page itself links to a markdown source, upgrade-verification.md), so these edits risk being overwritten by the next docs build",
+          "category": "unknown",
+          "fingerprint": "87b0be4c189b2b26ec7c2df7dcad2a7191c17d08ffbdee425c0c907298db0544",
+          "state": "ACTIVE",
+          "echo": "[medium][unknown] docs/_build/guides/installation.html:1 \u2014 change hand-edits a file under a generated build-output directory (docs/_build/) instead of the documentation source\nthe entire change is made to docs/_build/guides/installation.html, a generated-artifact path (and the page itself links to a markdown source, upgrade-verification.md), so these edits risk being overwritten by the next docs build"
+        },
+        {
+          "severity": "low",
+          "file": "docs/_build/guides/installation.html",
+          "line": 254,
+          "detection": "upgrade example's comment claims 'a newer VERSION' but the literal assignment re-downloads the same v0.2.0 release",
+          "detail": "line 253 comments '# Example: v0.2.0 -> a newer VERSION, same OS/ARCH' yet line 254 sets VERSION=v0.2.0, so the worked upgrade example downloads and reinstalls the version the user already has",
+          "category": "unknown",
+          "fingerprint": "8f12db54ed35b152315d47732c2facdd960a5defbee0710f7efdf982b7962494",
+          "state": "ACTIVE",
+          "echo": "[low][unknown] docs/_build/guides/installation.html:254 \u2014 upgrade example's comment claims 'a newer VERSION' but the literal assignment re-downloads the same v0.2.0 release\nline 253 comments '# Example: v0.2.0 -> a newer VERSION, same OS/ARCH' yet line 254 sets VERSION=v0.2.0, so the worked upgrade example downloads and reinstalls the version the user already has"
+        }
+      ],
+      "carried": [
+        "87b0be4c189b2b26ec7c2df7dcad2a7191c17d08ffbdee425c0c907298db0544",
+        "8f12db54ed35b152315d47732c2facdd960a5defbee0710f7efdf982b7962494"
+      ],
+      "summary": {
+        "new": 0,
+        "carried": 2,
+        "resolved": 13
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.021s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task+derived",
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.021s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: docs/guides/installation.md documents the v0.2.0 prebuilt archives for Linux, macOS and Windows with checksum verification and a version check, and docs/_build/guides/installation.html carries the same prebuilt path. Downloading muster-v0.2.0-linux-amd64.tar.gz must match its checksums.txt sha256 and the extracted openapi-cli must print v0.2.0. FAILIF: installation.md or its generated page still says no prebuilt release binaries exist, still calls the repository private, or omits checksum and version verification.: docs/guides/installation.md:14-44 lists all six v0.2.0 archives (linux/darwin amd64+arm64 tar.gz, windows amd64+arm64 zip) plus checksums.txt, instructs `grep \" muster-${VERSION}-${OS}-${ARCH}.tar.gz$\" checksums.txt | sha256sum -c -` and expects `openapi-cli version v0.2.0 (<commit>)`; docs/_build/guides/installation.html lines 74-108 carry the identical asset list, checksum command (html:132) and `openapi-cli --version` check (html:137). LIVE PROOF EXECUTED: curl of https://github.com/wojons/muster/releases/download/v0.2.0/checksums.txt returned exit 0 with exactly the six documented asset names; downloaded muster-v0.2.0-linux-amd64.tar.gz (21.12MB, exit 0); ran the doc's exact checksum command -> output 'muster-v0.2.0-linux-amd64.tar.gz: OK' (4b7d56519dc2c41af0f4c1c238671ebe43b1c4a89088990a4fced4ac1da652d3); tar -xzf then ./muster-v0.2.0-linux-amd64/openapi-cli --version printed 'openapi-cli version v0.2.0 (5109be58)' exit 0. FAILIF negatives clean: grep -rni 'no prebuilt|does not publish|private rep|repository is private' over both files returned exit 1 (no matches); both state 'The project source lives in the public repository github.com/wojons/muster' (installation.md:2-4), consistent with README.md:353 'This repository is PUBLIC'. Docs-only change; no test suite applies \u2014 the required proof is the live download/checksum/version run above, plus Tier-1 full Go suite all 'ok' and gitleaks 'no leaks found' (exit 0).\n  \u2713 derived: Neither installation.md nor the generated HTML still claims prebuilt release binaries don't exist or calls the repository private; both must present the repo as public and the prebuilt install as requiring no Go toolchain.: Negative grep (exit 1, no matches) over both files; installation.md:6-8 states 'A prebuilt install needs no Go toolchain or C compiler' and installation.html line 100-101 renders the identical sentence; both files count v0.2.0 exactly 11 times each (grep -c: 11/11), confirming the generated page is in sync with the markdown.\nThe prebuilt v0.2.0 install path is fully documented in both the markdown and generated HTML with checksum and version verification, and I proved it live: the real GitHub release asset downloaded, passed its checksums.txt sha256 check via the doc's exact command, and the extracted openapi-cli printed v0.2.0 (5109be58).\n\nReview scope: repo-read (whole worktree; criteria source: task+derived)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-02T08:02:58.966420",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-02T08:02:59.010947+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 12445,
+        "truncated": false,
+        "source": "git show 943cbada38fd"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 41358,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "DF-063"
+  }
+}
