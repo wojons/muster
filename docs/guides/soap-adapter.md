@@ -57,8 +57,10 @@ All nine flags of the command, as `--help` reports them:
 Omitting `--wsdl` fails before any ingestion: `--wsdl is required: pass a WSDL
 1.1 or 2.0 document (local file or http(s) URL)`. An unrecognized
 `--soap-version` fails with `invalid --soap-version "%s": supported versions
-are 1.1, 1.2`. An operation that is not in the document fails with a
-`VALIDATION_ERROR` naming the operation and the list of discovered ids.
+are 1.1, 1.2`. An operation that is not in the document fails with the plain
+error text `operation "NoSuch-Svc" not found in echo.wsdl (discovered:
+EchoService-Echo)` — exit 1, no error-code prefix (the adapter returns it as a
+bare `fmt.Errorf`).
 
 ## What ingestion produces
 
@@ -77,7 +79,8 @@ alone prints every operation as a JSON array; one entry carries:
 * `soap_version` — `1.1` or `1.2` (the version a call will use by default)
 * `soap_action`, `style`, `endpoint` — the binding's `soapAction`, document/rpc
   style, and the `wsdl:service` address
-* `summary` — the operation's documentation, when the document carries any
+* `summary` — always the fixed string `Invoke SOAP operation <name>`; the
+  document's own `<documentation>` text is not parsed into it
 * `parts` — the typed message parts: `name`, `type` (XSD type mapped to its
   JSON type), `required` (`minOccurs != 0`), `repeated` (`maxOccurs` unbounded
   or a value above 1), `nillable`
