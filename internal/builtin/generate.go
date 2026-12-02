@@ -193,29 +193,8 @@ Use --list to inspect the current persisted store, or --clear to remove it.`,
 			if cmd.Parent() != nil {
 				for _, generatedCmd := range commands {
 					cmd.Parent().AddCommand(generatedCmd)
-					fmt.Printf("✓ Registered command: %s\n", generatedCmd.Name())
 				}
-
-				// DF-061: "go look at --help" was a dead end — the root help
-				// hides persisted commands and a freshly generated store is
-				// only visible on the NEXT invocation anyway. Name the
-				// commands that were actually registered (total + a preview)
-				// and point at the listing that enumerates the full store.
-				leaves := flattenLeafCommands(commands)
-				fmt.Printf("\n✓ Success! Commands registered and persisted\n")
-				fmt.Printf("Registered %d generated commands:\n", len(leaves))
-				preview := leaves
-				if len(preview) > 10 {
-					preview = preview[:10]
-				}
-				for _, leaf := range preview {
-					fmt.Printf("  - %s\n", leaf.Name())
-				}
-				if extra := len(leaves) - len(preview); extra > 0 {
-					fmt.Printf("  ... and %d more\n", extra)
-				}
-				fmt.Printf("Run 'openapi-cli generate --list' to enumerate every persisted command\n")
-				fmt.Printf("Commands will load automatically on next CLI start\n")
+				fmt.Print(generateRegistrationSummary(commands))
 			}
 
 			return nil
@@ -1011,6 +990,41 @@ func flattenLeafCommands(commands []*cobra.Command) []*cobra.Command {
 		walk(c)
 	}
 	return leaves
+}
+
+// generateRegistrationSummary renders the post-registration summary printed
+// by `generate` after its commands are persisted and added to the root: one
+// line per TOP-LEVEL generated command — which is a resource GROUP, not an
+// operation (REVIEW-MUSTER-17: these used to be labeled "Registered command",
+// so a 22-operation spec read as 6 "commands") — followed by the single
+// registered-command total and a preview of the operation names.
+//
+// The total is derived from the same command slice that was registered
+// (flattenLeafCommands walks it exactly once), so it always agrees with the
+// "Command count" that `generate --list` reports for the persisted store.
+func generateRegistrationSummary(commands []*cobra.Command) string {
+	leaves := flattenLeafCommands(commands)
+
+	var b strings.Builder
+	for _, group := range commands {
+		fmt.Fprintf(&b, "✓ Registered command group: %s\n", group.Name())
+	}
+
+	fmt.Fprintf(&b, "\n✓ Success! %d commands registered and persisted\n", len(leaves))
+	fmt.Fprintf(&b, "Commands:\n")
+	preview := leaves
+	if len(preview) > 10 {
+		preview = preview[:10]
+	}
+	for _, leaf := range preview {
+		fmt.Fprintf(&b, "  - %s\n", leaf.Name())
+	}
+	if extra := len(leaves) - len(preview); extra > 0 {
+		fmt.Fprintf(&b, "  ... and %d more\n", extra)
+	}
+	fmt.Fprintf(&b, "Run 'openapi-cli generate --list' to enumerate every persisted command\n")
+	fmt.Fprintf(&b, "Commands will load automatically on next CLI start\n")
+	return b.String()
 }
 
 // clearPersistedStore removes the persisted store file for the given

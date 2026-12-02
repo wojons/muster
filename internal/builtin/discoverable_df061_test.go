@@ -132,7 +132,8 @@ paths:
 
 	assert.NotContains(t, out, "Run 'openapi-cli --help' to see available commands",
 		"the dead --help hint must be gone")
-	assert.Contains(t, out, "Registered 2 generated commands:")
+	assert.Contains(t, out, "✓ Success! 2 commands registered and persisted",
+		"the summary must state the registered command total (REVIEW-MUSTER-17)")
 	assert.Contains(t, out, "  - get-widgets")
 	assert.Contains(t, out, "  - create-gadget")
 	assert.Contains(t, out, "Run 'openapi-cli generate --list' to enumerate every persisted command")
