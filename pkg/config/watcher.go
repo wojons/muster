@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/fsnotify/fsnotify"
 	"github.com/spf13/viper"
@@ -121,7 +122,13 @@ func (w *Watcher) Stop() {
 		_ = f.Close()
 	}
 	if done != nil {
-		<-done
+		select {
+		case <-done:
+		case <-time.After(time.Second):
+			// A callback that calls Stop synchronously cannot let the watch
+			// goroutine finish; do not hang the caller waiting for it.
+			log.Global().Warn().Msg("config watcher did not stop within 1s")
+		}
 	}
 }
 
