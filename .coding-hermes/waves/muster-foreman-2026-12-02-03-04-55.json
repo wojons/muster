@@ -1,0 +1,79 @@
+{
+  "tick_id": "muster-foreman-2026-12-02-03-04-55",
+  "project": "muster",
+  "created_at": "2026-12-02T03:20:00-05:00",
+  "base": "origin/main",
+  "base_sha": "1b820fad",
+  "wave_budget": 12,
+  "wave_size": 3,
+  "seam_note": "Open P2 set is 9 [HARNESS] rows whose fix surface is ~/.hermes/scripts/bunker-qa.sh (outside the repo, no git backing, verified only by live clean-agent battery runs) - muster-foreman-ops bars dispatching clean-agent QA work just to be productive, so those belong to the muster-qa lane. RELEASE-028 (repo-admin Dependabot enablement) and DF-063 (host provisioning / prebuilt-release decision) are owner-gated. Remaining repository-owned rows: REVIEW-MUSTER-17 (internal/builtin/generate.go), DOC-21 (docs/guides/configuration.md), REVIEW-MUSTER-20 (README.md) are mutually disjoint by fence. DOC-23 shares docs/guides/configuration.md with DOC-21 and README-065/066 share README.md with REVIEW-MUSTER-20, so each seam ships one row this tick. REVIEW-MUSTER-27 excluded: its AC can resolve to a no-diff 'did not reproduce - narrow the row' outcome that a tier-2 code judge cannot grade; deferred to a serial investigation tick.",
+  "ownership_receipt": {
+    "canonical_root": "/home/kara/wojons/muster",
+    "branch": "main",
+    "porcelain": "clean (0 lines)",
+    "parity": "0 0 (HEAD == origin/main 1b820fad at census and again before worktree creation)",
+    "census": "no live checkout writer. 6 long-lived go-run soapfixture processes from other Hermes sessions (etimes 2.5-15h, <=1s CPU each - stranded/idle test fixtures) hold cwd in the checkout; tree clean before and after, no openers on tracked paths. ORIG_HEAD present (historical, no rebase/merge/sequencer op dirs, no index.lock).",
+    "continuation": "scheduler resume names tick muster-2026-09-24-23-11-33; its events show full recovery back then (DOC-1/3/5/6 merged, manifest closed, worktrees reaped) - nothing to redo."
+  },
+  "handbook": "absent: no docs/handbook/OUTLINE.md or README.md in this repo (same disposition as prior waves; doc rows verified against source and live CLI output).",
+  "premise_checks": {
+    "REVIEW-MUSTER-17": "internal/builtin/generate.go:196 prints per-command 'Registered command' lines; row's 6-vs-22 claim matches the group/command split; fix target confirmed present.",
+    "DOC-21": "docs --resolved / 'config show http' claims to be re-verified live by the worker against the built binary before editing.",
+    "REVIEW-MUSTER-20": "README lacks any when-to-use section (grep -in 'when to use' README.md returns 0)."
+  },
+  "intended_worker_seat": {
+    "model": "glm-5.3-flash",
+    "provider": "zai-glm-default",
+    "substitution_note": "Scheduler commanded provider 'opencode-go' is NOT a configured slug in ~/.hermes/config.yaml (only opencode-go-2 exists); model glm-5.3-flash unchanged. Dispatched to the configured lane that actually serves glm-5.3-flash (zai-glm-default) instead of sending an unconfigured slug that silently lands on the default chain head. Same effective lane the 2026-12-01-22-44-54 wave resolved to under 'opencode-go'."
+  },
+  "actual_dispatch": {
+    "method": "pending - CLI chat path last proven dead for worker-sized briefs (7/7 'Gateway did not answer session.create' at 22:44 wave); HTTP /v1/responses is the documented fallback",
+    "seat_readback": "pending",
+    "sessions": {}
+  },
+  "rows": [
+    {
+      "id": "REVIEW-MUSTER-17",
+      "priority": "P4",
+      "worktree": "/home/kara/worktrees/muster-REVIEW-MUSTER-17",
+      "branch": "wt/REVIEW-MUSTER-17",
+      "base_sha": "1b820fad",
+      "brief": "/home/kara/.hermes/cache/scratch/muster-tick-2026-12-02-0304/brief-REVIEW-MUSTER-17.md",
+      "fence": ["internal/builtin/generate.go", "internal/builtin/*_test.go"],
+      "gitreins": "task created + started (REVIEW-MUSTER-17)",
+      "worker_commit": null,
+      "integrated_commit": null,
+      "verdict_run": null,
+      "outcome": "dispatched"
+    },
+    {
+      "id": "DOC-21",
+      "priority": "P4",
+      "worktree": "/home/kara/worktrees/muster-DOC-21",
+      "branch": "wt/DOC-21",
+      "base_sha": "1b820fad",
+      "brief": "/home/kara/.hermes/cache/scratch/muster-tick-2026-12-02-0304/brief-DOC-21.md",
+      "fence": ["docs/guides/configuration.md", "docs/_build/guides/configuration.html", "README.md (retired-string lines only)"],
+      "gitreins": "task created + started (DOC-21)",
+      "worker_commit": null,
+      "integrated_commit": null,
+      "verdict_run": null,
+      "outcome": "dispatched"
+    },
+    {
+      "id": "REVIEW-MUSTER-20",
+      "priority": "P4",
+      "worktree": "/home/kara/worktrees/muster-REVIEW-MUSTER-20",
+      "branch": "wt/REVIEW-MUSTER-20",
+      "base_sha": "1b820fad",
+      "brief": "/home/kara/.hermes/cache/scratch/muster-tick-2026-12-02-0304/brief-REVIEW-MUSTER-20.md",
+      "fence": ["README.md"],
+      "gitreins": "task created + started (REVIEW-MUSTER-20)",
+      "worker_commit": null,
+      "integrated_commit": null,
+      "verdict_run": null,
+      "outcome": "dispatched"
+    }
+  ],
+  "finished_at": null
+}
