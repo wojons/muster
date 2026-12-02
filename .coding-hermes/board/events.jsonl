@@ -1299,3 +1299,4 @@
 {"id":1795164467717878342,"timestamp":"2026-12-02 07:37:50.953395","event_type":"task_completed","task_id":"README-065","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"8fe69d4d\"}"}
 {"id":1795164467717878343,"timestamp":"2026-12-02 07:59:55.869732","event_type":"task_completed","task_id":"DF-063","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"190cd802\"}"}
 {"id":1795164467717878344,"timestamp":"2026-12-02 10:41:45.236125","event_type":"audit","task_id":"QA-MUSTER-060","actor":"qa-lane","detail":"{\"run_id\":\"qa-20261202T103057Z\"}"}
+{"id":1795164467717878345,"timestamp":"2026-12-02 18:29:58.334842","event_type":"task_completed","task_id":"OBS-MUSTER-7","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"2f227873\"}"}
