@@ -107,8 +107,10 @@ EOF
 
 ### Environment Variables
 
-These environment variables are read at startup — after the configuration files
-and before command-line flags, which win where the two disagree:
+These environment variables are read by the process that consumes them — usually
+at startup, after the configuration files are loaded and before command-line flags,
+which win where the two disagree (`MUSTER_COMMAND_CACHE` is read when the generated
+command cache is resolved, and `MUSTER_TENANT_ID` when a metric label is rendered):
 
 ```bash
 export MUSTER_BASE_URL=https://api.example.com/v1
@@ -117,18 +119,30 @@ export MUSTER_LOG_LEVEL=debug
 export MUSTER_AUDIT_ENABLED=1
 ```
 
-This is the complete set the CLI reads; a `MUSTER_`-prefixed name that is not in
-this table has no effect. "Default" is the behavior when the variable is unset.
+This table is the complete set of `MUSTER_`-prefixed variables read by shipped
+(non-test) code in this repository — by `openapi-cli` and the commands it generates,
+by `mcp-server`, and by `daemon`. A `MUSTER_`-prefixed name that is not in this table
+is not read by a released binary. Where a variable matters to only one binary, the
+effect cell names it. Variables that exist only for `_test.go` files are listed under
+[Test-only variables](#test-only-variables) and have no effect in a release.
+`scripts/check-env-docs.sh` re-derives this table from the source and fails when a
+shipped variable is missing, so the completeness claim is checked, not asserted.
+"Default" is the behavior when the variable is unset.
 
 | Variable | Effect | Default |
 |----------|--------|---------|
 | `MUSTER_AUDIT_ENABLED` | `1` or `true` enables audit logging (commands and mutations are recorded) | Audit disabled |
 | `MUSTER_AUDIT_LOG` | Path of the audit sink (JSON lines) used by every writer and by the `audit log` / `audit show` / `audit info` commands | `<config dir>/muster/audit.jsonl` |
 | `MUSTER_AUTH_TOKEN` | Sends `Authorization: Bearer <token>` on generated commands and on every outbound request made by `mcp-server` (each tool call and OpenRPC/JSON-RPC request); also overrides the `auth_token` configuration value. `--auth-token-file` (mcp-server) supersedes it | No token |
+| `MUSTER_AUTH_TYPE` | Outbound credential type for `mcp-server`'s upstream requests: `bearer` (the `Authorization: Bearer` form) or `api-key` (the `X-API-Key` form); `--auth-type` wins over it | `bearer` |
+| `MUSTER_BACKEND_TOKEN_FILE` | Path to a file holding the upstream credential `daemon` injects on every proxied request (read once at start, never logged); used when `--backend-token-file` is absent | Unset (no upstream credential injected) |
 | `MUSTER_BASE_URL` | Base URL used for API operations (`--base-url` wins; the spec's `servers[]` URL is used when neither is set) | From spec |
+| `MUSTER_CLI_METRICS_PATH` | Exact destination for `openapi-cli`'s completion record (node_exporter textfile format). Opt-in: with neither this nor `MUSTER_TEXTFILE_DIR` set, the CLI publishes nothing | Unset (no record published) |
+| `MUSTER_COMMAND_CACHE` | Path of the generated-command cache; overrides the per-uid default so deployments and tests can redirect it | `<tmp>/muster-cache-commands-<uid>.json` |
 | `MUSTER_CONFIG` | Additional config file to load, above the user and project files, and the file the `config profile` commands read and write | Unset (source skipped) |
 | `MUSTER_CONFIG_FILE` | Same role as `MUSTER_CONFIG`; consulted after it when resolving the file the profile commands write to | Unset |
 | `MUSTER_DAEMON_CHILD` | `1` makes `daemon start` serve in the foreground instead of spawning a detached child | Unset (`start` daemonizes) |
+| `MUSTER_DAEMON_CLIENT_TOKEN_FILE` | Path to a file holding the token socket clients must present to `daemon`; read when `--client-token-file` is absent, and required whenever an upstream credential is configured | Unset |
 | `MUSTER_DATABASE_URL` | Overrides the `database_url` configuration value | Unset |
 | `MUSTER_HOST` | Overrides the `host` configuration value | Unset |
 | `MUSTER_HTTP_TIMEOUT` | Timeout for generated API calls, in **seconds** (a Go duration like `2s` is also accepted) | `30` (absent, invalid or non-positive values fall back to 30, with a warning for invalid ones) |
@@ -136,9 +150,30 @@ this table has no effect. "Default" is the behavior when the variable is unset.
 | `MUSTER_LOG_FORMAT` | Overrides `log_format` (`json` or `text`) | Unset |
 | `MUSTER_LOG_LEVEL` | Overrides `log_level` (`debug`, `info`, `warn`, `error`) | Unset |
 | `MUSTER_MAX_RETRIES` | Attempt ceiling for outbound HTTP requests, in **attempts including the first** (so `3` = one try plus two retries). Transient statuses — 429, 500, 502, 503, 504 — are retried, and a `Retry-After` header sets the minimum wait. `0` disables retries (exactly one attempt); absent or unparseable values fall back to 3. Applies to the `request` verb and to generated commands | `3` |
+| `MUSTER_MCP_METRICS_PATH` | Exact destination for `mcp-server`'s Prometheus textfile record; wins over `MUSTER_TEXTFILE_DIR` | `/var/lib/node_exporter/textfile/muster_mcp.prom` |
 | `MUSTER_PROFILE` | Active configuration profile (`--profile` flag > `MUSTER_PROFILE` > persisted `default_profile`) | Unset (persisted default, or none) |
+| `MUSTER_STRICT_VALIDATION` | `1` or `true` makes `mcp-server` refuse to start when the OpenAPI spec fails schema validation. An explicitly passed `-strict-validation` wins in either direction (`-strict-validation=false` overrides an inherited `=1`) | Unset (warn on stderr, then continue) |
+| `MUSTER_TENANT_ID` | Value of the `tenant_id` label on `daemon` metrics; the daemon is single-tenant today and the label exists so multi-tenancy needs no metric rename | `default` |
+| `MUSTER_TEXTFILE_DIR` | Collector directory shared by both textfile records: `<dir>/muster_mcp.prom` for `mcp-server` and `<dir>/muster_cli.prom` for `openapi-cli`. An exact `*_METRICS_PATH` wins over it | Unset (`mcp-server` uses `/var/lib/node_exporter/textfile/muster_mcp.prom`; `openapi-cli` publishes nothing) |
+| `MUSTER_TEXTFILE_MODE` | Octal permission bits for published textfile records, e.g. `0640`; unparsable values fall back to the default rather than publishing an unreadable record | `0644` |
 | `MUSTER_TIMEOUT` | Overrides `timeout` (a duration such as `45s`; an unparseable value is ignored) | Unset |
 | `MUSTER_VERBOSE` | `1` or `true` turns verbose output on; any other value leaves it off | Unset |
+
+### Test-only variables
+
+These names appear only in `_test.go` files (or the docker-compose test fixtures) in
+this repository. Exporting one in front of a released binary does nothing; they are
+listed here so that a mechanical sweep of `MUSTER_` names does not mistake them for
+shipped configuration.
+
+| Variable | Read by |
+|----------|---------|
+| `MUSTER_AUDIT_LOGW` | `internal/audit/audit_test.go` |
+| `MUSTER_CONFIG_DIR` | `test/production/production_simulation_test.go` |
+| `MUSTER_SECCOMP_PROBE`, `MUSTER_SECCOMP_TESTS` | `pkg/platform/seccomp_sandbox_test.go` |
+| `MUSTER_TENANT_CLI_HELPER` | `internal/builtin/tenant_cli_test.go` |
+| `MUSTER_TEST_WAVE` | `demo/test-suites/shared-binary-fixture_test.go` |
+| `MUSTER_API_HTTP_PORT`, `MUSTER_API_METRICS_PORT`, `MUSTER_DAEMON_PORT`, `MUSTER_DB_PORT`, `MUSTER_GRAFANA_PORT`, `MUSTER_NGINX_HTTP_PORT`, `MUSTER_NGINX_HTTPS_PORT`, `MUSTER_PROMETHEUS_PORT`, `MUSTER_REDIS_PORT` | `test/docker/compose_default_test.go` (compose fixtures) |
 
 ## Configuration Commands
 
