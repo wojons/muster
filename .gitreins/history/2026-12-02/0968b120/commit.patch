@@ -1,0 +1,216 @@
+commit 9eaf548df3d787d8f64c00a2a09a93e5a24e3fe6
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Wed Dec 2 01:57:15 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Wed Dec 2 01:57:15 2026 -0500
+
+    evidence(review): record the piped-stdin harness that answers REVIEW-MUSTER-27
+    
+    The 22/40 final-reply drop from REVIEW-MUSTER-13 does not reproduce. Two loops of 20
+    piped sessions at 01b759a0 answered both request ids 20/20 and 20/20 (per-id 1:20 2:20),
+    and the recorded 2026-11-03 r2 harness already answered 20/20 at 519901ec. The morning
+    harness was never captured in the evidence set, so the row narrows to the one transport
+    behavior it can still evidence: every reply is delivered, but arrival order is not
+    guaranteed - 31 of 40 runs emitted tools/list (id=2) before initialize (id=1), which a
+    positionally-pairing client reads as a missing final reply. The server-side EOF-wait
+    defect class is covered by f0b97c6c (merged 09bcdab8) with
+    TestServer_Run_EOFWaitsForFinalResponse and
+    TestServer_Run_PartialResponseDrainDoesNotWedgeShutdown.
+    
+    Gates at the graded tree: TestServer_Run_EOFWaitsForFinalResponse PASS;
+    go test ./pkg/mcp/ rc=0 (ok 4.129s); go test ./test/e2e/... rc=0 (ok 32.992s), which is
+    this row's own Verify arm.
+    
+    ch:trace row=REVIEW-MUSTER-27 spec=pkg/mcp/server_test.go wave=none:serial-foreman test=go-test:pkg/mcp+test/e2e evidence=.coding-hermes/evidence/review-muster-27-closeout.md witness=harness:40-of-40-replied verdict=none:pending-close commit=none:self memory=none:receipt-pending
+    
+    [ci skip]
+    
+    Co-authored-by: Alexis Okuwa <wojonstech@gmail.com>
+---
+ .../evidence/review-muster-27-closeout.md          |  69 ++++++++++++++
+ .coding-hermes/evidence/review-muster-27-probe.py  | 102 +++++++++++++++++++++
+ 2 files changed, 171 insertions(+)
+
+diff --git a/.coding-hermes/evidence/review-muster-27-closeout.md b/.coding-hermes/evidence/review-muster-27-closeout.md
+new file mode 100644
+index 00000000..1a0d2223
+--- /dev/null
++++ b/.coding-hermes/evidence/review-muster-27-closeout.md
+@@ -0,0 +1,69 @@
++# REVIEW-MUSTER-27 — closeout: piped-stdin final-reply drop does not reproduce
++
++Graded tree: `01b759a050026ab9e46c3d1bff8f2ff0d09c210c` (main, 2026-12-02)
++Toolchain: go1.26.5 linux/amd64
++Tick: muster-foreman-2026-12-02-06-43-37
++
++## What the row claimed
++
++REVIEW-MUSTER-13 measured 22/40 piped runs missing the reply to the final request
++(2026-11-03). REVIEW-MUSTER-27 asks for the exact failing harness to be recorded and
++the rate to reproduce at `519901ec`; if it does not reproduce, the row is to be narrowed
++to the observed transport behavior and closed.
++
++## Harness that was actually recorded and run
++
++The morning 22/40 harness was never captured in the evidence set. The only recorded
++harness is the re-test pair in `~/project-reviews/reviews/muster/evidence/2026-11-03-r2/`
++(`mcp_probe.py`, `mcp_drive.py`). This closeout re-ran that shape, and ships the exact
++script it ran beside this file (`review-muster-27-probe.py`):
++
++- binary: `go build -o <out> ./cmd/mcp-server` at the graded tree
++- args: `-spec demo/openapi-specs/petstore.yaml -log-output /dev/null`
++- stdin: `initialize` (id=1), `notifications/initialized` (no id), `tools/list` (id=2),
++  written back-to-back, then **stdin is closed immediately**
++- stdout: read to EOF on a 5 s budget; every JSON-RPC reply id recorded in arrival order
++- two loops of 20 runs each (40 runs total)
++
++## Results
++
++| Where | Runs | Complete runs (both ids answered) | Drops |
++|---|---|---|---|
++| `519901ec` (2026-11-03 r2 evidence) | 20 piped + 3 held-open | 20/20 piped, 3/3 held-open | 0 |
++| `01b759a0` (this tick, loop 1) | 20 | 20/20, per-id 1:20 2:20 | 0 |
++| `01b759a0` (this tick, loop 2) | 20 | 20/20, per-id 1:20 2:20 | 0 |
++
++The 22/40 rate does not reproduce at either tree. No `id=2` reply was ever missing.
++
++## Narrowed finding — the observed transport behavior
++
++Replies are all delivered, but **arrival order is not guaranteed**: 31 of the 40 runs on
++this tree emitted `tools/list` (id=2) before `initialize` (id=1). JSON-RPC permits
++out-of-order responses when requests are handled concurrently, but a client that pairs
++responses positionally, or that treats the first line on stdout as the `initialize`
++result, will observe a "missing final reply" while both replies are on the wire. That is
++the only transport-level hazard this row can still evidence, and it is a client-side
++contract issue, not a server drop.
++
++## Defect class is covered on the current tree
++
++- `f0b97c6c` "fix(mcp): flush final stdio reply before EOF shutdown" (merged `09bcdab8`)
++  makes `Server.Run` release the final reply before EOF shutdown.
++- Regression tests at the graded tree: `TestServer_Run_EOFWaitsForFinalResponse` and
++  `TestServer_Run_PartialResponseDrainDoesNotWedgeShutdown` (`pkg/mcp/server_test.go`).
++
++## Gates run at the graded tree
++
++| Gate | Result |
++|---|---|
++| `go test ./pkg/mcp/ -run TestServer_Run_EOFWaitsForFinalResponse -count=1 -v` | PASS (`ok github.com/wojons/muster/pkg/mcp 0.035s`) |
++| `go test ./pkg/mcp/ -count=1` | ok 4.129s, rc=0 |
++| `go test ./test/e2e/... -count=1` (this row's Verify arm) | ok 32.992s, rc=0 |
++
++## Disposition
++
++Close as narrowed. No regression test ships from this row: its harness does not fail on
++the current tree, which is the row's own stated condition for shipping one. The residual
++client-contract note (out-of-order replies) is recorded here and in the row note rather
++than filed as a new row, because the server is JSON-RPC conformant and the failing client
++harness remains unidentified.
+diff --git a/.coding-hermes/evidence/review-muster-27-probe.py b/.coding-hermes/evidence/review-muster-27-probe.py
+new file mode 100644
+index 00000000..9f25a535
+--- /dev/null
++++ b/.coding-hermes/evidence/review-muster-27-probe.py
+@@ -0,0 +1,102 @@
++#!/usr/bin/env python3
++"""Piped-stdin MCP final-reply probe — REVIEW-MUSTER-27 evidence harness.
++
++Harness shape (identical for both loops):
++  - binary: <repo>/cmd/mcp-server built at the current tree
++  - args:   -spec demo/openapi-specs/petstore.yaml -log-output /dev/null
++  - stdin:  initialize (id=1), notifications/initialized (no id), tools/list (id=2)
++            written back-to-back, then stdin is CLOSED IMMEDIATELY
++  - stdout: read to EOF with a 5s budget; every JSON-RPC reply id is recorded
++
++Output: one line per run, then a per-loop summary.
++
++usage: review-muster-27-probe.py <repo> <outdir> [runs_per_loop]
++"""
++import json
++import os
++import subprocess
++import sys
++import time
++
++REQS = [
++    {"jsonrpc": "2.0", "id": 1, "method": "initialize",
++     "params": {"protocolVersion": "2025-06-18", "capabilities": {},
++                "clientInfo": {"name": "review-muster-27", "version": "0"}}},
++    {"jsonrpc": "2.0", "method": "notifications/initialized"},
++    {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
++]
++EXPECTED_IDS = [r["id"] for r in REQS if "id" in r]
++
++
++def build(repo, outdir):
++    binary = os.path.join(outdir, "mcp-server-review-muster-27")
++    if os.path.exists(binary):
++        os.unlink(binary)
++    p = subprocess.run(["go", "build", "-o", binary, "./cmd/mcp-server"],
++                       cwd=repo, capture_output=True, text=True)
++    print("BUILD rc=%d out=%s err=%s" % (p.returncode, p.stdout.strip()[:200], p.stderr.strip()[:400]))
++    if p.returncode != 0:
++        sys.exit(1)
++    return binary
++
++
++def one_run(binary, repo):
++    p = subprocess.Popen(
++        [binary, "-spec", "demo/openapi-specs/petstore.yaml", "-log-output", "/dev/null"],
++        cwd=repo, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
++        stderr=subprocess.DEVNULL, text=True, bufsize=1)
++    for r in REQS:
++        p.stdin.write(json.dumps(r) + "\n")
++        p.stdin.flush()
++    # close stdin immediately: the piped one-shot form the 22/40 rate was measured with
++    try:
++        p.stdin.close()
++    except Exception:
++        pass
++    ids = []
++    deadline = time.time() + 5.0
++    while time.time() < deadline:
++        line = p.stdout.readline()
++        if not line:
++            break
++        line = line.strip()
++        if not line:
++            continue
++        try:
++            msg = json.loads(line)
++        except Exception:
++            continue
++        if "id" in msg:
++            ids.append(msg["id"])
++    try:
++        p.terminate()
++    except Exception:
++        pass
++    try:
++        p.wait(timeout=5)
++    except Exception:
++        pass
++    return ids
++
++
++def main():
++    repo, outdir = sys.argv[1], sys.argv[2]
++    runs = int(sys.argv[3]) if len(sys.argv) > 3 else 20
++    binary = build(repo, outdir)
++    for loop in (1, 2):
++        complete = 0
++        per_id = {i: 0 for i in EXPECTED_IDS}
++        for n in range(1, runs + 1):
++            ids = one_run(binary, repo)
++            ok = all(i in ids for i in EXPECTED_IDS)
++            if ok:
++                complete += 1
++            for i in EXPECTED_IDS:
++                if i in ids:
++                    per_id[i] += 1
++            print("loop%d run=%02d ids=%s complete=%s" % (loop, n, ids, ok))
++        print("LOOP%d runs=%d complete=%d/%d per_id=%s" % (loop, runs, complete, runs, json.dumps(per_id)))
++
++
++if __name__ == "__main__":
++    main()

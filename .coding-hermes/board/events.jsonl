@@ -1295,3 +1295,4 @@
 {"id":1795164467717878338,"timestamp":"2026-12-02 04:22:31.690327","event_type":"task_completed","task_id":"REVIEW-MUSTER-20","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"5d32e2fa\"}"}
 {"id":1795164467717878339,"timestamp":"2026-12-02 06:08:23.103667","event_type":"task_completed","task_id":"DOC-23","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"03a35bb4\"}"}
 {"id":1795164467717878340,"timestamp":"2026-12-02 06:08:23.205976","event_type":"task_completed","task_id":"README-066","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"e3a800ff\"}"}
+{"id":1795164467717878341,"timestamp":"2026-12-02 07:04:46.742212","event_type":"task_completed","task_id":"REVIEW-MUSTER-27","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"3abce9bf\"}"}

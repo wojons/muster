@@ -1,0 +1,277 @@
+{
+  "task_id": "REVIEW-MUSTER-27",
+  "task_title": "Review row closeout: record the piped-stdin harness and close the unreproducible MCP final-reply drop row",
+  "task_criteria": [
+    "PROOF: .coding-hermes/evidence/review-muster-27-closeout.md exists at the graded tree and records the exact piped-stdin harness that was run (server binary, spec argument, request ids sent, and that stdin is closed immediately after the writes) together with the per-loop reply counts for two 20-run loops. PROOF: go test ./pkg/mcp/ -run TestServer_Run_EOFWaitsForFinalResponse -count=1 passes at the graded tree. FAILIF: the evidence file omits the harness shape or the per-loop reply counts, or the named test fails, or the evidence claims the 22/40 rate reproduced at the graded tree."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "9eaf548df3d787d8f64c00a2a09a93e5a24e3fe6",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "5cbcbbdf43f685db00625821917ea3414e3961797eddaea15f73115c600d6aab",
+  "working_tree_dirty_path_count": 2,
+  "items": [
+    {
+      "criterion": "PROOF: .coding-hermes/evidence/review-muster-27-closeout.md exists at the graded tree and records the exact piped-stdin harness that was run (server binary, spec argument, request ids sent, and that stdin is closed immediately after the writes) together with the per-loop reply counts for two 20-run loops. PROOF: go test ./pkg/mcp/ -run TestServer_Run_EOFWaitsForFinalResponse -count=1 passes at the graded tree. FAILIF: the evidence file omits the harness shape or the per-loop reply counts, or the named test fails, or the evidence claims the 22/40 rate reproduced at the graded tree.",
+      "status": "PASS",
+      "detail": "File exists: ls .coding-hermes/evidence/ shows review-muster-27-closeout.md at HEAD 9eaf548d (git rev-parse output). Harness shape recorded in review-muster-27-closeout.md 'Harness that was actually recorded and run': binary 'go build -o <out> ./cmd/mcp-server at the graded tree'; args '-spec demo/openapi-specs/petstore.yaml -log-output /dev/null'; stdin 'initialize (id=1), notifications/initialized (no id), tools/list (id=2), written back-to-back, then stdin is closed immediately'; Results table has per-loop counts: loop1 20/20 with 'per-id 1:20 2:20', loop2 20/20 with 'per-id 1:20 2:20', 0 drops. Named test run fresh at graded tree: 'go test ./pkg/mcp/ -run TestServer_Run_EOFWaitsForFinalResponse -count=1 -v' exit_code=0, decisive lines '--- PASS: TestServer_Run_EOFWaitsForFinalResponse (0.02s)' and 'ok  github.com/wojons/muster/pkg/mcp 0.036s' (test defined at pkg/mcp/server_test.go:647). No reproduction claim: the file states 'The 22/40 rate does not reproduce at either tree. No id=2 reply was ever missing.' Cross-check: I independently executed the shipped harness (.coding-hermes/evidence/review-muster-27-probe.py, 2x20 runs at HEAD): exit 0, 'LOOP1 runs=20 complete=20/20 per_id={\"1\": 20, \"2\": 20}', 'LOOP2 runs=20 complete=20/20 per_id={\"1\": 20, \"2\": 20}', 'BUILD rc=0' \u2014 exactly matching the evidence's recorded counts, and the 22/40 rate did not reproduce."
+    },
+    {
+      "criterion": "Shipped probe script implements exactly the harness shape documented in the closeout evidence",
+      "status": "PASS",
+      "detail": ".coding-hermes/evidence/review-muster-27-probe.py: build() runs ['go','build','-o',binary,'./cmd/mcp-server'] (lines 26-28); Popen args ['-spec','demo/openapi-specs/petstore.yaml','-log-output','/dev/null'] (lines 38-39); REQS = initialize id=1, notifications/initialized (no id), tools/list id=2 (lines 20-24) written back-to-back with flush then 'p.stdin.close()' immediately with the comment 'close stdin immediately: the piped one-shot form the 22/40 rate was measured with' (lines 42-48); main() runs two loops of 20 (lines 76-80). Executed end-to-end at HEAD with exit 0 and per-loop summaries matching the closeout table.",
+      "derived": true
+    },
+    {
+      "criterion": "Evidence's stated test tree is consistent with the graded tree",
+      "status": "PASS",
+      "detail": "git log --oneline at graded HEAD 9eaf548d shows '9eaf548d evidence(review):...' on top of '01b759a0 chore(board): record wave muster-foreman-2026-12-02-04-54-56 verdicts and re-grade runs' \u2014 the evidence's stated test tree (01b759a0) is the immediate parent, so its only delta to the graded tree is this docs-only evidence commit; the recorded gates and counts therefore stand for the graded code. Minor discrepancy noted, non-blocking: doc's toolchain line says go1.26.5 while this host has go1.26.11 (go version output), but the decisive named test was re-run fresh at the graded tree in this conversation and passed.",
+      "derived": true
+    }
+  ],
+  "not_reviewed": {
+    "reason": "Full coverage of what the change touches: both new evidence files read in their entirety, the named regression test run fresh at the graded tree, the shipped probe harness executed independently end-to-end, and the row's tasks.jsonl disposition grepped; the board bookkeeping diff was only partially (grep/truncated) read",
+    "areas": [
+      ".coding-hermes/board/tasks.jsonl and events.jsonl working-tree diff lines (large JSONL, only grepped \u2014 pipeline bookkeeping, not part of the graded criteria)"
+    ]
+  },
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.019s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n2:05AM INF scanned ~32909450 bytes (32.91 MB) in 2.76s\n2:05AM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.019s\nok  \tgithub.com/wojons/muster/cmd/daemon\t23.984s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t28.085s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t10.821s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.025s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t18.548s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.048s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.163s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t10.261s\nok  \tgithub.com/wojons/muster/internal/builtin\t18.478s\nok  \tgithub.com/wojons/muster/internal/monitoring\t9.404s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.007s\nok  \tgithub.com/wojons/muster/internal/version\t0.011s\nok  \tgithub.com/wojons/muster/packaging\t7.299s\nok  \tgithub.com/wojons/muster/pkg/auth\t19.328s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.259s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.392s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.004s\nok  \tgithub.com/wojons/muster/pkg/client\t5.336s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t6.712s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.453s\nok  \tgithub.com/wojons/muster/pkg/config\t9.045s\nok  \tgithub.com/wojons/muster/pkg/daemon\t5.594s\nok  \tgithub.com/wojons/muster/pkg/dsl\t6.245s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.003s\nok  \tgithub.com/wojons/muster/pkg/generator\t4.033s\nok  \tgithub.com/wojons/muster/pkg/log\t0.003s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.003s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.015s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.229s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.006s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t12.342s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.622s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.455s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t1.180s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.937s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.027s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.458s\nok  \tgithub.com/wojons/muster/pkg/repository\t1.784s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.121s\nok  \tgithub.com/wojons/muster/pkg/request\t17.792s\nok  \tgithub.com/wojons/muster/pkg/response\t0.004s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.070s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.779s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.133s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.007s\nok  \tgithub.com/wojons/muster/test/docker\t2.587s\nok  \tgithub.com/wojons/muster/test/e2e\t8.443s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.029s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.035s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.170s\nok  \tgithub.com/wojons/muster/test/production\t4.811s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.029s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: .coding-hermes/evidence/review-muster-27-closeout.md exists at the graded tree and records the exact piped-stdin harness that was run (server binary, spec argument, request ids sent, and that stdin is closed immediately after the writes) together with the per-loop reply counts for two 20-run loops. PROOF: go test ./pkg/mcp/ -run TestServer_Run_EOFWaitsForFinalResponse -count=1 passes at the graded tree. FAILIF: the evidence file omits the harness shape or the per-loop reply counts, or the named test fails, or the evidence claims the 22/40 rate reproduced at the graded tree.: File exists: ls .coding-hermes/evidence/ shows review-muster-27-closeout.md at HEAD 9eaf548d (git rev-parse output). Harness shape recorded in review-muster-27-closeout.md 'Harness that was actually recorded and run': binary 'go build -o <out> ./cmd/mcp-server at the graded tree'; args '-spec demo/openapi-specs/petstore.yaml -log-output /dev/null'; stdin 'initialize (id=1), notifications/initialized (no id), tools/list (id=2), written back-to-back, then stdin is closed immediately'; Results table has per-loop counts: loop1 20/20 with 'per-id 1:20 2:20', loop2 20/20 with 'per-id 1:20 2:20', 0 drops. Named test run fresh at graded tree: 'go test ./pkg/mcp/ -run TestServer_Run_EOFWaitsForFinalResponse -count=1 -v' exit_code=0, decisive lines '--- PASS: TestServer_Run_EOFWaitsForFinalResponse (0.02s)' and 'ok  github.com/wojons/muster/pkg/mcp 0.036s' (test defined at pkg/mcp/server_test.go:647). No reproduction claim: the file states 'The 22/40 rate does not reproduce at either tree. No id=2 reply was ever missing.' Cross-check: I independently executed the shipped harness (.coding-hermes/evidence/review-muster-27-probe.py, 2x20 runs at HEAD): exit 0, 'LOOP1 runs=20 complete=20/20 per_id={\"1\": 20, \"2\": 20}', 'LOOP2 runs=20 complete=20/20 per_id={\"1\": 20, \"2\": 20}', 'BUILD rc=0' \u2014 exactly matching the evidence's recorded counts, and the 22/40 rate did not reproduce.\n  \u2713 Shipped probe script implements exactly the harness shape documented in the closeout evidence: .coding-hermes/evidence/review-muster-27-probe.py: build() runs ['go','build','-o',binary,'./cmd/mcp-server'] (lines 26-28); Popen args ['-spec','demo/openapi-specs/petstore.yaml','-log-output','/dev/null'] (lines 38-39); REQS = initialize id=1, notifications/initialized (no id), tools/list id=2 (lines 20-24) written back-to-back with flush then 'p.stdin.close()' immediately with the comment 'close stdin immediately: the piped one-shot form the 22/40 rate was measured with' (lines 42-48); main() runs two loops of 20 (lines 76-80). Executed end-to-end at HEAD with exit 0 and per-loop summaries matching the closeout table.\n  \u2713 Evidence's stated test tree is consistent with the graded tree: git log --oneline at graded HEAD 9eaf548d shows '9eaf548d evidence(review):...' on top of '01b759a0 chore(board): record wave muster-foreman-2026-12-02-04-54-56 verdicts and re-grade runs' \u2014 the evidence's stated test tree (01b759a0) is the immediate parent, so its only delta to the graded tree is this docs-only evidence commit; the recorded gates and counts therefore stand for the graded code. Minor discrepancy noted, non-blocking: doc's toolchain line says go1.26.5 while this host has go1.26.11 (go version output), but the decisive named test was re-run fresh at the graded tree in this conversation and passed.\nThe closeout evidence file exists at the graded tree with the full harness shape (binary, args, ids 1+2, immediate stdin close) and both 20/20 per-loop counts, explicitly states the 22/40 rate does not reproduce, and the named test passes fresh (ok github.com/wojons/muster/pkg/mcp 0.036s, exit 0) \u2014 independently confirmed by re-running the shipped probe (2x20, all complete). [uncovered failure paths: failure mode 0 (Out-of-order JSON-RPC reply arrival on piped stdin (my independent 2x20 probe run showed id=2 frequently answered before id=1) can make a positionally-pairing client see a 'missing final reply'; the row deliberately narrowed to this and shipped no test for it): detected_by is empty \u2014 uncovered failure path]",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: .coding-hermes/evidence/review-muster-27-closeout.md exists at the graded tree and records the exact piped-stdin harness that was run (server binary, spec argument, request ids sent, and that stdin is closed immediately after the writes) together with the per-loop reply counts for two 20-run loops. PROOF: go test ./pkg/mcp/ -run TestServer_Run_EOFWaitsForFinalResponse -count=1 passes at the graded tree. FAILIF: the evidence file omits the harness shape or the per-loop reply counts, or the named test fails, or the evidence claims the 22/40 rate reproduced at the graded tree.: File exists: ls .coding-hermes/evidence/ shows review-muster-27-closeout.md at HEAD 9eaf548d (git rev-parse output). Harness shape recorded in review-muster-27-closeout.md 'Harness that was actually recorded and run': binary 'go build -o <out> ./cmd/mcp-server at the graded tree'; args '-spec demo/openapi-specs/petstore.yaml -log-output /dev/null'; stdin 'initialize (id=1), notifications/initialized (no id), tools/list (id=2), written back-to-back, then stdin is closed immediately'; Results table has per-loop counts: loop1 20/20 with 'per-id 1:20 2:20', loop2 20/20 with 'per-id 1:20 2:20', 0 drops. Named test run fresh at graded tree: 'go test ./pkg/mcp/ -run TestServer_Run_EOFWaitsForFinalResponse -count=1 -v' exit_code=0, decisive lines '--- PASS: TestServer_Run_EOFWaitsForFinalResponse (0.02s)' and 'ok  github.com/wojons/muster/pkg/mcp 0.036s' (test defined at pkg/mcp/server_test.go:647). No reproduction claim: the file states 'The 22/40 rate does not reproduce at either tree. No id=2 reply was ever missing.' Cross-check: I independently executed the shipped harness (.coding-hermes/evidence/review-muster-27-probe.py, 2x20 runs at HEAD): exit 0, 'LOOP1 runs=20 complete=20/20 per_id={\"1\": 20, \"2\": 20}', 'LOOP2 runs=20 complete=20/20 per_id={\"1\": 20, \"2\": 20}', 'BUILD rc=0' \u2014 exactly matching the evidence's recorded counts, and the 22/40 rate did not reproduce.\n\n\u2026 [728 chars omitted \u2014 1 line(s)] \u2026\n  \u2713 Evidence's stated test tree is consistent with the graded tree: git log --oneline at graded HEAD 9eaf548d shows '9eaf548d evidence(review):...' on top of '01b759a0 chore(board): record wave muster-foreman-2026-12-02-04-54-56 verdicts and re-grade runs' \u2014 the evidence's stated test tree (01b759a0) is the immediate parent, so its only delta to the graded tree is this docs-only evidence commit; the recorded gates and counts therefore stand for the graded code. Minor discrepancy noted, non-blocking: doc's toolchain line says go1.26.5 while this host has go1.26.11 (go version output), but the decisive named test was re-run fresh at the graded tree in this conversation and passed.\nThe closeout evidence file exists at the graded tree with the full harness shape (binary, args, ids 1+2, immediate stdin close) and both 20/20 per-loop counts, explicitly states the 22/40 rate does not reproduce, and the named test passes fresh (ok github.com/wojons/muster/pkg/mcp 0.036s, exit 0) \u2014 independently confirmed by re-running the shipped probe (2x20, all complete). [uncovered failure paths: failure mode 0 (Out-of-order JSON-RPC reply arrival on piped stdin (my independent 2x20 probe run showed id=2 frequently answered before id=1) can make a positionally-pairing client see a 'missing final reply'; the row deliberately narrowed to this and shipped no test for it): detected_by is empty \u2014 uncovered failure path]",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: .coding-hermes/evidence/review-muster-27-closeout.md exists at the graded tree and records the exact piped-stdin harness that was run (server binary, spec argument, request ids sent, and that stdin is closed immediately after the writes) together with the per-loop reply counts for two 20-run loops. PROOF: go test ./pkg/mcp/ -run TestServer_Run_EOFWaitsForFinalResponse -count=1 passes at the graded tree. FAILIF: the evidence file omits the harness shape or the per-loop reply counts, or the named test fails, or the evidence claims the 22/40 rate reproduced at the graded tree.",
+                "status": "PASS",
+                "detail": "File exists: ls .coding-hermes/evidence/ shows review-muster-27-closeout.md at HEAD 9eaf548d (git rev-parse output). Harness shape recorded in review-muster-27-closeout.md 'Harness that was actually recorded and run': binary 'go build -o <out> ./cmd/mcp-server at the graded tree'; args '-spec demo/openapi-specs/petstore.yaml -log-output /dev/null'; stdin 'initialize (id=1), notifications/initialized (no id), tools/list (id=2), written back-to-back, then stdin is closed immediately'; Results table has per-loop counts: loop1 20/20 with 'per-id 1:20 2:20', loop2 20/20 with 'per-id 1:20 2:20', 0 drops. Named test run fresh at graded tree: 'go test ./pkg/mcp/ -run TestServer_Run_EOFWaitsForFinalResponse -count=1 -v' exit_code=0, decisive lines '--- PASS: TestServer_Run_EOFWaitsForFinalResponse (0.02s)' and 'ok  github.com/wojons/muster/pkg/mcp 0.036s' (test defined at pkg/mcp/server_test.go:647). No reproduction claim: the file states 'The 22/40 rate does not reproduce at either tree. No id=2 reply was ever missing.' Cross-check: I independently executed the shipped harness (.coding-hermes/evidence/review-muster-27-probe.py, 2x20 runs at HEAD): exit 0, 'LOOP1 runs=20 complete=20/20 per_id={\"1\": 20, \"2\": 20}', 'LOOP2 runs=20 complete=20/20 per_id={\"1\": 20, \"2\": 20}', 'BUILD rc=0' \u2014 exactly matching the evidence's recorded counts, and the 22/40 rate did not reproduce."
+              },
+              {
+                "criterion": "Shipped probe script implements exactly the harness shape documented in the closeout evidence",
+                "status": "PASS",
+                "detail": ".coding-hermes/evidence/review-muster-27-probe.py: build() runs ['go','build','-o',binary,'./cmd/mcp-server'] (lines 26-28); Popen args ['-spec','demo/openapi-specs/petstore.yaml','-log-output','/dev/null'] (lines 38-39); REQS = initialize id=1, notifications/initialized (no id), tools/list id=2 (lines 20-24) written back-to-back with flush then 'p.stdin.close()' immediately with the comment 'close stdin immediately: the piped one-shot form the 22/40 rate was measured with' (lines 42-48); main() runs two loops of 20 (lines 76-80). Executed end-to-end at HEAD with exit 0 and per-loop summaries matching the closeout table.",
+                "derived": true
+              },
+              {
+                "criterion": "Evidence's stated test tree is consistent with the graded tree",
+                "status": "PASS",
+                "detail": "git log --oneline at graded HEAD 9eaf548d shows '9eaf548d evidence(review):...' on top of '01b759a0 chore(board): record wave muster-foreman-2026-12-02-04-54-56 verdicts and re-grade runs' \u2014 the evidence's stated test tree (01b759a0) is the immediate parent, so its only delta to the graded tree is this docs-only evidence commit; the recorded gates and counts therefore stand for the graded code. Minor discrepancy noted, non-blocking: doc's toolchain line says go1.26.5 while this host has go1.26.11 (go version output), but the decisive named test was re-run fresh at the graded tree in this conversation and passed.",
+                "derived": true
+              }
+            ],
+            "summary": "The closeout evidence file exists at the graded tree with the full harness shape (binary, args, ids 1+2, immediate stdin close) and both 20/20 per-loop counts, explicitly states the 22/40 rate does not reproduce, and the named test passes fresh (ok github.com/wojons/muster/pkg/mcp 0.036s, exit 0) \u2014 independently confirmed by re-running the shipped probe (2x20, all complete). [uncovered failure paths: failure mode 0 (Out-of-order JSON-RPC reply arrival on piped stdin (my independent 2x20 probe run showed id=2 frequently answered before id=1) can make a positionally-pairing client see a 'missing final reply'; the row deliberately narrowed to this and shipped no test for it): detected_by is empty \u2014 uncovered failure path]",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 5717
+            },
+            "not_reviewed": {
+              "reason": "Full coverage of what the change touches: both new evidence files read in their entirety, the named regression test run fresh at the graded tree, the shipped probe harness executed independently end-to-end, and the row's tasks.jsonl disposition grepped; the board bookkeeping diff was only partially (grep/truncated) read",
+              "areas": [
+                ".coding-hermes/board/tasks.jsonl and events.jsonl working-tree diff lines (large JSONL, only grepped \u2014 pipeline bookkeeping, not part of the graded criteria)"
+              ]
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 5717
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"REVIEW-MUSTER-27\"}",
+          "exit_code": 0,
+          "output_sha": "bef8a2e41bf4b9bb54ee2e54f5e59f331d91534948f7a2c6014838b7b1af3939"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \".coding-hermes/evidence/review-muster-27-closeout.md\"}",
+          "exit_code": 0,
+          "output_sha": "3fbf7f5cf611bbd7610ab976382f1155e61dc35ad231daea4df996c9f23f5594"
+        },
+        {
+          "tool": "run_command",
+          "command": "git rev-parse HEAD && git log --oneline -5 && ls .coding-hermes/evidence/ && git status --porcelain | head",
+          "exit_code": 0,
+          "output_sha": "60667a007615304cc8685093629bf166ed56af69fa9223acd747b26589d07775"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \".coding-hermes/evidence/review-muster-27-probe.py\"}",
+          "exit_code": 0,
+          "output_sha": "c3b1476fd056e314264b9a3c36c246655111d35faef5ee12af5733c4ff9f9d0d"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"TestServer_Run_EOFWaitsForFinalResponse|TestServer_Run_PartialResponseDrainDoesNotWedgeShutdown\"}",
+          "exit_code": 0,
+          "output_sha": "11d5f78ca544f4694694425993bb17102c9a4b66732fd41898c0ec07622fc8b9"
+        },
+        {
+          "tool": "run_command",
+          "command": "git diff -- .coding-hermes/board/tasks.jsonl | head -40 && ls demo/openapi-specs/petstore.yaml && go version",
+          "exit_code": 0,
+          "output_sha": "a5479ffb846d6284bdfe7059eb4bab6309e42e02d7c68a14b86e340bd58e6f96"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./pkg/mcp/ -run TestServer_Run_EOFWaitsForFinalResponse -count=1 -v 2>&1 | tail -15; echo \"EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "780f361b3c5b4c0ebee7c995b0ec387ba5dd09f92a58792a5fe0dfc5e1056eac"
+        },
+        {
+          "tool": "run_command",
+          "command": "git diff -- .coding-hermes/board/tasks.jsonl | grep -o '\"id\":\"[^\"]*\"' | sort | uniq -c; git diff -- .coding-hermes/board/tasks.jsonl | grep -i muster-27 | head -5",
+          "exit_code": 0,
+          "output_sha": "d062e5ad621051f62d2d95bd9f8bbd3404232dc534bf972a41b53d8bdc6d1a24"
+        },
+        {
+          "tool": "run_command",
+          "command": "mkdir -p /tmp/rm27 && timeout 240 python3 .coding-hermes/evidence/review-muster-27-probe.py . /tmp/rm27 20 > /tmp/rm27/out.txt 2>&1; echo \"EXIT=$?\"; grep -c \"^loop\" /tmp/rm27/out.txt; grep \"^LOOP\" /tmp/rm27/out.txt; grep \"BUILD\" /tmp/rm27/out.txt",
+          "exit_code": 0,
+          "output_sha": "106218bbfb16a877da21ee6059fc1c9208bc22bded3d638610e1c48c14d99564"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"{\\\"criterion\\\":\\\"PROOF: closeout evidence file exists with full harness shape + per-loop counts; named test passes; 22/40 not claimed reproduced\\\",\\\"status\\\":\\\"PASS\\\",\\\"detail\\\":\\\"1) .coding-hermes/evidence/review-muster-27-closeout.md exists at graded tree (ls confirmed, HEAD=9eaf548d). Harness shape recorded: binary 'go build -o <out> ./cmd/mcp-server' at the graded tree; args '-spec demo/openapi-specs/petstore.yaml -log-output /dev/null'; request ids initialize(id=1), notifications/initialized (no id), tools/list(id=2) written back-to-back then 'stdin is closed immediately'; per-loop counts table: loop1 20/20 per-id 1:20 2:20, loop2 20/20 per-id 1:20 2:20 (0 drops). 2) Test run fresh: 'go test ./pkg/mcp/ -run TestServer_Run_EOFWaitsForFinalResponse -count=1 -v' -> '--- PASS: TestServer_Run_EOFWaitsForFinalResponse (0.02s)' / 'ok github.com/wojons/muster/pkg/mcp 0.036s', exit_code=0. 3) Evidence states 'The 22/40 rate does not reproduce at either tree.' \\u2014 no reproduction claim. 4) Bonus: independently re-ran the shipped harness (review-muster-27-probe.py, 2 loops x 20): EXIT=0, 'LOOP1 runs=20 complete=20/20 per_id={\\\\\\\"1\\\\\\\": 20, \\\\\\\"2\\\\\\\": 20}' and 'LOOP2 runs=20 complete=20/20 per_id={\\\\\\\"1\\\\\\\": 20, \\\\\\\"2\\\\\\\": 20}', BUILD rc=0 \\u2014 matches evidence numbers.\\\"}\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "b68a96651768386407f8c8bc4519e891eb2227a8017e2106147dceccca3304b0"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"{\\\"criterion\\\":\\\"Shipped probe script implements exactly the harness shape documented in the closeout evidence\\\",\\\"derived\\\":true,\\\"status\\\":\\\"PASS\\\",\\\"detail\\\":\\\".coding-hermes/evidence/review-muster-27-probe.py:build() runs 'go build -o binary ./cmd/mcp-server' (lines 26-28); Popen args [binary, '-spec', 'demo/openapi-specs/petstore.yaml', '-log-output', '/dev/null'] (lines 38-39); REQS = initialize id=1, notifications/initialized, tools/list id=2 written back-to-back with flush, then p.stdin.close() immediately (lines 20-24, 42-48, comment 'close stdin immediately'); two loops of 20 runs in main() (lines 76, 80). Executed it end-to-end at HEAD: exit 0, both loops 20/20 complete, per_id 1:20 2:20 \\u2014 script is real, reachable, and reproduces the evidence's recorded counts.\\\"}\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "176bce73ead302d2710698998ba6440a9a4fb2146486c55ed8dfefd7d4a39697"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"{\\\"criterion\\\":\\\"Evidence's tree claim is internally consistent (named commit 01b759a0 is the direct parent of the graded HEAD 9eaf548d)\\\",\\\"derived\\\":true,\\\"status\\\":\\\"PASS\\\",\\\"detail\\\":\\\"git log --oneline at graded tree shows '9eaf548d evidence(review):...' followed by '01b759a0 chore(board): record wave muster-foreman-2026-12-02-04-54-56 verdicts and re-grade runs' \\u2014 the evidence's stated test tree 01b759a0 is the immediate parent of HEAD, so the recorded gate results and loop counts describe a tree whose only delta to the graded tree is this evidence/docs commit itself. go version on this host is go1.26.11 vs the doc's 'go1.26.5 linux/amd64' toolchain line \\u2014 a minor toolchain-line discrepancy only, not affecting any criterion (test passed fresh at graded tree).\\\"}\", \"key\": \"verified_derived_1\"}",
+          "exit_code": 0,
+          "output_sha": "446beea306d4812b9a43514382e2894c7aa54b67d775a3848f878bfe4e66831f"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 5717
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "The diff is board bookkeeping only (REVIEW-MUSTER-27 pending\u2192complete plus its matching task_completed event); the event id sequence, timestamps, evidence run id (3abce9bf), commit hash (9eaf548d\u2026), and row fields (guard_result PASS, ci_result SKIP, worker_summary) are internally consistent and match the conventions of adjacent completed rows, so no evidenced defect was found.",
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 13
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.019s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task+derived",
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.019s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: .coding-hermes/evidence/review-muster-27-closeout.md exists at the graded tree and records the exact piped-stdin harness that was run (server binary, spec argument, request ids sent, and that stdin is closed immediately after the writes) together with the per-loop reply counts for two 20-run loops. PROOF: go test ./pkg/mcp/ -run TestServer_Run_EOFWaitsForFinalResponse -count=1 passes at the graded tree. FAILIF: the evidence file omits the harness shape or the per-loop reply counts, or the named test fails, or the evidence claims the 22/40 rate reproduced at the graded tree.: File exists: ls .coding-hermes/evidence/ shows review-muster-27-closeout.md at HEAD 9eaf548d (git rev-parse output). Harness shape recorded in review-muster-27-closeout.md 'Harness that was actually recorded and run': binary 'go build -o <out> ./cmd/mcp-server at the graded tree'; args '-spec demo/openapi-specs/petstore.yaml -log-output /dev/null'; stdin 'initialize (id=1), notifications/initialized (no id), tools/list (id=2), written back-to-back, then stdin is closed immediately'; Results table has per-loop counts: loop1 20/20 with 'per-id 1:20 2:20', loop2 20/20 with 'per-id 1:20 2:20', 0 drops. Named test run fresh at graded tree: 'go test ./pkg/mcp/ -run TestServer_Run_EOFWaitsForFinalResponse -count=1 -v' exit_code=0, decisive lines '--- PASS: TestServer_Run_EOFWaitsForFinalResponse (0.02s)' and 'ok  github.com/wojons/muster/pkg/mcp 0.036s' (test defined at pkg/mcp/server_test.go:647). No reproduction claim: the file states 'The 22/40 rate does not reproduce at either tree. No id=2 reply was ever missing.' Cross-check: I independently executed the shipped harness (.coding-hermes/evidence/review-muster-27-probe.py, 2x20 runs at HEAD): exit 0, 'LOOP1 runs=20 complete=20/20 per_id={\"1\": 20, \"2\": 20}', 'LOOP2 runs=20 complete=20/20 per_id={\"1\": 20, \"2\": 20}', 'BUILD rc=0' \u2014 exactly matching the evidence's recorded counts, and the 22/40 rate did not reproduce.\n  \u2713 Shipped probe script implements exactly the harness shape documented in the closeout evidence: .coding-hermes/evidence/review-muster-27-probe.py: build() runs ['go','build','-o',binary,'./cmd/mcp-server'] (lines 26-28); Popen args ['-spec','demo/openapi-specs/petstore.yaml','-log-output','/dev/null'] (lines 38-39); REQS = initialize id=1, notifications/initialized (no id), tools/list id=2 (lines 20-24) written back-to-back with flush then 'p.stdin.close()' immediately with the comment 'close stdin immediately: the piped one-shot form the 22/40 rate was measured with' (lines 42-48); main() runs two loops of 20 (lines 76-80). Executed end-to-end at HEAD with exit 0 and per-loop summaries matching the closeout table.\n  \u2713 Evidence's stated test tree is consistent with the graded tree: git log --oneline at graded HEAD 9eaf548d shows '9eaf548d evidence(review):...' on top of '01b759a0 chore(board): record wave muster-foreman-2026-12-02-04-54-56 verdicts and re-grade runs' \u2014 the evidence's stated test tree (01b759a0) is the immediate parent, so its only delta to the graded tree is this docs-only evidence commit; the recorded gates and counts therefore stand for the graded code. Minor discrepancy noted, non-blocking: doc's toolchain line says go1.26.5 while this host has go1.26.11 (go version output), but the decisive named test was re-run fresh at the graded tree in this conversation and passed.\nThe closeout evidence file exists at the graded tree with the full harness shape (binary, args, ids 1+2, immediate stdin close) and both 20/20 per-loop counts, explicitly states the 22/40 rate does not reproduce, and the named test passes fresh (ok github.com/wojons/muster/pkg/mcp 0.036s, exit 0) \u2014 independently confirmed by re-running the shipped probe (2x20, all complete). [uncovered failure paths: failure mode 0 (Out-of-order JSON-RPC reply arrival on piped stdin (my independent 2x20 probe run showed id=2 frequently answered before id=1) can make a positionally-pairing client see a 'missing final reply'; the row deliberately narrowed to this and shipped no test for it): detected_by is empty \u2014 uncovered failure path]\n\nReview scope: repo-read (whole worktree; criteria source: task+derived)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-02T07:07:36.332443",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-02T07:07:36.376013+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 9415,
+        "truncated": false,
+        "source": "git show 9eaf548df3d7"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 22925,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "REVIEW-MUSTER-27"
+  }
+}
