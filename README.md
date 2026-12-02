@@ -71,13 +71,12 @@ Generated commands reserve `--output`/`-o`, `--raw`/`-r`, and `--body`/`-b` for 
 ## Quick Start
 
 > **Note:** This repository is **PUBLIC** and is published to the public Go proxy.
-> `go get github.com/wojons/muster@v0.1.1` resolves anonymously on a fresh module
-> (proxy.golang.org serves v0.1.0 and v0.1.1). No GOPRIVATE or GitHub credentials are
+> `go get github.com/wojons/muster@v0.2.0` resolves anonymously on a fresh module
+> (proxy.golang.org serves v0.1.0, v0.1.1, and v0.2.0). No GOPRIVATE or GitHub credentials are
 > required for consumption.
 >
-> Latest release: v0.1.1 (2026-08-31). A v0.2.0 tag is proposed once the Build and
-> Cross-Platform CI workflows are green on the release candidate and an owner go-ahead
-> is recorded; see the RELEASE-014 readiness row on the muster board.
+> Latest release: v0.2.0 (2026-12-01), with prebuilt Linux, macOS, and Windows binaries
+> attached to the GitHub release.
 
 ```bash
 # Build
@@ -351,7 +350,7 @@ docker compose --profile prod up -d
 
 ## Build from source
 
-> **Note:** This repository is **PUBLIC** — `git clone` and `go get github.com/wojons/muster@v0.1.1` work anonymously; no GOPRIVATE or GitHub credentials needed.
+> **Note:** This repository is **PUBLIC** — `git clone` and `go get github.com/wojons/muster@v0.2.0` work anonymously; no GOPRIVATE or GitHub credentials needed.
 > For local development against an unpublished checkout, use a `replace` directive in your `go.mod`:
 > ```go
 > replace github.com/wojons/muster => /path/to/local/checkout
@@ -445,7 +444,6 @@ specs/               # 228 specification files
 
 ## Limits / known gaps
 
-- **No v0.2.0 release assets yet** — install v0.1.1 via `go get github.com/wojons/muster@v0.1.1` or clone + build.
 - **Demo requires Python 3 + Flask in a venv** — `demo/requirements.txt` pins Flask; on Debian 12/13 and Ubuntu 23.04+ a bare `pip install flask` is refused (PEP 668). Use `python3 -m venv .venv && .venv/bin/pip install -r demo/requirements.txt` or `./demo/run-all.sh --bootstrap`.
 - **Seccomp hardening is opt-in** — default builds are dependency-free; the hardened path needs `-tags seccomp` plus `pkg-config` + `libseccomp-dev` (see [Build from source](#build-from-source)).
 - **`bin/` is gitignored** — stale binaries survive rebuilds. Run `make clean` before debugging unexpected binary behavior.
