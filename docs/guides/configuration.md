@@ -179,11 +179,49 @@ shipped configuration.
 
 ### View Current Configuration
 
-```bash
-# Show the configuration summary: resolved directories, version, and the
-# default/active profile (config show takes no arguments or flags)
-openapi-cli config show
+`openapi-cli config show` prints a fixed summary: the resolved directory
+paths, the CLI version, the persisted default profile, and the command-store
+location. It defines no flags of its own — the only local flag is
+`-h`/`--help`, and `--profile` is a global flag — and extra positional words
+are silently ignored. A bare run prints six lines:
 
+```text
+Config Dir: /home/kara/.config/muster
+Cache Dir: /home/kara/.cache/muster
+Data Dir: /home/kara/.local/share/muster
+Version: 1.0.0
+Default Profile:
+Command Store: /home/kara/.local/share/openapi-cli/commands.json
+```
+
+That block is a verbatim run on a Linux host; the directory paths follow
+`$HOME`, so they differ per user. `Default Profile:` is empty when no default
+is persisted. When a profile is active — selected with the `--profile` flag,
+the `MUSTER_PROFILE` environment variable, or a persisted `default_profile` —
+an `Active Profile:` line appears and the `Command Store:` path moves under
+that profile:
+
+```text
+$ openapi-cli config show --profile production
+Config Dir: /home/kara/.config/muster
+Cache Dir: /home/kara/.cache/muster
+Data Dir: /home/kara/.local/share/muster
+Version: 1.0.0
+Default Profile:
+Active Profile: production (source: flag)
+Command Store: /home/kara/.local/share/openapi-cli/profiles/production/commands.json
+```
+
+The flag surface is exactly what `config show --help` lists.
+
+`config show` does **not** print merged configuration values (`max_retries`,
+`cache.*`, `rate_limit.*`, and the rest). To see what a value will actually
+be, read the YAML files in the priority order described under *Set a
+Configuration Value* below — later files win — and overlay the `MUSTER_*`
+environment variables from the table above; environment variables are applied
+after every file.
+
+```bash
 # List the configured profiles; '*' marks the active one
 openapi-cli config profile list
 ```
@@ -231,9 +269,11 @@ rm $HOME/.config/muster/config.yaml
 
 ### Configuration Validation
 
-There is no separate `config validate` / `config lint` command. Configuration is
-read when a command runs and the resolved result is shown by `config show` —
-see [Configuration Validation](#configuration-validation) below.
+There is no separate `config validate` / `config lint` command. Configuration
+is read when a command runs; `config show` reports directory paths, version,
+and the profile selection, not the merged option values — see
+[Configuration Validation](#configuration-validation) below for how to check
+an effective value.
 
 ## Authentication Configuration
 
@@ -611,14 +651,12 @@ export MUSTER_PROFILE=production
 openapi-cli pet get
 ```
 
-Show the active profile and where it came from:
-
-```bash
-openapi-cli config show
-# ...
-# Default Profile: production
-# Active Profile: production (source: persisted)
-```
+Show the active profile and where it came from: the `Active Profile:` line of
+the summary printed by `openapi-cli config show` (see *View Current
+Configuration* above). The line names the profile and its source — `flag` for
+`--profile`, `env` for `MUSTER_PROFILE`, `persisted` for the config file's
+`default_profile` — for example `Active Profile: production (source: flag)`
+after `openapi-cli config show --profile production`.
 
 ## Advanced Configuration
 
@@ -693,22 +731,24 @@ configuration, so what is printed is what was used.
 ## Configuration Validation
 
 There is no separate `config validate` / `config check` / `config hierarchy`
-command. Configuration files are read when a command starts, and the effective
-merged result is printed by:
+command. Configuration files are read when a command starts. `config show`
+prints the resolved directory paths, version, and profile selection, not the
+merged option values:
 
 ```bash
-# Show the resolved configuration (config/cache/data dirs, version,
-# default and active profile)
 openapi-cli config show
 
 # List the configured profiles and which one is active
 openapi-cli config profile list
 ```
 
-`config show` is the source of truth for what the current invocation actually
-resolved. A config source that is present but unparsable is skipped while
-loading — the remaining defaults survive — so if an edit is not reflected in
-`config show`, check that the file still parses.
+To confirm an effective value, read the YAML files in the priority order
+described under *Set a Configuration Value* above — later files win — and
+overlay the `MUSTER_*` environment variables from the table above, which are
+applied after every file. A layered config source that is present but
+unparsable is skipped while loading and the remaining defaults survive, so an
+edit that appears to have no effect usually means the file no longer parses:
+validate the YAML.
 
 ## Example Configuration Files
 

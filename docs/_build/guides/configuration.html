@@ -400,11 +400,41 @@ shipped configuration.</p>
 </table>
 <h2 id="configuration-commands">Configuration Commands</h2>
 <h3 id="view-current-configuration">View Current Configuration</h3>
-<pre><code class="language-bash"># Show the configuration summary: resolved directories, version, and the
-# default/active profile (config show takes no arguments or flags)
-openapi-cli config show
-
-# List the configured profiles; '*' marks the active one
+<p><code>openapi-cli config show</code> prints a fixed summary: the resolved directory
+paths, the CLI version, the persisted default profile, and the command-store
+location. It defines no flags of its own — the only local flag is
+<code>-h</code>/<code>--help</code>, and <code>--profile</code> is a global flag — and extra positional words
+are silently ignored. A bare run prints six lines:</p>
+<pre><code class="language-text">Config Dir: /home/kara/.config/muster
+Cache Dir: /home/kara/.cache/muster
+Data Dir: /home/kara/.local/share/muster
+Version: 1.0.0
+Default Profile:
+Command Store: /home/kara/.local/share/openapi-cli/commands.json
+</code></pre>
+<p>That block is a verbatim run on a Linux host; the directory paths follow
+<code>$HOME</code>, so they differ per user. <code>Default Profile:</code> is empty when no default
+is persisted. When a profile is active — selected with the <code>--profile</code> flag,
+the <code>MUSTER_PROFILE</code> environment variable, or a persisted <code>default_profile</code> —
+an <code>Active Profile:</code> line appears and the <code>Command Store:</code> path moves under
+that profile:</p>
+<pre><code class="language-text">$ openapi-cli config show --profile production
+Config Dir: /home/kara/.config/muster
+Cache Dir: /home/kara/.cache/muster
+Data Dir: /home/kara/.local/share/muster
+Version: 1.0.0
+Default Profile:
+Active Profile: production (source: flag)
+Command Store: /home/kara/.local/share/openapi-cli/profiles/production/commands.json
+</code></pre>
+<p>The flag surface is exactly what <code>config show --help</code> lists.</p>
+<p><code>config show</code> does <strong>not</strong> print merged configuration values (<code>max_retries</code>,
+<code>cache.*</code>, <code>rate_limit.*</code>, and the rest). To see what a value will actually
+be, read the YAML files in the priority order described under <em>Set a
+Configuration Value</em> below — later files win — and overlay the <code>MUSTER_*</code>
+environment variables from the table above; environment variables are applied
+after every file.</p>
+<pre><code class="language-bash"># List the configured profiles; '*' marks the active one
 openapi-cli config profile list
 </code></pre>
 <h3 id="set-a-configuration-value">Set a Configuration Value</h3>
@@ -438,9 +468,11 @@ verbs under <code>config</code>).</p>
 rm $HOME/.config/muster/config.yaml
 </code></pre>
 <h3 id="configuration-validation">Configuration Validation</h3>
-<p>There is no separate <code>config validate</code> / <code>config lint</code> command. Configuration is
-read when a command runs and the resolved result is shown by <code>config show</code> —
-see <a href="#configuration-validation">Configuration Validation</a> below.</p>
+<p>There is no separate <code>config validate</code> / <code>config lint</code> command. Configuration
+is read when a command runs; <code>config show</code> reports directory paths, version,
+and the profile selection, not the merged option values — see
+<a href="#configuration-validation">Configuration Validation</a> below for how to check
+an effective value.</p>
 <h2 id="authentication-configuration">Authentication Configuration</h2>
 <h3 id="api-key-authentication">API Key Authentication</h3>
 <p>There is no <code>auth.type</code> / <code>auth.apikey</code> configuration key. API keys are
@@ -740,12 +772,12 @@ openapi-cli --profile production pet get
 export MUSTER_PROFILE=production
 openapi-cli pet get
 </code></pre>
-<p>Show the active profile and where it came from:</p>
-<pre><code class="language-bash">openapi-cli config show
-# ...
-# Default Profile: production
-# Active Profile: production (source: persisted)
-</code></pre>
+<p>Show the active profile and where it came from: the <code>Active Profile:</code> line of
+the summary printed by <code>openapi-cli config show</code> (see <em>View Current
+Configuration</em> above). The line names the profile and its source — <code>flag</code> for
+<code>--profile</code>, <code>env</code> for <code>MUSTER_PROFILE</code>, <code>persisted</code> for the config file's
+<code>default_profile</code> — for example <code>Active Profile: production (source: flag)</code>
+after <code>openapi-cli config show --profile production</code>.</p>
 <h2 id="advanced-configuration">Advanced Configuration</h2>
 <h3 id="wasm-runtime-settings">WASM Runtime Settings</h3>
 <p>There are no <code>wasm:</code> configuration keys — the loader does not read a <code>wasm</code>
@@ -799,19 +831,21 @@ response object, which the response cache rebuilds, and never from the
 configuration, so what is printed is what was used.</p>
 <h2 id="configuration-validation_1">Configuration Validation</h2>
 <p>There is no separate <code>config validate</code> / <code>config check</code> / <code>config hierarchy</code>
-command. Configuration files are read when a command starts, and the effective
-merged result is printed by:</p>
-<pre><code class="language-bash"># Show the resolved configuration (config/cache/data dirs, version,
-# default and active profile)
-openapi-cli config show
+command. Configuration files are read when a command starts. <code>config show</code>
+prints the resolved directory paths, version, and profile selection, not the
+merged option values:</p>
+<pre><code class="language-bash">openapi-cli config show
 
 # List the configured profiles and which one is active
 openapi-cli config profile list
 </code></pre>
-<p><code>config show</code> is the source of truth for what the current invocation actually
-resolved. A config source that is present but unparsable is skipped while
-loading — the remaining defaults survive — so if an edit is not reflected in
-<code>config show</code>, check that the file still parses.</p>
+<p>To confirm an effective value, read the YAML files in the priority order
+described under <em>Set a Configuration Value</em> above — later files win — and
+overlay the <code>MUSTER_*</code> environment variables from the table above, which are
+applied after every file. A layered config source that is present but
+unparsable is skipped while loading and the remaining defaults survive, so an
+edit that appears to have no effect usually means the file no longer parses:
+validate the YAML.</p>
 <h2 id="example-configuration-files">Example Configuration Files</h2>
 <h3 id="minimal-configuration">Minimal Configuration</h3>
 <pre><code class="language-yaml"># .muster.yaml or ~/.config/muster/config.yaml
