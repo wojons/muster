@@ -1,17 +1,58 @@
 # Installation Guide
 
 Muster is a dynamic OpenAPI CLI, MCP server, and daemon. The project source
-lives in the private repository `github.com/wojons/muster` — there are no
-published Homebrew taps, Docker Hub images, package repositories, or
-pre-built release binaries at this time. Installation is **build from
-source**.
+lives in the public repository `github.com/wojons/muster`. There are no
+published Homebrew taps, Docker Hub images, or package repositories; install
+from the prebuilt release archives below, or build from source when you are
+developing Muster.
 
-> **Access caveat**: the repository is private. You need access to
-> `github.com/wojons/muster` (an org member or collaborator with read
-> access) before any of the commands below will work. See the README for
-> the current status of public distribution.
+## Install a prebuilt release (recommended)
 
-## Prerequisites
+Release `v0.2.0` publishes archives for Linux, macOS, and Windows on both
+`amd64` and `arm64`, plus a `checksums.txt` file:
+
+```text
+muster-v0.2.0-linux-amd64.tar.gz
+muster-v0.2.0-linux-arm64.tar.gz
+muster-v0.2.0-darwin-amd64.tar.gz
+muster-v0.2.0-darwin-arm64.tar.gz
+muster-v0.2.0-windows-amd64.zip
+muster-v0.2.0-windows-arm64.zip
+checksums.txt
+```
+
+Each archive contains `openapi-cli`, `openapi-mcp`, `openapi-daemon`, the
+README, and the license. A prebuilt install needs no Go toolchain or C
+compiler. On Linux or macOS:
+
+```bash
+VERSION=v0.2.0
+OS=linux          # or darwin
+ARCH=amd64        # or arm64; check with: uname -m
+BASE="https://github.com/wojons/muster/releases/download/${VERSION}"
+
+curl -fLO "${BASE}/muster-${VERSION}-${OS}-${ARCH}.tar.gz"
+curl -fLO "${BASE}/checksums.txt"
+grep " muster-${VERSION}-${OS}-${ARCH}.tar.gz$" checksums.txt | sha256sum -c -
+tar -xzf "muster-${VERSION}-${OS}-${ARCH}.tar.gz"
+sudo install -m 0755 "muster-${VERSION}-${OS}-${ARCH}/openapi-cli" /usr/local/bin/
+sudo install -m 0755 "muster-${VERSION}-${OS}-${ARCH}/openapi-mcp" /usr/local/bin/
+sudo install -m 0755 "muster-${VERSION}-${OS}-${ARCH}/openapi-daemon" /usr/local/bin/
+openapi-cli --version
+```
+
+Expected version output:
+
+```text
+openapi-cli version v0.2.0 (<commit>)
+```
+
+On Windows (PowerShell), replace `tar.gz` with `zip` and use
+`Expand-Archive`; put the extracted directory on `PATH`. Verify the archive
+against `checksums.txt` before running it. Release assets are listed at
+<https://github.com/wojons/muster/releases>.
+
+## Prerequisites for building from source
 
 - **Go ≥ the version declared in `go.mod`** (currently 1.26.11; older toolchains get a hard toolchain error)
 - **A C compiler** — `gcc` or `clang`. SQLite support is a CGO package
@@ -155,7 +196,27 @@ go env GOPROXY        # should be a reachable proxy, e.g. https://proxy.golang.o
 
 ## Upgrading an existing install
 
-Build from source installs do not self-update: re-run the build and replace
+### Prebuilt installs
+
+Download the newer release archive, verify it against that release's
+`checksums.txt`, and replace the binaries in `/usr/local/bin` (or wherever
+they were installed). The configuration and cache directories are unchanged:
+
+```bash
+# Example: v0.2.0 -> a newer VERSION, same OS/ARCH
+VERSION=v0.2.0
+BASE="https://github.com/wojons/muster/releases/download/${VERSION}"
+curl -fLO "${BASE}/muster-${VERSION}-linux-amd64.tar.gz"
+curl -fLO "${BASE}/checksums.txt"
+grep " muster-${VERSION}-linux-amd64.tar.gz$" checksums.txt | sha256sum -c -
+tar -xzf "muster-${VERSION}-linux-amd64.tar.gz"
+sudo install -m 0755 "muster-${VERSION}-linux-amd64"/openapi-* /usr/local/bin/
+openapi-cli --version
+```
+
+### Source installs
+
+Build-from-source installs do not self-update: re-run the build and replace
 the binary (see the guide
 [upgrade-verification.md](upgrade-verification.md) for the tagged
 release → HEAD verification the repo ships, including the v0.1.0 module-path
@@ -209,7 +270,15 @@ GOTOOLCHAIN=go1.26.6 go build ./...   # or step 0.1.0 -> 0.1.1 -> HEAD
 
 ## Uninstallation
 
-The build-from-source install leaves nothing outside the repo clone:
+A prebuilt install leaves the following files outside any config directory:
+
+```bash
+sudo rm -f /usr/local/bin/openapi-cli /usr/local/bin/openapi-mcp /usr/local/bin/openapi-daemon
+rm -rf ~/.config/openapi-cli/     # CLI config (if you ran init)
+rm -rf ~/.cache/openapi-cli/      # cached inventory data (if any)
+```
+
+A build-from-source install leaves nothing outside the repo clone:
 
 ```bash
 # Remove the built binary (or the whole clone)
