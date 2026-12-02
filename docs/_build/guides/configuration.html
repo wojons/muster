@@ -195,15 +195,24 @@ rate_limit:
 EOF
 </code></pre>
 <h3 id="environment-variables">Environment Variables</h3>
-<p>These environment variables are read at startup — after the configuration files
-and before command-line flags, which win where the two disagree:</p>
+<p>These environment variables are read by the process that consumes them — usually
+at startup, after the configuration files are loaded and before command-line flags,
+which win where the two disagree (<code>MUSTER_COMMAND_CACHE</code> is read when the generated
+command cache is resolved, and <code>MUSTER_TENANT_ID</code> when a metric label is rendered):</p>
 <pre><code class="language-bash">export MUSTER_BASE_URL=https://api.example.com/v1
 export MUSTER_HTTP_TIMEOUT=60
 export MUSTER_LOG_LEVEL=debug
 export MUSTER_AUDIT_ENABLED=1
 </code></pre>
-<p>This is the complete set the CLI reads; a <code>MUSTER_</code>-prefixed name that is not in
-this table has no effect. "Default" is the behavior when the variable is unset.</p>
+<p>This table is the complete set of <code>MUSTER_</code>-prefixed variables read by shipped
+(non-test) code in this repository — by <code>openapi-cli</code> and the commands it generates,
+by <code>mcp-server</code>, and by <code>daemon</code>. A <code>MUSTER_</code>-prefixed name that is not in this table
+is not read by a released binary. Where a variable matters to only one binary, the
+effect cell names it. Variables that exist only for <code>_test.go</code> files are listed under
+<a href="#test-only-variables">Test-only variables</a> and have no effect in a release.
+<code>scripts/check-env-docs.sh</code> re-derives this table from the source and fails when a
+shipped variable is missing, so the completeness claim is checked, not asserted.
+"Default" is the behavior when the variable is unset.</p>
 <table>
 <thead>
 <tr>
@@ -229,9 +238,29 @@ this table has no effect. "Default" is the behavior when the variable is unset.<
 <td>No token</td>
 </tr>
 <tr>
+<td><code>MUSTER_AUTH_TYPE</code></td>
+<td>Outbound credential type for <code>mcp-server</code>'s upstream requests: <code>bearer</code> (the <code>Authorization: Bearer</code> form) or <code>api-key</code> (the <code>X-API-Key</code> form); <code>--auth-type</code> wins over it</td>
+<td><code>bearer</code></td>
+</tr>
+<tr>
+<td><code>MUSTER_BACKEND_TOKEN_FILE</code></td>
+<td>Path to a file holding the upstream credential <code>daemon</code> injects on every proxied request (read once at start, never logged); used when <code>--backend-token-file</code> is absent</td>
+<td>Unset (no upstream credential injected)</td>
+</tr>
+<tr>
 <td><code>MUSTER_BASE_URL</code></td>
 <td>Base URL used for API operations (<code>--base-url</code> wins; the spec's <code>servers[]</code> URL is used when neither is set)</td>
 <td>From spec</td>
+</tr>
+<tr>
+<td><code>MUSTER_CLI_METRICS_PATH</code></td>
+<td>Exact destination for <code>openapi-cli</code>'s completion record (node_exporter textfile format). Opt-in: with neither this nor <code>MUSTER_TEXTFILE_DIR</code> set, the CLI publishes nothing</td>
+<td>Unset (no record published)</td>
+</tr>
+<tr>
+<td><code>MUSTER_COMMAND_CACHE</code></td>
+<td>Path of the generated-command cache; overrides the per-uid default so deployments and tests can redirect it</td>
+<td><code>&lt;tmp&gt;/muster-cache-commands-&lt;uid&gt;.json</code></td>
 </tr>
 <tr>
 <td><code>MUSTER_CONFIG</code></td>
@@ -247,6 +276,11 @@ this table has no effect. "Default" is the behavior when the variable is unset.<
 <td><code>MUSTER_DAEMON_CHILD</code></td>
 <td><code>1</code> makes <code>daemon start</code> serve in the foreground instead of spawning a detached child</td>
 <td>Unset (<code>start</code> daemonizes)</td>
+</tr>
+<tr>
+<td><code>MUSTER_DAEMON_CLIENT_TOKEN_FILE</code></td>
+<td>Path to a file holding the token socket clients must present to <code>daemon</code>; read when <code>--client-token-file</code> is absent, and required whenever an upstream credential is configured</td>
+<td>Unset</td>
 </tr>
 <tr>
 <td><code>MUSTER_DATABASE_URL</code></td>
@@ -284,9 +318,34 @@ this table has no effect. "Default" is the behavior when the variable is unset.<
 <td><code>3</code></td>
 </tr>
 <tr>
+<td><code>MUSTER_MCP_METRICS_PATH</code></td>
+<td>Exact destination for <code>mcp-server</code>'s Prometheus textfile record; wins over <code>MUSTER_TEXTFILE_DIR</code></td>
+<td><code>/var/lib/node_exporter/textfile/muster_mcp.prom</code></td>
+</tr>
+<tr>
 <td><code>MUSTER_PROFILE</code></td>
 <td>Active configuration profile (<code>--profile</code> flag &gt; <code>MUSTER_PROFILE</code> &gt; persisted <code>default_profile</code>)</td>
 <td>Unset (persisted default, or none)</td>
+</tr>
+<tr>
+<td><code>MUSTER_STRICT_VALIDATION</code></td>
+<td><code>1</code> or <code>true</code> makes <code>mcp-server</code> refuse to start when the OpenAPI spec fails schema validation. An explicitly passed <code>-strict-validation</code> wins in either direction (<code>-strict-validation=false</code> overrides an inherited <code>=1</code>)</td>
+<td>Unset (warn on stderr, then continue)</td>
+</tr>
+<tr>
+<td><code>MUSTER_TENANT_ID</code></td>
+<td>Value of the <code>tenant_id</code> label on <code>daemon</code> metrics; the daemon is single-tenant today and the label exists so multi-tenancy needs no metric rename</td>
+<td><code>default</code></td>
+</tr>
+<tr>
+<td><code>MUSTER_TEXTFILE_DIR</code></td>
+<td>Collector directory shared by both textfile records: <code>&lt;dir&gt;/muster_mcp.prom</code> for <code>mcp-server</code> and <code>&lt;dir&gt;/muster_cli.prom</code> for <code>openapi-cli</code>. An exact <code>*_METRICS_PATH</code> wins over it</td>
+<td>Unset (<code>mcp-server</code> uses <code>/var/lib/node_exporter/textfile/muster_mcp.prom</code>; <code>openapi-cli</code> publishes nothing)</td>
+</tr>
+<tr>
+<td><code>MUSTER_TEXTFILE_MODE</code></td>
+<td>Octal permission bits for published textfile records, e.g. <code>0640</code>; unparsable values fall back to the default rather than publishing an unreadable record</td>
+<td><code>0644</code></td>
 </tr>
 <tr>
 <td><code>MUSTER_TIMEOUT</code></td>
@@ -297,6 +356,45 @@ this table has no effect. "Default" is the behavior when the variable is unset.<
 <td><code>MUSTER_VERBOSE</code></td>
 <td><code>1</code> or <code>true</code> turns verbose output on; any other value leaves it off</td>
 <td>Unset</td>
+</tr>
+</tbody>
+</table>
+<h3 id="test-only-variables">Test-only variables</h3>
+<p>These names appear only in <code>_test.go</code> files (or the docker-compose test fixtures) in
+this repository. Exporting one in front of a released binary does nothing; they are
+listed here so that a mechanical sweep of <code>MUSTER_</code> names does not mistake them for
+shipped configuration.</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Read by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MUSTER_AUDIT_LOGW</code></td>
+<td><code>internal/audit/audit_test.go</code></td>
+</tr>
+<tr>
+<td><code>MUSTER_CONFIG_DIR</code></td>
+<td><code>test/production/production_simulation_test.go</code></td>
+</tr>
+<tr>
+<td><code>MUSTER_SECCOMP_PROBE</code>, <code>MUSTER_SECCOMP_TESTS</code></td>
+<td><code>pkg/platform/seccomp_sandbox_test.go</code></td>
+</tr>
+<tr>
+<td><code>MUSTER_TENANT_CLI_HELPER</code></td>
+<td><code>internal/builtin/tenant_cli_test.go</code></td>
+</tr>
+<tr>
+<td><code>MUSTER_TEST_WAVE</code></td>
+<td><code>demo/test-suites/shared-binary-fixture_test.go</code></td>
+</tr>
+<tr>
+<td><code>MUSTER_API_HTTP_PORT</code>, <code>MUSTER_API_METRICS_PORT</code>, <code>MUSTER_DAEMON_PORT</code>, <code>MUSTER_DB_PORT</code>, <code>MUSTER_GRAFANA_PORT</code>, <code>MUSTER_NGINX_HTTP_PORT</code>, <code>MUSTER_NGINX_HTTPS_PORT</code>, <code>MUSTER_PROMETHEUS_PORT</code>, <code>MUSTER_REDIS_PORT</code></td>
+<td><code>test/docker/compose_default_test.go</code> (compose fixtures)</td>
 </tr>
 </tbody>
 </table>
