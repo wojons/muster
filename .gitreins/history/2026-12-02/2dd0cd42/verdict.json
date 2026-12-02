@@ -1,0 +1,251 @@
+{
+  "task_id": "README-065",
+  "task_title": "README install and release references name the newest published tag (v0.2.0), not v0.1.1",
+  "task_criteria": [
+    "PROOF: README.md Quick Start and Build-from-source sections instruct go get github.com/wojons/muster@v0.2.0; git ls-remote --tags origin prints refs/tags/v0.2.0; grep finds no v0.1.1 install pin and no claim that v0.2.0 release assets are absent, because gh release view v0.2.0 lists published assets. FAILIF: any README line still tells a consumer to install v0.1.1/v0.1.0 or states that no v0.2.0 release assets exist."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "99fded58db8669c52f0504df5a2bc24333bac269",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "97a81f053cd9dec32be32ec42a08b4a4bcd382ee6b0100363970858e9bd8627b",
+  "working_tree_dirty_path_count": 2,
+  "items": [
+    {
+      "criterion": "PROOF: README.md Quick Start and Build-from-source sections instruct go get github.com/wojons/muster@v0.2.0; git ls-remote --tags origin prints refs/tags/v0.2.0; grep finds no v0.1.1 install pin and no claim that v0.2.0 release assets are absent, because gh release view v0.2.0 lists published assets. FAILIF: any README line still tells a consumer to install v0.1.1/v0.1.0 or states that no v0.2.0 release assets exist.",
+      "status": "PASS",
+      "detail": "README.md:74 (Quick Start note) and README.md:353 (Build from source note) both pin `go get github.com/wojons/muster@v0.2.0`; README.md:78-79 states 'Latest release: v0.2.0 (2026-12-01), with prebuilt Linux, macOS, and Windows binaries attached to the GitHub release'. `git ls-remote --tags origin` output includes '8784a5d2f52fa783fe6193edfe44c5813dd7df83\trefs/tags/v0.2.0' and peeled '5109be587e8887a8a7c22317ce7c868b81d0b81e\trefs/tags/v0.2.0^{}'. grep of README.md for v0.1.1|v0.1.0|release assets returns only line 75 ('proxy.golang.org serves v0.1.0, v0.1.1, and v0.2.0') \u2014 an informational proxy version list, not an install pin; the 'No v0.2.0 release assets yet \u2014 install v0.1.1 via go get...' known-gap line was deleted (visible in `git show HEAD` diff of README.md). `gh release view v0.2.0` exit_code 0: published: 2026-12-01T03:47:20Z, draft: false, prerelease: false, with 7 assets listed (checksums.txt, muster-v0.2.0-darwin-amd64/arm64.tar.gz, muster-v0.2.0-linux-amd64/arm64.tar.gz, muster-v0.2.0-windows-amd64/arm64.zip). FAILIF condition not met. Tier-1 guards (gitleaks, lint, go test ./...) all passed pre-evaluation; docs-only change. [resolution 0.19; README.md]"
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.013s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n2:38AM INF scanned ~32911831 bytes (32.91 MB) in 1.54s\n2:38AM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.013s\nok  \tgithub.com/wojons/muster/cmd/daemon\t13.456s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t15.607s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.310s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.016s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t10.677s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.038s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.181s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.175s\nok  \tgithub.com/wojons/muster/internal/builtin\t10.709s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.294s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.017s\nok  \tgithub.com/wojons/muster/internal/version\t0.007s\nok  \tgithub.com/wojons/muster/packaging\t0.148s\nok  \tgithub.com/wojons/muster/pkg/auth\t8.532s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.260s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.392s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.006s\nok  \tgithub.com/wojons/muster/pkg/client\t5.411s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.476s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.454s\nok  \tgithub.com/wojons/muster/pkg/config\t0.042s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.479s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.015s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.004s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.354s\nok  \tgithub.com/wojons/muster/pkg/log\t0.005s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.121s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.006s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.218s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.004s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.558s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.268s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.329s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.563s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.957s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.024s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.474s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.088s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.119s\nok  \tgithub.com/wojons/muster/pkg/request\t17.726s\nok  \tgithub.com/wojons/muster/pkg/response\t0.004s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.070s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.230s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.005s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.005s\nok  \tgithub.com/wojons/muster/test/docker\t1.996s\nok  \tgithub.com/wojons/muster/test/e2e\t8.574s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.017s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.007s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.029s\nok  \tgithub.com/wojons/muster/test/production\t5.125s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.007s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: README.md Quick Start and Build-from-source sections instruct go get github.com/wojons/muster@v0.2.0; git ls-remote --tags origin prints refs/tags/v0.2.0; grep finds no v0.1.1 install pin and no claim that v0.2.0 release assets are absent, because gh release view v0.2.0 lists published assets. FAILIF: any README line still tells a consumer to install v0.1.1/v0.1.0 or states that no v0.2.0 release assets exist.: README.md:74 (Quick Start note) and README.md:353 (Build from source note) both pin `go get github.com/wojons/muster@v0.2.0`; README.md:78-79 states 'Latest release: v0.2.0 (2026-12-01), with prebuilt Linux, macOS, and Windows binaries attached to the GitHub release'. `git ls-remote --tags origin` output includes '8784a5d2f52fa783fe6193edfe44c5813dd7df83\trefs/tags/v0.2.0' and peeled '5109be587e8887a8a7c22317ce7c868b81d0b81e\trefs/tags/v0.2.0^{}'. grep of README.md for v0.1.1|v0.1.0|release assets returns only line 75 ('proxy.golang.org serves v0.1.0, v0.1.1, and v0.2.0') \u2014 an informational proxy version list, not an install pin; the 'No v0.2.0 release assets yet \u2014 install v0.1.1 via go get...' known-gap line was deleted (visible in `git show HEAD` diff of README.md). `gh release view v0.2.0` exit_code 0: published: 2026-12-01T03:47:20Z, draft: false, prerelease: false, with 7 assets listed (checksums.txt, muster-v0.2.0-darwin-amd64/arm64.tar.gz, muster-v0.2.0-linux-amd64/arm64.tar.gz, muster-v0.2.0-windows-amd64/arm64.zip). FAILIF condition not met. Tier-1 guards (gitleaks, lint, go test ./...) all passed pre-evaluation; docs-only change. [resolution 0.19; README.md]\nREADME Quick Start and Build-from-source both pin @v0.2.0, origin's newest tag v0.2.0 exists, no v0.1.1 install pin or missing-assets claim remains, and gh release view v0.2.0 confirms published non-draft release with 7 prebuilt assets \u2014 criterion fully satisfied. [uncovered failure paths: failure mode 0 (Version pins in README drift stale again on the next release (v0.2.1+) \u2014 this is a hand-maintained string with no CI check binding it to the newest published tag, which is exactly how the v0.1.1 staleness this task fixed arose): detected_by is empty \u2014 uncovered failure path]",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: README.md Quick Start and Build-from-source sections instruct go get github.com/wojons/muster@v0.2.0; git ls-remote --tags origin prints refs/tags/v0.2.0; grep finds no v0.1.1 install pin and no claim that v0.2.0 release assets are absent, because gh release view v0.2.0 lists published assets. FAILIF: any README line still tells a consumer to install v0.1.1/v0.1.0 or states that no v0.2.0 release assets exist.: README.md:74 (Quick Start note) and README.md:353 (Build from source note) both pin `go get github.com/wojons/muster@v0.2.0`; README.md:78-79 states 'Latest release: v0.2.0 (2026-12-01), with prebuilt Linux, macOS, and Windows binaries attached to the GitHub release'. `git ls-remote --tags origin` output includes '8784a5d2f52fa783fe6193edfe44c5813dd7df83\trefs/tags/v0.2.0' and peeled '5109be587e8887a8a7c22317ce7c868b81d0b81e\trefs/tags/v0.2.0^{}'. grep of README.md for v0.1.1|v0.1.0|release assets returns only line 75 ('proxy.golang.org serves v0.1.0, v0.1.1, and v0.2.0') \u2014 an informational proxy version list, not an install pin; the 'No v0.2.0 release assets yet \u2014 install v0.1.1 via go get...' known-gap line was deleted (visible in `git show HEAD` diff of README.md). `gh release view v0.2.0` exit_code 0: published: 2026-12-01T03:47:20Z, draft: false, prerelease: false, with 7 assets listed (checksums.txt, muster-v0.2.0-darwin-amd64/arm64.tar.gz, muster-v0.2.0-linux-amd64/arm64.tar.gz, muster-v0.2.0-windows-amd64/arm64.zip). FAILIF condition not met. Tier-1 guards (gitleaks, lint, go test ./...) all passed pre-evaluation; docs-only change. [resolution 0.19; README.md]\nREADME Quick Start and Build-from-source both pin @v0.2.0, origin's newest tag v0.2.0 exists, no v0.1.1 install pin or missing-assets claim remains, and gh release view v0.2.0 confirms published non-draft release with 7 prebuilt assets \u2014 criterion fully satisfied. [uncovered failure paths: failure mode 0 (Version pins in README drift stale again on the next release (v0.2.1+) \u2014 this is a hand-maintained string with no CI check binding it to the newest published tag, which is exactly how the v0.1.1 staleness this task fixed arose): detected_by is empty \u2014 uncovered failure path]",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: README.md Quick Start and Build-from-source sections instruct go get github.com/wojons/muster@v0.2.0; git ls-remote --tags origin prints refs/tags/v0.2.0; grep finds no v0.1.1 install pin and no claim that v0.2.0 release assets are absent, because gh release view v0.2.0 lists published assets. FAILIF: any README line still tells a consumer to install v0.1.1/v0.1.0 or states that no v0.2.0 release assets exist.",
+                "status": "PASS",
+                "detail": "README.md:74 (Quick Start note) and README.md:353 (Build from source note) both pin `go get github.com/wojons/muster@v0.2.0`; README.md:78-79 states 'Latest release: v0.2.0 (2026-12-01), with prebuilt Linux, macOS, and Windows binaries attached to the GitHub release'. `git ls-remote --tags origin` output includes '8784a5d2f52fa783fe6193edfe44c5813dd7df83\trefs/tags/v0.2.0' and peeled '5109be587e8887a8a7c22317ce7c868b81d0b81e\trefs/tags/v0.2.0^{}'. grep of README.md for v0.1.1|v0.1.0|release assets returns only line 75 ('proxy.golang.org serves v0.1.0, v0.1.1, and v0.2.0') \u2014 an informational proxy version list, not an install pin; the 'No v0.2.0 release assets yet \u2014 install v0.1.1 via go get...' known-gap line was deleted (visible in `git show HEAD` diff of README.md). `gh release view v0.2.0` exit_code 0: published: 2026-12-01T03:47:20Z, draft: false, prerelease: false, with 7 assets listed (checksums.txt, muster-v0.2.0-darwin-amd64/arm64.tar.gz, muster-v0.2.0-linux-amd64/arm64.tar.gz, muster-v0.2.0-windows-amd64/arm64.zip). FAILIF condition not met. Tier-1 guards (gitleaks, lint, go test ./...) all passed pre-evaluation; docs-only change. [resolution 0.19; README.md]",
+                "resolution_probability": 0.19,
+                "cited_path": "README.md"
+              }
+            ],
+            "summary": "README Quick Start and Build-from-source both pin @v0.2.0, origin's newest tag v0.2.0 exists, no v0.1.1 install pin or missing-assets claim remains, and gh release view v0.2.0 confirms published non-draft release with 7 prebuilt assets \u2014 criterion fully satisfied. [uncovered failure paths: failure mode 0 (Version pins in README drift stale again on the next release (v0.2.1+) \u2014 this is a hand-maintained string with no CI check binding it to the newest published tag, which is exactly how the v0.1.1 staleness this task fixed arose): detected_by is empty \u2014 uncovered failure path]",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 6999
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 6999
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"README-065\"}",
+          "exit_code": 0,
+          "output_sha": "b60971ed2dc734be26546b5d2bb889c26c661cf8af0f59334a28ca78e86f5d6f"
+        },
+        {
+          "tool": "read_diff",
+          "command": "read_diff {}",
+          "exit_code": 0,
+          "output_sha": "9091bee05364fd848dc108626d94d8e93c13d6bdbb222e623be2ce6bc8ed135c"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"v0\\.1\\.\\|v0\\.2\\.0\\|go get\" README.md",
+          "exit_code": 0,
+          "output_sha": "845eb27a970f466b0446c18a057111af2a122e77b2b93881b4a173200ac4f23b"
+        },
+        {
+          "tool": "run_command",
+          "command": "git log --oneline -5 && git show --stat HEAD",
+          "exit_code": 0,
+          "output_sha": "df01682e36ece72f92ff4f70759b498e0f1d12e0958368ce9c00151202a22e24"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 80, \"offset\": 40, \"path\": \"README.md\"}",
+          "exit_code": 0,
+          "output_sha": "e12116289138ce40db51423d9278dc363e98cf10c9ca88581b5e9d2352425d4b"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 50, \"offset\": 330, \"path\": \"README.md\"}",
+          "exit_code": 0,
+          "output_sha": "672319490245252dffb2deab9c2cf5ab2e7829f63771d54c7db0a576a6821fbd"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"v0\\.1\\.1\\|v0\\.1\\.0\\|release assets\" README.md; echo \"---\"; git ls-remote --tags origin 2>&1 | head -20",
+          "exit_code": 0,
+          "output_sha": "76d4bfbaffa736a5fb1381264f4447d3af1046a0fe3753ca7e84abd8df130eac"
+        },
+        {
+          "tool": "run_command",
+          "command": "gh release view v0.2.0 2>&1 | head -30",
+          "exit_code": 0,
+          "output_sha": "0ce885aa2135f98e75c372544e2ea04e3300f9a65f8e6381ad87a208da9fe3e0"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn \"install\\|@v0\" README.md | grep -i \"v0\\.\\|@v\" ; echo \"===\"; git show HEAD -- README.md | head -60",
+          "exit_code": 0,
+          "output_sha": "007246180d50a97716bed3688503c3442692838e78d99e4673ad55625534feef"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS pending final check: README.md:74-78 Quick Start note pins `go get github.com/wojons/muster@v0.2.0` and states \\\"Latest release: v0.2.0 (2026-12-01), with prebuilt Linux, macOS, and Windows binaries attached to the GitHub release\\\"; README.md:350 Build-from-source note pins `go get github.com/wojons/muster@v0.2.0`. grep for v0.1.1/v0.1.0 across README.md finds only line 75 (proxy version list, not an install pin) \\u2014 no install instruction references v0.1.1/v0.1.0, and no line claims v0.2.0 release assets are absent. git ls-remote --tags origin prints refs/tags/v0.2.0 (8784a5d2... peeled 5109be58...). gh release view v0.2.0 exit 0: published 2026-12-01, draft:false, prerelease:false, assets listed (checksums.txt, muster-v0.2.0-{darwin,linux,windows}-{amd64,arm64} archives).\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "2e3af6f8df66931ece3f691ebb610b54d6a3c7055bf3f73a96540f529cb94f7f"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n \"releases/tag\\|download\\|Download\\|release\" README.md | head -20",
+          "exit_code": 0,
+          "output_sha": "7a2d2652803612f89010e7a4d32e8b8a85b06417c88f3c63e18a928b79ab89bc"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (final): README.md:74-78 Quick Start note pins `go get github.com/wojons/muster@v0.2.0`, lists v0.2.0 as latest release with prebuilt binaries attached to the GitHub release; README.md:353 Build-from-source note pins the same @v0.2.0. grep of README.md for v0.1.1/v0.1.0/\\\"release assets\\\" shows the only remaining v0.1.x mention is line 75 (proxy version list \\u2014 not an install pin); the \\\"No v0.2.0 release assets yet / install v0.1.1\\\" known-gap line was deleted (git show HEAD diff). git ls-remote --tags origin output includes `8784a5d2... refs/tags/v0.2.0` and peeled `5109be58... refs/tags/v0.2.0^{}`. `gh release view v0.2.0` exit 0: published 2026-12-01T03:47:20Z, draft:false, prerelease:false, 7 assets listed (checksums.txt + linux/darwin/windows amd64+arm64 archives). Tests (go test ./... per tier1) all ok; docs-only change. No derived criteria needed: single given criterion covers doc content, and live-tag/release verification IS the criterion itself (no separate reachability seam exists for a README line).\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "42fdfeaba2bd519cf57230968da328cb972f3fd4838390f48db3e85d4e0579dd"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 6999
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": "",
+      "reduced_input": true,
+      "input": "reduced"
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 13
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.013s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task",
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.013s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: README.md Quick Start and Build-from-source sections instruct go get github.com/wojons/muster@v0.2.0; git ls-remote --tags origin prints refs/tags/v0.2.0; grep finds no v0.1.1 install pin and no claim that v0.2.0 release assets are absent, because gh release view v0.2.0 lists published assets. FAILIF: any README line still tells a consumer to install v0.1.1/v0.1.0 or states that no v0.2.0 release assets exist.: README.md:74 (Quick Start note) and README.md:353 (Build from source note) both pin `go get github.com/wojons/muster@v0.2.0`; README.md:78-79 states 'Latest release: v0.2.0 (2026-12-01), with prebuilt Linux, macOS, and Windows binaries attached to the GitHub release'. `git ls-remote --tags origin` output includes '8784a5d2f52fa783fe6193edfe44c5813dd7df83\trefs/tags/v0.2.0' and peeled '5109be587e8887a8a7c22317ce7c868b81d0b81e\trefs/tags/v0.2.0^{}'. grep of README.md for v0.1.1|v0.1.0|release assets returns only line 75 ('proxy.golang.org serves v0.1.0, v0.1.1, and v0.2.0') \u2014 an informational proxy version list, not an install pin; the 'No v0.2.0 release assets yet \u2014 install v0.1.1 via go get...' known-gap line was deleted (visible in `git show HEAD` diff of README.md). `gh release view v0.2.0` exit_code 0: published: 2026-12-01T03:47:20Z, draft: false, prerelease: false, with 7 assets listed (checksums.txt, muster-v0.2.0-darwin-amd64/arm64.tar.gz, muster-v0.2.0-linux-amd64/arm64.tar.gz, muster-v0.2.0-windows-amd64/arm64.zip). FAILIF condition not met. Tier-1 guards (gitleaks, lint, go test ./...) all passed pre-evaluation; docs-only change. [resolution 0.19; README.md]\nREADME Quick Start and Build-from-source both pin @v0.2.0, origin's newest tag v0.2.0 exists, no v0.1.1 install pin or missing-assets claim remains, and gh release view v0.2.0 confirms published non-draft release with 7 prebuilt assets \u2014 criterion fully satisfied. [uncovered failure paths: failure mode 0 (Version pins in README drift stale again on the next release (v0.2.1+) \u2014 this is a hand-maintained string with no CI check binding it to the newest published tag, which is exactly how the v0.1.1 staleness this task fixed arose): detected_by is empty \u2014 uncovered failure path]\n\nReview scope: repo-read (whole worktree; criteria source: task)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-02T07:41:27.547416",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-02T07:41:27.587124+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 3931,
+        "truncated": false,
+        "source": "git show 99fded58db86"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 37257,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "README-065"
+  }
+}

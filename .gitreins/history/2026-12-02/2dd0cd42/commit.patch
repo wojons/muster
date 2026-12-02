@@ -1,0 +1,62 @@
+commit 99fded58db8669c52f0504df5a2bc24333bac269
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Wed Dec 2 02:29:38 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Wed Dec 2 02:29:38 2026 -0500
+
+    docs(readme): pin install examples and release note to v0.2.0
+    
+    README-065: origin's newest published tag is v0.2.0 (peeled 5109be587e8887a8a7c22317ce7c868b81d0b81e,
+    published 2026-12-01 with GitHub release assets), so the Quick Start and Build
+    from source install examples name v0.2.0; the stale v0.1.1 pin, the proposed
+    v0.2.0 note, and the "No v0.2.0 release assets yet" known-gap line are removed.
+    The proxy list and release API were probed live at fix time; line numbers in the
+    board row's original 2026-11-11 AC no longer match because README.md was edited
+    since filing, so the row-level witness is the named tag, not line 58.
+    
+    ch:trace row=README-065 spec=README.md wave=none:foreman-direct test=none:no-test-doc-only doc=README.md evidence=/home/kara/.hermes/cache/scratch/muster-foreman-2026-12-02-07-18-54/attempt-2154779d/readme-verification.txt witness=tag:v0.2.0@origin verdict=none:pending-gitreins commit=none:created-by-this-commit memory=none:not-written-until-close
+    
+    Co-authored-by: Alexis Okuwa <wojonstech@gmail.com>
+---
+ README.md | 12 +++++-------
+ 1 file changed, 5 insertions(+), 7 deletions(-)
+
+diff --git a/README.md b/README.md
+index 91ea2f63..42d62a77 100644
+--- a/README.md
++++ b/README.md
+@@ -71,13 +71,12 @@ Generated commands reserve `--output`/`-o`, `--raw`/`-r`, and `--body`/`-b` for
+ ## Quick Start
+ 
+ > **Note:** This repository is **PUBLIC** and is published to the public Go proxy.
+-> `go get github.com/wojons/muster@v0.1.1` resolves anonymously on a fresh module
+-> (proxy.golang.org serves v0.1.0 and v0.1.1). No GOPRIVATE or GitHub credentials are
++> `go get github.com/wojons/muster@v0.2.0` resolves anonymously on a fresh module
++> (proxy.golang.org serves v0.1.0, v0.1.1, and v0.2.0). No GOPRIVATE or GitHub credentials are
+ > required for consumption.
+ >
+-> Latest release: v0.1.1 (2026-08-31). A v0.2.0 tag is proposed once the Build and
+-> Cross-Platform CI workflows are green on the release candidate and an owner go-ahead
+-> is recorded; see the RELEASE-014 readiness row on the muster board.
++> Latest release: v0.2.0 (2026-12-01), with prebuilt Linux, macOS, and Windows binaries
++> attached to the GitHub release.
+ 
+ ```bash
+ # Build
+@@ -351,7 +350,7 @@ docker compose --profile prod up -d
+ 
+ ## Build from source
+ 
+-> **Note:** This repository is **PUBLIC** — `git clone` and `go get github.com/wojons/muster@v0.1.1` work anonymously; no GOPRIVATE or GitHub credentials needed.
++> **Note:** This repository is **PUBLIC** — `git clone` and `go get github.com/wojons/muster@v0.2.0` work anonymously; no GOPRIVATE or GitHub credentials needed.
+ > For local development against an unpublished checkout, use a `replace` directive in your `go.mod`:
+ > ```go
+ > replace github.com/wojons/muster => /path/to/local/checkout
+@@ -445,7 +444,6 @@ specs/               # 228 specification files
+ 
+ ## Limits / known gaps
+ 
+-- **No v0.2.0 release assets yet** — install v0.1.1 via `go get github.com/wojons/muster@v0.1.1` or clone + build.
+ - **Demo requires Python 3 + Flask in a venv** — `demo/requirements.txt` pins Flask; on Debian 12/13 and Ubuntu 23.04+ a bare `pip install flask` is refused (PEP 668). Use `python3 -m venv .venv && .venv/bin/pip install -r demo/requirements.txt` or `./demo/run-all.sh --bootstrap`.
+ - **Seccomp hardening is opt-in** — default builds are dependency-free; the hardened path needs `-tags seccomp` plus `pkg-config` + `libseccomp-dev` (see [Build from source](#build-from-source)).
+ - **`bin/` is gitignored** — stale binaries survive rebuilds. Run `make clean` before debugging unexpected binary behavior.
