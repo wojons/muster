@@ -2,6 +2,7 @@
   "tick_id": "muster-foreman-2026-12-02-03-04-55",
   "project": "muster",
   "created_at": "2026-12-02T03:20:00-05:00",
+  "finished_at": "2026-12-02T05:05:00-05:00",
   "base": "origin/main",
   "base_sha": "1b820fad",
   "wave_budget": 12,
@@ -10,26 +11,25 @@
   "ownership_receipt": {
     "canonical_root": "/home/kara/wojons/muster",
     "branch": "main",
-    "porcelain": "clean (0 lines)",
-    "parity": "0 0 (HEAD == origin/main 1b820fad at census and again before worktree creation)",
+    "porcelain": "clean (0 lines) at gate and re-probed before lifecycle creation",
+    "parity": "0 0 (HEAD == origin/main 1b820fad)",
     "census": "no live checkout writer. 6 long-lived go-run soapfixture processes from other Hermes sessions (etimes 2.5-15h, <=1s CPU each - stranded/idle test fixtures) hold cwd in the checkout; tree clean before and after, no openers on tracked paths. ORIG_HEAD present (historical, no rebase/merge/sequencer op dirs, no index.lock).",
-    "continuation": "scheduler resume names tick muster-2026-09-24-23-11-33; its events show full recovery back then (DOC-1/3/5/6 merged, manifest closed, worktrees reaped) - nothing to redo."
+    "continuation": "scheduler resume named tick muster-2026-09-24-23-11-33; its events show full recovery back then (DOC-1/3/5/6 merged, manifest closed, worktrees reaped) - nothing to redo."
   },
-  "handbook": "absent: no docs/handbook/OUTLINE.md or README.md in this repo (same disposition as prior waves; doc rows verified against source and live CLI output).",
-  "premise_checks": {
-    "REVIEW-MUSTER-17": "internal/builtin/generate.go:196 prints per-command 'Registered command' lines; row's 6-vs-22 claim matches the group/command split; fix target confirmed present.",
-    "DOC-21": "docs --resolved / 'config show http' claims to be re-verified live by the worker against the built binary before editing.",
-    "REVIEW-MUSTER-20": "README lacks any when-to-use section (grep -in 'when to use' README.md returns 0)."
-  },
+  "handbook": "absent: no docs/handbook/OUTLINE.md or README.md in this repo (same disposition as prior waves; rows verified against source and live CLI output).",
   "intended_worker_seat": {
     "model": "glm-5.3-flash",
     "provider": "zai-glm-default",
-    "substitution_note": "Scheduler commanded provider 'opencode-go' is NOT a configured slug in ~/.hermes/config.yaml (only opencode-go-2 exists); model glm-5.3-flash unchanged. Dispatched to the configured lane that actually serves glm-5.3-flash (zai-glm-default) instead of sending an unconfigured slug that silently lands on the default chain head. Same effective lane the 2026-12-01-22-44-54 wave resolved to under 'opencode-go'."
+    "substitution_note": "Scheduler commanded provider 'opencode-go': not a configured slug (only opencode-go-2 exists), and chains.json shows 'opencode-go glm-5.3-flash model DOWN (2026-12-01T10:50:26+00:00)' plus 'opencode-go-2 glm-5.3-flash health quota-error gate ... HTTP 429 GoUsageLimitError (OpenCode Go usage limit)'. Qualifying lane failure; model glm-5.3-flash unchanged and dispatched to the configured lane that serves it (zai-glm-default)."
   },
   "actual_dispatch": {
-    "method": "pending - CLI chat path last proven dead for worker-sized briefs (7/7 'Gateway did not answer session.create' at 22:44 wave); HTTP /v1/responses is the documented fallback",
-    "seat_readback": "pending",
-    "sessions": {}
+    "method": "CLI chat path not retried: the 2026-12-01-22-44-54 wave recorded 7/7 worker-sized briefs dying at 'Gateway did not answer session.create' (13 min retry each). HTTP /v1/responses smoke (model=glm-5.3-flash, provider=zai-glm-default) answered 200 'GW-OK' in ~60s; workers fired as detached background curl POSTs (-m 5400). All three completed HTTP 200.",
+    "seat_readback": "REVIEW-MUSTER-17 (ff79054b) and DOC-21 (3c68c612): primary leg custom glm-5.3-flash @ https://api.z.ai/api/coding/paas/v4 (authorized lane) + synthetic GLM-4.7-Flash mirror leg. REVIEW-MUSTER-20 (b715e96a): served on the chain tail - morph morph-kimik31 @ api.morphllm.com + synthetic zai-org/GLM-4.7-Flash mirror; requested glm-5.3-flash absent from its usage rows. Accepted under the recorded lane failure with full independent foreman verification; disclosed on the row.",
+    "sessions": {
+      "REVIEW-MUSTER-17": "ff79054b-a604-438c-b813-3f62f878f724",
+      "DOC-21": "3c68c612-1a6b-4f9d-9366-e79d0588009b",
+      "REVIEW-MUSTER-20": "b715e96a-5818-4202-961e-d328c7b9171f"
+    }
   },
   "rows": [
     {
@@ -37,43 +37,40 @@
       "priority": "P4",
       "worktree": "/home/kara/worktrees/muster-REVIEW-MUSTER-17",
       "branch": "wt/REVIEW-MUSTER-17",
-      "base_sha": "1b820fad",
-      "brief": "/home/kara/.hermes/cache/scratch/muster-tick-2026-12-02-0304/brief-REVIEW-MUSTER-17.md",
       "fence": ["internal/builtin/generate.go", "internal/builtin/*_test.go"],
-      "gitreins": "task created + started (REVIEW-MUSTER-17)",
-      "worker_commit": null,
-      "integrated_commit": null,
-      "verdict_run": null,
-      "outcome": "dispatched"
+      "worker_commit": "2b360b041dc632b0b0a415ac56446a532b038b87",
+      "integrated_commit": "2b360b04 (ff-merged into 41c2c215; board bookkeeping b7e6cacb is the graded tip)",
+      "verdict_runs": {"judge": "47f339f6 (passed=true, pass_class=degraded)", "task_complete": "1c46e459 (passed=true, judged)"},
+      "outcome": "complete"
     },
     {
       "id": "DOC-21",
       "priority": "P4",
       "worktree": "/home/kara/worktrees/muster-DOC-21",
       "branch": "wt/DOC-21",
-      "base_sha": "1b820fad",
-      "brief": "/home/kara/.hermes/cache/scratch/muster-tick-2026-12-02-0304/brief-DOC-21.md",
       "fence": ["docs/guides/configuration.md", "docs/_build/guides/configuration.html", "README.md (retired-string lines only)"],
-      "gitreins": "task created + started (DOC-21)",
-      "worker_commit": null,
-      "integrated_commit": null,
-      "verdict_run": null,
-      "outcome": "dispatched"
+      "worker_commit": "86f36383c236f58a3f38371c794e0d107d976271 rebased to e03aaa54",
+      "integrated_commit": "e03aaa54 (into 41c2c215; board bookkeeping b7e6cacb is the graded tip)",
+      "verdict_runs": {"judge": "8edce59c (passed=true, judged)", "task_complete": "c67392a6 (passed=true, judged)"},
+      "outcome": "complete"
     },
     {
       "id": "REVIEW-MUSTER-20",
       "priority": "P4",
       "worktree": "/home/kara/worktrees/muster-REVIEW-MUSTER-20",
       "branch": "wt/REVIEW-MUSTER-20",
-      "base_sha": "1b820fad",
-      "brief": "/home/kara/.hermes/cache/scratch/muster-tick-2026-12-02-0304/brief-REVIEW-MUSTER-20.md",
       "fence": ["README.md"],
-      "gitreins": "task created + started (REVIEW-MUSTER-20)",
-      "worker_commit": null,
-      "integrated_commit": null,
-      "verdict_run": null,
-      "outcome": "dispatched"
+      "worker_commit": "ecaec90b rebased to 41c2c215",
+      "integrated_commit": "41c2c215 (board bookkeeping b7e6cacb is the graded tip)",
+      "verdict_runs": {"judge": "5d32e2fa (passed=true, judged)", "task_complete": "916410f4 (passed=true, judged)"},
+      "outcome": "complete"
     }
   ],
-  "finished_at": null
+  "merged_tree_gates": "gofmt clean; go build ./... exit 0; go vet ./internal/builtin/ exit 0; go test ./internal/builtin/ -count=1 ok (20.9s); golangci-lint run ./internal/builtin/... 0 issues; grep --resolved / 'config show http' over docs+README = 0 hits; README when-to-use section present.",
+  "follow_ups": [
+    "Judge-derived: no doc-vs-binary parity guard in CI for the config show transcript (candidate future docs row).",
+    "REVIEW-MUSTER-17 worker noted stale old-output transcripts in specs/DOCS-OPENAPI-QUICKSTART.md, test/GAP-ANALYSIS.md, docs/dogfood/2026-10-24-readme-058-quickstart.md (out of fence; candidate docs row).",
+    "DOC-23 premise drift: docs/guides/configuration.md already uses rate_per_sec on main; its 3-file claim needs re-verification before dispatch.",
+    "Still open P2 harness rows (025, 025-R2-R2, 033, 047, 048, 049, 051, 056, 060) belong to the muster-qa lane seam (~/.hermes/scripts/bunker-qa.sh)."
+  ]
 }

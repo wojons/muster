@@ -1,0 +1,243 @@
+{
+  "task_id": "DOC-21",
+  "task_title": "configuration guide: document the real config show behaviour",
+  "task_criteria": [
+    "PROOF: grep -rn -- '--resolved' docs/ README.md returns zero matches, grep -rn 'config show http' docs/ README.md returns zero matches, and docs/guides/configuration.md describes the actual five-line config show output with no invented flags. FAILIF: either grep still matches, or the guide documents a config show flag or positional view that the binary does not implement."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "b7e6cacb88bd66e2524a1f3b19326c2bd7ef71ee",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "14a3b1e84b3204f7ae24c305e96e0c08d847b9a07aa3f3b65d2689e007fef514",
+  "working_tree_dirty_path_count": 2,
+  "items": [
+    {
+      "criterion": "PROOF: grep -rn -- '--resolved' docs/ README.md returns zero matches, grep -rn 'config show http' docs/ README.md returns zero matches, and docs/guides/configuration.md describes the actual five-line config show output with no invented flags. FAILIF: either grep still matches, or the guide documents a config show flag or positional view that the binary does not implement.",
+      "status": "PASS",
+      "detail": "grep -rn -- '--resolved' docs/ README.md exited 1 (zero matches) and grep -rn 'config show http' docs/ README.md exited 1 (zero matches). Accuracy against the binary verified by running it: `go run ./cmd/openapi-cli config show` prints exactly the six lines Config Dir/Cache Dir/Data Dir/Version/Default Profile/Command Store, matching docs/guides/configuration.md:188-194 verbatim; `config show --profile production` adds 'Active Profile: production (source: flag)' and moves Command Store to .../profiles/production/commands.json, matching guide lines 205-212; `config show --help` lists only -h/--help local plus global --profile, matching the guide's line 181-182 claim ('defines no flags of its own... --profile is a global flag'); `config show http` is silently ignored (output identical to bare run), matching the guide's line 182 statement that extra positional words are ignored \u2014 the guide documents no positional view the binary lacks (internal/builtin/config.go:28-51 shows all printed lines; no --resolved flag exists anywhere per the grep)."
+    }
+  ],
+  "not_reviewed": {
+    "reason": "full coverage \u2014 grep swept all of docs/ and README.md for both forbidden patterns (zero matches), all 24 config-show regex hits in docs/guides/configuration.md were reviewed, and the documented output was compared line-by-line against live runs of the built binary in three invocations (bare, --profile, positional arg)",
+    "areas": []
+  },
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.020s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n11:11PM INF scanned ~32893755 bytes (32.89 MB) in 4.35s\n11:11PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.020s\nok  \tgithub.com/wojons/muster/cmd/daemon\t33.745s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t36.684s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t15.726s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.017s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t25.372s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.036s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.197s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t15.042s\nok  \tgithub.com/wojons/muster/internal/builtin\t21.263s\nok  \tgithub.com/wojons/muster/internal/monitoring\t10.815s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.015s\nok  \tgithub.com/wojons/muster/internal/version\t0.031s\nok  \tgithub.com/wojons/muster/packaging\t0.455s\nok  \tgithub.com/wojons/muster/pkg/auth\t14.425s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.261s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.396s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.004s\nok  \tgithub.com/wojons/muster/pkg/client\t5.334s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.631s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.453s\nok  \tgithub.com/wojons/muster/pkg/config\t10.137s\nok  \tgithub.com/wojons/muster/pkg/daemon\t4.209s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.223s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.004s\nok  \tgithub.com/wojons/muster/pkg/generator\t7.169s\nok  \tgithub.com/wojons/muster/pkg/log\t0.005s\nok  \tgithub.com/wojons/muster/pkg/mcp\t3.935s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.007s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.367s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.004s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t11.396s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t13.214s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.354s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t2.868s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.958s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.028s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.461s\nok  \tgithub.com/wojons/muster/pkg/repository\t1.398s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.242s\nok  \tgithub.com/wojons/muster/pkg/request\t17.912s\nok  \tgithub.com/wojons/muster/pkg/response\t0.032s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.108s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.741s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.119s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.075s\nok  \tgithub.com/wojons/muster/test/docker\t3.999s\nok  \tgithub.com/wojons/muster/test/e2e\t14.226s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.023s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.019s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.086s\nok  \tgithub.com/wojons/muster/test/production\t8.681s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.027s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: grep -rn -- '--resolved' docs/ README.md returns zero matches, grep -rn 'config show http' docs/ README.md returns zero matches, and docs/guides/configuration.md describes the actual five-line config show output with no invented flags. FAILIF: either grep still matches, or the guide documents a config show flag or positional view that the binary does not implement.: grep -rn -- '--resolved' docs/ README.md exited 1 (zero matches) and grep -rn 'config show http' docs/ README.md exited 1 (zero matches). Accuracy against the binary verified by running it: `go run ./cmd/openapi-cli config show` prints exactly the six lines Config Dir/Cache Dir/Data Dir/Version/Default Profile/Command Store, matching docs/guides/configuration.md:188-194 verbatim; `config show --profile production` adds 'Active Profile: production (source: flag)' and moves Command Store to .../profiles/production/commands.json, matching guide lines 205-212; `config show --help` lists only -h/--help local plus global --profile, matching the guide's line 181-182 claim ('defines no flags of its own... --profile is a global flag'); `config show http` is silently ignored (output identical to bare run), matching the guide's line 182 statement that extra positional words are ignored \u2014 the guide documents no positional view the binary lacks (internal/builtin/config.go:28-51 shows all printed lines; no --resolved flag exists anywhere per the grep).\nBoth forbidden patterns are gone from docs/ and README.md (grep exit 1), and the guide's config show documentation \u2014 six-line bare output, Active Profile line with source, per-profile Command Store path, no local flags, silently-ignored positional args \u2014 matches live binary output exactly.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: grep -rn -- '--resolved' docs/ README.md returns zero matches, grep -rn 'config show http' docs/ README.md returns zero matches, and docs/guides/configuration.md describes the actual five-line config show output with no invented flags. FAILIF: either grep still matches, or the guide documents a config show flag or positional view that the binary does not implement.: grep -rn -- '--resolved' docs/ README.md exited 1 (zero matches) and grep -rn 'config show http' docs/ README.md exited 1 (zero matches). Accuracy against the binary verified by running it: `go run ./cmd/openapi-cli config show` prints exactly the six lines Config Dir/Cache Dir/Data Dir/Version/Default Profile/Command Store, matching docs/guides/configuration.md:188-194 verbatim; `config show --profile production` adds 'Active Profile: production (source: flag)' and moves Command Store to .../profiles/production/commands.json, matching guide lines 205-212; `config show --help` lists only -h/--help local plus global --profile, matching the guide's line 181-182 claim ('defines no flags of its own... --profile is a global flag'); `config show http` is silently ignored (output identical to bare run), matching the guide's line 182 statement that extra positional words are ignored \u2014 the guide documents no positional view the binary lacks (internal/builtin/config.go:28-51 shows all printed lines; no --resolved flag exists anywhere per the grep).\nBoth forbidden patterns are gone from docs/ and README.md (grep exit 1), and the guide's config show documentation \u2014 six-line bare output, Active Profile line with source, per-profile Command Store path, no local flags, silently-ignored positional args \u2014 matches live binary output exactly.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: grep -rn -- '--resolved' docs/ README.md returns zero matches, grep -rn 'config show http' docs/ README.md returns zero matches, and docs/guides/configuration.md describes the actual five-line config show output with no invented flags. FAILIF: either grep still matches, or the guide documents a config show flag or positional view that the binary does not implement.",
+                "status": "PASS",
+                "detail": "grep -rn -- '--resolved' docs/ README.md exited 1 (zero matches) and grep -rn 'config show http' docs/ README.md exited 1 (zero matches). Accuracy against the binary verified by running it: `go run ./cmd/openapi-cli config show` prints exactly the six lines Config Dir/Cache Dir/Data Dir/Version/Default Profile/Command Store, matching docs/guides/configuration.md:188-194 verbatim; `config show --profile production` adds 'Active Profile: production (source: flag)' and moves Command Store to .../profiles/production/commands.json, matching guide lines 205-212; `config show --help` lists only -h/--help local plus global --profile, matching the guide's line 181-182 claim ('defines no flags of its own... --profile is a global flag'); `config show http` is silently ignored (output identical to bare run), matching the guide's line 182 statement that extra positional words are ignored \u2014 the guide documents no positional view the binary lacks (internal/builtin/config.go:28-51 shows all printed lines; no --resolved flag exists anywhere per the grep)."
+              }
+            ],
+            "summary": "Both forbidden patterns are gone from docs/ and README.md (grep exit 1), and the guide's config show documentation \u2014 six-line bare output, Active Profile line with source, per-profile Command Store path, no local flags, silently-ignored positional args \u2014 matches live binary output exactly.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 5502
+            },
+            "not_reviewed": {
+              "reason": "full coverage \u2014 grep swept all of docs/ and README.md for both forbidden patterns (zero matches), all 24 config-show regex hits in docs/guides/configuration.md were reviewed, and the documented output was compared line-by-line against live runs of the built binary in three invocations (bare, --profile, positional arg)",
+              "areas": []
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 5502
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"DOC-21\"}",
+          "exit_code": 0,
+          "output_sha": "e653044ba310ed768421678b6406bb6104cff7fa8e12f6ff4bc17f50ab7b4a02"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn -- '--resolved' docs/ README.md; echo \"EXIT1=$?\"; grep -rn 'config show http' docs/ README.md; echo \"EXIT2=$?\"",
+          "exit_code": 0,
+          "output_sha": "3945e7d3502b770b63313743bbd98dadd280197b406b46274d4cb4aa947a668b"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls docs/guides/ && wc -l docs/guides/configuration.md",
+          "exit_code": 0,
+          "output_sha": "fc3b58d178423d3c3c2353cb4f5f380df46ac80fbccb9966b1860d6a93840191"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"config show|NewConfigShow|configShow\"}",
+          "exit_code": 0,
+          "output_sha": "5537d5068c4c286331585aa1c0cee82c9ce6d838c51180b6490feab68834c16f"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/builtin/config.go\"}",
+          "exit_code": 0,
+          "output_sha": "33e34f544ac1f1c88361c311ea100ad90385fa7445e08023deff09e403c3f4ed"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"docs/guides/configuration.md\", \"regex\": \"config show|Config Dir|Command Store|Active Profile|resolved\"}",
+          "exit_code": 0,
+          "output_sha": "46c7e10413f2b7e8dabf2d869ec3db219fa9d792c320206a89ff5f153c7ef136"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 70, \"offset\": 175, \"path\": \"docs/guides/configuration.md\"}",
+          "exit_code": 0,
+          "output_sha": "c3a68a437c8ea62ac9ad68726e11f7ab8ca45439174c41d6157ca45a7d408a91"
+        },
+        {
+          "tool": "run_command",
+          "command": "ls cmd/openapi-cli/ && go run ./cmd/openapi-cli config show 2>&1 | head -20",
+          "exit_code": 0,
+          "output_sha": "7506d75d4642b89720d6a89c2123329d142f659c237d4a790750862472f46bf8"
+        },
+        {
+          "tool": "run_command",
+          "command": "go run ./cmd/openapi-cli config show --profile production 2>&1; echo \"---HELP---\"; go run ./cmd/openapi-cli config show --help 2>&1; echo \"---POSITIONAL---\"; go run ./cmd/openapi-cli config show http 2>&1",
+          "exit_code": 0,
+          "output_sha": "56dcdf255c1ae00e150c4ca63f4b52f2db4463e626e56f1ace5feb0211fd0244"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 25, \"offset\": 725, \"path\": \"docs/guides/configuration.md\"}",
+          "exit_code": 0,
+          "output_sha": "230e814a78ae763e7aee620e289dcdb3a56ad566b3a991d7614aebc10b87ecf4"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: grep -rn -- '--resolved' docs/ README.md -> exit 1 (zero matches); grep -rn 'config show http' docs/ README.md -> exit 1 (zero matches). Live binary `go run ./cmd/openapi-cli config show` prints exactly six lines (Config Dir/Cache Dir/Data Dir/Version/Default Profile/Command Store) matching docs/guides/configuration.md:189-194 verbatim; `--profile production` adds \\\"Active Profile: production (source: flag)\\\" and moves Command Store under profiles/production/ matching guide lines 205-212; `config show --help` lists only -h/--help local + global --profile, matching guide line 181-182 claim; `config show http` silently ignores positional arg (output identical to bare run), matching guide line 182. No invented flags documented.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "d5b339de4b2574f9d9b45ff02d05b0ece99fd8efb32bb5a41d030ca43fc7f01d"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 5502
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "The diff is board bookkeeping only: two tasks (REVIEW-MUSTER-17, DOC-21) flip in_progress->complete with appended evidence run IDs, sequential event IDs, and field sets matching the repo's existing completed-row conventions; no code, wiring, or inconsistency is introduced.",
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 13
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.020s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task",
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.020s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: grep -rn -- '--resolved' docs/ README.md returns zero matches, grep -rn 'config show http' docs/ README.md returns zero matches, and docs/guides/configuration.md describes the actual five-line config show output with no invented flags. FAILIF: either grep still matches, or the guide documents a config show flag or positional view that the binary does not implement.: grep -rn -- '--resolved' docs/ README.md exited 1 (zero matches) and grep -rn 'config show http' docs/ README.md exited 1 (zero matches). Accuracy against the binary verified by running it: `go run ./cmd/openapi-cli config show` prints exactly the six lines Config Dir/Cache Dir/Data Dir/Version/Default Profile/Command Store, matching docs/guides/configuration.md:188-194 verbatim; `config show --profile production` adds 'Active Profile: production (source: flag)' and moves Command Store to .../profiles/production/commands.json, matching guide lines 205-212; `config show --help` lists only -h/--help local plus global --profile, matching the guide's line 181-182 claim ('defines no flags of its own... --profile is a global flag'); `config show http` is silently ignored (output identical to bare run), matching the guide's line 182 statement that extra positional words are ignored \u2014 the guide documents no positional view the binary lacks (internal/builtin/config.go:28-51 shows all printed lines; no --resolved flag exists anywhere per the grep).\nBoth forbidden patterns are gone from docs/ and README.md (grep exit 1), and the guide's config show documentation \u2014 six-line bare output, Active Profile line with source, per-profile Command Store path, no local flags, silently-ignored positional args \u2014 matches live binary output exactly.\n\nReview scope: repo-read (whole worktree; criteria source: task)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-02T04:13:31.370312",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-02T04:13:31.481238+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 67233,
+        "truncated": false,
+        "source": "git show b7e6cacb88bd"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 51696,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "DOC-21"
+  }
+}

@@ -1,0 +1,261 @@
+{
+  "task_id": "REVIEW-MUSTER-20",
+  "task_title": "README: add when-to-use positioning vs named alternatives",
+  "task_criteria": [
+    "PROOF: grep -in 'when to use' README.md matches a new section that names at least three real alternative projects and states the runtime-bridge-here plus typed-clients-in-app-repos composition, including the daemon credential-isolation case. FAILIF: README.md has no when-to-use section naming three real alternatives."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "b7e6cacb88bd66e2524a1f3b19326c2bd7ef71ee",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "0606a1736db29965b36352d2b564f2ea3b4e57b28424cef3845d0a5266ad0d48",
+  "working_tree_dirty_path_count": 2,
+  "items": [
+    {
+      "criterion": "PROOF: grep -in 'when to use' README.md matches a new section that names at least three real alternative projects and states the runtime-bridge-here plus typed-clients-in-app-repos composition, including the daemon credential-isolation case. FAILIF: README.md has no when-to-use section naming three real alternatives.",
+      "status": "PASS",
+      "detail": "`grep -in 'when to use' README.md` exit_code=0, output `7:## When to use muster (and when not to)` \u2014 a new section introduced by commit 41c2c215 'docs(readme): add when-to-use positioning against named alternatives' (git show shows every section line as `+`). Three real alternatives are named with links: FastMCP (gofastmcp.com) README.md:16, openapi-mcp-generator (github.com/abutbul/openapi-mcp-generator) README.md:17, OpenAPI Generator (openapi-generator.tech) README.md:18. The composition claim is stated at README.md:9 \u2014 'Muster is the runtime bridge in a stack: it parses the OpenAPI document when it runs... with no generated source or SDK build step... typed clients still live in the application repos whose language, build, and release process own them'. The daemon credential-isolation case is stated at README.md:21 and is factually backed by the code: `--backend-token-file`/`--client-token-file` flags cmd/daemon/main.go:114-115; `--backend-token-file requires --client-token-file` hard error cmd/daemon/main.go:265; bearer vs X-API-Key injection header choice cmd/daemon/main.go:113 + pkg/auth/header_for_test.go:16-22; authoritative injection replacing caller-supplied values pkg/daemon/proxy.go:668-674 proven by pkg/daemon/proxy_injection_test.go:41-43 ('daemon credential must replace the caller's value'); refusal of tokenless requests before the upstream via the AuthTokens socket gate pkg/daemon/proxy.go:230-232 proven by pkg/daemon/proxy_injection_test.go:66-68; read-once-at-startup, single-line readCredentialFile cmd/daemon/main.go:325-342. [resolution 0.31; README.md]"
+    }
+  ],
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.025s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n11:22PM INF scanned ~32895033 bytes (32.90 MB) in 1.77s\n11:22PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.025s\nok  \tgithub.com/wojons/muster/cmd/daemon\t32.722s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t34.820s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t18.847s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.013s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t26.955s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.043s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.307s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t18.600s\nok  \tgithub.com/wojons/muster/internal/builtin\t27.097s\nok  \tgithub.com/wojons/muster/internal/monitoring\t18.330s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.004s\nok  \tgithub.com/wojons/muster/internal/version\t0.005s\nok  \tgithub.com/wojons/muster/packaging\t0.078s\nok  \tgithub.com/wojons/muster/pkg/auth\t10.166s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.256s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.389s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.003s\nok  \tgithub.com/wojons/muster/pkg/client\t5.281s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.507s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.450s\nok  \tgithub.com/wojons/muster/pkg/config\t5.955s\nok  \tgithub.com/wojons/muster/pkg/daemon\t5.892s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.012s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.003s\nok  \tgithub.com/wojons/muster/pkg/generator\t5.741s\nok  \tgithub.com/wojons/muster/pkg/log\t0.003s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.101s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.007s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.175s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.005s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.409s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.278s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.304s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.519s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.963s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.021s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.462s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.150s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.124s\nok  \tgithub.com/wojons/muster/pkg/request\t17.641s\nok  \tgithub.com/wojons/muster/pkg/response\t0.004s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.068s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.309s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.006s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.010s\nok  \tgithub.com/wojons/muster/test/docker\t1.603s\nok  \tgithub.com/wojons/muster/test/e2e\t11.533s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.015s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.004s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.031s\nok  \tgithub.com/wojons/muster/test/production\t4.900s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.014s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: grep -in 'when to use' README.md matches a new section that names at least three real alternative projects and states the runtime-bridge-here plus typed-clients-in-app-repos composition, including the daemon credential-isolation case. FAILIF: README.md has no when-to-use section naming three real alternatives.: `grep -in 'when to use' README.md` exit_code=0, output `7:## When to use muster (and when not to)` \u2014 a new section introduced by commit 41c2c215 'docs(readme): add when-to-use positioning against named alternatives' (git show shows every section line as `+`). Three real alternatives are named with links: FastMCP (gofastmcp.com) README.md:16, openapi-mcp-generator (github.com/abutbul/openapi-mcp-generator) README.md:17, OpenAPI Generator (openapi-generator.tech) README.md:18. The composition claim is stated at README.md:9 \u2014 'Muster is the runtime bridge in a stack: it parses the OpenAPI document when it runs... with no generated source or SDK build step... typed clients still live in the application repos whose language, build, and release process own them'. The daemon credential-isolation case is stated at README.md:21 and is factually backed by the code: `--backend-token-file`/`--client-token-file` flags cmd/daemon/main.go:114-115; `--backend-token-file requires --client-token-file` hard error cmd/daemon/main.go:265; bearer vs X-API-Key injection header choice cmd/daemon/main.go:113 + pkg/auth/header_for_test.go:16-22; authoritative injection replacing caller-supplied values pkg/daemon/proxy.go:668-674 proven by pkg/daemon/proxy_injection_test.go:41-43 ('daemon credential must replace the caller's value'); refusal of tokenless requests before the upstream via the AuthTokens socket gate pkg/daemon/proxy.go:230-232 proven by pkg/daemon/proxy_injection_test.go:66-68; read-once-at-startup, single-line readCredentialFile cmd/daemon/main.go:325-342. [resolution 0.31; README.md]\nREADME.md:7 adds a 'When to use muster (and when not to)' section naming FastMCP, openapi-mcp-generator, and OpenAPI Generator, stating the runtime-bridge + typed-clients-in-app-repos composition and the daemon credential-isolation case, with every factual claim verified against cmd/daemon/main.go and pkg/daemon sources.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: grep -in 'when to use' README.md matches a new section that names at least three real alternative projects and states the runtime-bridge-here plus typed-clients-in-app-repos composition, including the daemon credential-isolation case. FAILIF: README.md has no when-to-use section naming three real alternatives.: `grep -in 'when to use' README.md` exit_code=0, output `7:## When to use muster (and when not to)` \u2014 a new section introduced by commit 41c2c215 'docs(readme): add when-to-use positioning against named alternatives' (git show shows every section line as `+`). Three real alternatives are named with links: FastMCP (gofastmcp.com) README.md:16, openapi-mcp-generator (github.com/abutbul/openapi-mcp-generator) README.md:17, OpenAPI Generator (openapi-generator.tech) README.md:18. The composition claim is stated at README.md:9 \u2014 'Muster is the runtime bridge in a stack: it parses the OpenAPI document when it runs... with no generated source or SDK build step... typed clients still live in the application repos whose language, build, and release process own them'. The daemon credential-isolation case is stated at README.md:21 and is factually backed by the code: `--backend-token-file`/`--client-token-file` flags cmd/daemon/main.go:114-115; `--backend-token-file requires --client-token-file` hard error cmd/daemon/main.go:265; bearer vs X-API-Key injection header choice cmd/daemon/main.go:113 + pkg/auth/header_for_test.go:16-22; authoritative injection replacing caller-supplied values pkg/daemon/proxy.go:668-674 proven by pkg/daemon/proxy_injection_test.go:41-43 ('daemon credential must replace the caller's value'); refusal of tokenless requests before the upstream via the AuthTokens socket gate pkg/daemon/proxy.go:230-232 proven by pkg/daemon/proxy_injection_test.go:66-68; read-once-at-startup, single-line readCredentialFile cmd/daemon/main.go:325-342. [resolution 0.31; README.md]\nREADME.md:7 adds a 'When to use muster (and when not to)' section naming FastMCP, openapi-mcp-generator, and OpenAPI Generator, stating the runtime-bridge + typed-clients-in-app-repos composition and the daemon credential-isolation case, with every factual claim verified against cmd/daemon/main.go and pkg/daemon sources.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: grep -in 'when to use' README.md matches a new section that names at least three real alternative projects and states the runtime-bridge-here plus typed-clients-in-app-repos composition, including the daemon credential-isolation case. FAILIF: README.md has no when-to-use section naming three real alternatives.",
+                "status": "PASS",
+                "detail": "`grep -in 'when to use' README.md` exit_code=0, output `7:## When to use muster (and when not to)` \u2014 a new section introduced by commit 41c2c215 'docs(readme): add when-to-use positioning against named alternatives' (git show shows every section line as `+`). Three real alternatives are named with links: FastMCP (gofastmcp.com) README.md:16, openapi-mcp-generator (github.com/abutbul/openapi-mcp-generator) README.md:17, OpenAPI Generator (openapi-generator.tech) README.md:18. The composition claim is stated at README.md:9 \u2014 'Muster is the runtime bridge in a stack: it parses the OpenAPI document when it runs... with no generated source or SDK build step... typed clients still live in the application repos whose language, build, and release process own them'. The daemon credential-isolation case is stated at README.md:21 and is factually backed by the code: `--backend-token-file`/`--client-token-file` flags cmd/daemon/main.go:114-115; `--backend-token-file requires --client-token-file` hard error cmd/daemon/main.go:265; bearer vs X-API-Key injection header choice cmd/daemon/main.go:113 + pkg/auth/header_for_test.go:16-22; authoritative injection replacing caller-supplied values pkg/daemon/proxy.go:668-674 proven by pkg/daemon/proxy_injection_test.go:41-43 ('daemon credential must replace the caller's value'); refusal of tokenless requests before the upstream via the AuthTokens socket gate pkg/daemon/proxy.go:230-232 proven by pkg/daemon/proxy_injection_test.go:66-68; read-once-at-startup, single-line readCredentialFile cmd/daemon/main.go:325-342. [resolution 0.31; README.md]",
+                "resolution_probability": 0.31,
+                "cited_path": "README.md"
+              }
+            ],
+            "summary": "README.md:7 adds a 'When to use muster (and when not to)' section naming FastMCP, openapi-mcp-generator, and OpenAPI Generator, stating the runtime-bridge + typed-clients-in-app-repos composition and the daemon credential-isolation case, with every factual claim verified against cmd/daemon/main.go and pkg/daemon sources.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 6562
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 6562
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"REVIEW-MUSTER-20\"}",
+          "exit_code": 0,
+          "output_sha": "f023544c2d0eb97f39203a8b9f34f240d4725e1b09e68575877dabba9469c383"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"README.md\"}",
+          "exit_code": 0,
+          "output_sha": "21e8da87b265ca1c37e34695e6e3da16c366eedae735a74eb0a4cc3eef9ff968"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -in 'when to use' README.md; echo \"---exit: $?\"; git log --oneline -3 -- README.md",
+          "exit_code": 0,
+          "output_sha": "4f3c6625d76e15c23b6436e5d6ec3b068ff66e59af3179b195539aeeaa7d7343"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"backend-token-file|client-token-file\"}",
+          "exit_code": 0,
+          "output_sha": "c448ec3a6cecbd8830d419b1b045151bcca4e5b016f7eb50cdf6499ed139ea3c"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"X-API-Key|Authorization: Bearer|Bearer \"}",
+          "exit_code": 0,
+          "output_sha": "ca826b87b3c173929bbcef89aba71d40b38a822da298c46852c2e94b1894494c"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 60, \"offset\": 100, \"path\": \"cmd/daemon/main.go\"}",
+          "exit_code": 0,
+          "output_sha": "dbe2536d4cfe27503bb06e81def079055c58d8fd610abcdb955f4c00899a27e7"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 120, \"path\": \"pkg/daemon/proxy.go\"}",
+          "exit_code": 0,
+          "output_sha": "142cc4a99b1647b42e515f12dc98ae6dfc64e740c3cc125bec9db8abd7d1c840"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 80, \"offset\": 160, \"path\": \"cmd/daemon/main.go\"}",
+          "exit_code": 0,
+          "output_sha": "7582b4490ce71e01c76a202481e6ff148cc6be1d4c16886a25846b4e0c4eec6a"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 120, \"offset\": 250, \"path\": \"cmd/daemon/main.go\"}",
+          "exit_code": 0,
+          "output_sha": "00e00490d3999cf6a5e6af51372f03a1d1681263618816aa48c99508185bfd46"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"pkg/daemon/*.go\", \"regex\": \"func NewProxyHandlerWithAuth|func \\\\(p \\\\*ProxyHandler\\\\) ServeHTTP|caller-supplied|AuthTokens\"}",
+          "exit_code": 0,
+          "output_sha": "418b437916a77fc61f99bd4370233c75e630d0655846a2a6a74e0c8110026a45"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 40, \"offset\": 665, \"path\": \"pkg/daemon/proxy.go\"}",
+          "exit_code": 0,
+          "output_sha": "7a4f1e5375cb5faeab54ad3c560f0ed37fa767c46f009c716b8eafaea55f1122"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 80, \"offset\": 14, \"path\": \"pkg/daemon/proxy_injection_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "ee5b7158e3f277ad330bc7b29d8ef5246b733e1d6addd56f9c99aa049bfffea5"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show 41c2c215 --stat | head -20; git show 41c2c215 -- README.md | grep -c '^+.*-' ; echo '---new-lines-check---'; git show 41c2c215 -- README.md | head -60",
+          "exit_code": 0,
+          "output_sha": "466c72ab8bfac2355130e88813a3d82ffaad490e22002b7acf68f5ab608480ea"
+        },
+        {
+          "tool": "run_command",
+          "command": "git show 41c2c215 -- README.md | grep -n '^+' | sed -n '1,40p'",
+          "exit_code": 0,
+          "output_sha": "35628ca3367193a59f812a12f9272dda0f7c128f278908109dc29cc011a04d52"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: `grep -in 'when to use' README.md` exits 0, matching line 7 `## When to use muster (and when not to)` \\u2014 a section added by commit 41c2c215 (git show shows all its lines as `+`). The section names three real alternatives with links: FastMCP (gofastmcp.com, README.md:16), openapi-mcp-generator (github.com/abutbul/openapi-mcp-generator, README.md:17), OpenAPI Generator (openapi-generator.tech, README.md:18). The runtime-bridge + typed-clients-in-app-repos composition is stated at README.md:9 (\\\"Muster is the runtime bridge in a stack... typed clients still live in the application repos whose language, build, and release process own them\\\"). The daemon credential-isolation case is stated at README.md:21 and verified accurate against the code: --backend-token-file/--client-token-file exist (cmd/daemon/main.go:114-115), backend-token requires client-token (cmd/daemon/main.go:265), bearer/X-API-Key injection types (main.go:113), authoritative injection replacing caller values (pkg/daemon/proxy.go:668-674 + pkg/daemon/proxy_injection_test.go:41-43), and refusal before upstream when no client token (pkg/daemon/proxy_injection_test.go:66-68, AuthTokens gate at pkg/daemon/proxy.go:230).\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "2295d16390c1fa2c1ff04714f282d43454e6ab548d50f32486cc47baad3ac212"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 6562
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "The diff is pure board bookkeeping (task rows and event log entries for REVIEW-MUSTER-17, DOC-21, REVIEW-MUSTER-20), and every record is internally consistent: task_completed event ids are sequential and monotonic, each evidence_run_id matches the corresponding foreman_note's verdict run, the three completed rows follow the established schema (evidence, commit_hash, guard_result, ci_result), and no product code is touched, so no correctness, wiring, test, or convention defect is evidenced.",
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 13
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.025s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task",
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.025s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: grep -in 'when to use' README.md matches a new section that names at least three real alternative projects and states the runtime-bridge-here plus typed-clients-in-app-repos composition, including the daemon credential-isolation case. FAILIF: README.md has no when-to-use section naming three real alternatives.: `grep -in 'when to use' README.md` exit_code=0, output `7:## When to use muster (and when not to)` \u2014 a new section introduced by commit 41c2c215 'docs(readme): add when-to-use positioning against named alternatives' (git show shows every section line as `+`). Three real alternatives are named with links: FastMCP (gofastmcp.com) README.md:16, openapi-mcp-generator (github.com/abutbul/openapi-mcp-generator) README.md:17, OpenAPI Generator (openapi-generator.tech) README.md:18. The composition claim is stated at README.md:9 \u2014 'Muster is the runtime bridge in a stack: it parses the OpenAPI document when it runs... with no generated source or SDK build step... typed clients still live in the application repos whose language, build, and release process own them'. The daemon credential-isolation case is stated at README.md:21 and is factually backed by the code: `--backend-token-file`/`--client-token-file` flags cmd/daemon/main.go:114-115; `--backend-token-file requires --client-token-file` hard error cmd/daemon/main.go:265; bearer vs X-API-Key injection header choice cmd/daemon/main.go:113 + pkg/auth/header_for_test.go:16-22; authoritative injection replacing caller-supplied values pkg/daemon/proxy.go:668-674 proven by pkg/daemon/proxy_injection_test.go:41-43 ('daemon credential must replace the caller's value'); refusal of tokenless requests before the upstream via the AuthTokens socket gate pkg/daemon/proxy.go:230-232 proven by pkg/daemon/proxy_injection_test.go:66-68; read-once-at-startup, single-line readCredentialFile cmd/daemon/main.go:325-342. [resolution 0.31; README.md]\nREADME.md:7 adds a 'When to use muster (and when not to)' section naming FastMCP, openapi-mcp-generator, and OpenAPI Generator, stating the runtime-bridge + typed-clients-in-app-repos composition and the daemon credential-isolation case, with every factual claim verified against cmd/daemon/main.go and pkg/daemon sources.\n\nReview scope: repo-read (whole worktree; criteria source: task)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-02T04:24:41.137236",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-02T04:24:41.227915+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 67233,
+        "truncated": false,
+        "source": "git show b7e6cacb88bd"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 64150,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "REVIEW-MUSTER-20"
+  }
+}

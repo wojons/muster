@@ -1,0 +1,369 @@
+{
+  "task_id": "DOC-21",
+  "task_title": "configuration guide: document the real config show behaviour",
+  "task_criteria": [
+    "PROOF: grep -rn -- '--resolved' docs/ README.md returns zero matches, grep -rn 'config show http' docs/ README.md returns zero matches, and docs/guides/configuration.md describes the actual five-line config show output with no invented flags. FAILIF: either grep still matches, or the guide documents a config show flag or positional view that the binary does not implement."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "b7e6cacb88bd66e2524a1f3b19326c2bd7ef71ee",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "2ac163f80b04931194642cf167c7a49a5c4544444dbcf35fa639b42252128aaa",
+  "working_tree_dirty_path_count": 2,
+  "items": [
+    {
+      "criterion": "PROOF: grep -rn -- '--resolved' docs/ README.md returns zero matches, grep -rn 'config show http' docs/ README.md returns zero matches, and docs/guides/configuration.md describes the actual five-line config show output with no invented flags. FAILIF: either grep still matches, or the guide documents a config show flag or positional view that the binary does not implement.",
+      "status": "PASS",
+      "detail": "PROOF greps: `grep -rn -- '--resolved' docs/ README.md` -> exit 1 with no output (zero matches); `grep -rn 'config show http' docs/ README.md` -> exit 1 with no output (zero matches). Guide accuracy proven against a fresh build from this exact commit (`go build -o /tmp/muster-verify ./cmd/openapi-cli` -> BUILD_OK): bare `config show` prints exactly six lines \u2014 Config Dir: /home/kara/.config/muster, Cache Dir: /home/kara/.cache/muster, Data Dir: /home/kara/.local/share/muster, Version: 1.0.0, 'Default Profile: ' (empty), Command Store: /home/kara/.local/share/openapi-cli/commands.json \u2014 verbatim matching the block at docs/guides/configuration.md:190-198; that is the five fixed fmt.Printf lines from internal/builtin/config.go:26-35 plus the Command Store line at config.go:46. `config show --profile production` adds 'Active Profile: production (source: flag)' and moves Command Store under profiles/production/, verbatim matching guide lines 204-213. `config show --help` lists only '-h, --help' locally with '--profile' under Global Flags, matching the guide's claim (lines 183-186, 215). Positional `config show http` is silently ignored (exit 0, same six lines) exactly as guide line 186 states; `config show --resolved` fails with 'Error: unknown flag: --resolved', proving the flag the doc once claimed does not exist. The source labels the guide documents (flag/env/persisted) match pkg/config/profile.go:31-33, and MUSTER_PROFILE=envtest run printed 'Active Profile: envtest (source: env)'. Tests run fresh this session: `go test -count=1 -run 'TestGenerateDF060ConfigShowReportsStoreLocation|TestRootDispatchesAlias|TestGenerateDF060ProfilelessKeepsLegacyStore' ./internal/builtin/` -> 'ok github.com/wojons/muster/internal/builtin 0.048s'; prior-stage full suite exit 0 with all packages ok."
+    },
+    {
+      "criterion": "derived: the generated docs/_build/guides/configuration.html page is regenerated in the same change so the published HTML matches the corrected markdown",
+      "status": "PASS",
+      "detail": "git show --stat e03aaa54 ('docs(configuration): describe the real config show output', the DOC-21 commit) lists both docs/guides/configuration.md and docs/_build/guides/configuration.html (2 files changed, 120 insertions(+), 46 deletions(-)). The HTML contains the new content: grep -c 'Config Dir' docs/_build/guides/configuration.html -> 2, and neither the literal '--resolved' flag string nor 'show http' appears in the HTML (only innocuous prose uses of the word 'resolved' at html lines 201/403/761/835).",
+      "derived": true
+    },
+    {
+      "criterion": "derived: no other passage in docs/guides/configuration.md or README.md documents a config show flag or positional view the binary lacks (grep provenance of the remaining 'config show' mentions)",
+      "status": "PASS",
+      "detail": "All 13 'config show' mentions in the guide checked in context: lines 182-217 (View Current Configuration \u2014 verified verbatim against the binary), 231-234 and 426 (no `set` verb \u2014 confirmed: `config` only registers `show` and `profile`, internal/builtin/config.go:22-48), 273 and 734-741 (Validation \u2014 claims config show prints paths/version/profile selection only, which matches the code), 535 (points at the real 'Cache Dir:' line), 655-659 (points at the real 'Active Profile:' line, source labels verified live). `grep -rnE 'config show [a-z<]' docs/ README.md` hits only docs/dogfood/2026-09-25-management-plane.md:59 ('nonexistent `config show auth`') \u2014 an incident note stating a verb does NOT exist, not a documented claim. README.md has zero 'config show' occurrences matching a flag or positional view.",
+      "derived": true
+    }
+  ],
+  "not_reviewed": {
+    "reason": "full coverage \u2014 the DOC-21 commit touches only the markdown guide and its generated HTML page; both were read (guide fully across lines 1-794, HTML spot-grepped), the underlying binary behaviour was verified by building ./cmd/openapi-cli from this commit and running config show in bare, --profile, positional, --help and --resolved forms, the implementing code (internal/builtin/config.go, pkg/config/profile.go, resolveStoreForProfile in internal/builtin/generate.go) was read, and the pinning tests were run fresh with -count=1",
+    "areas": []
+  },
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.033s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n11:04PM INF scanned ~32892590 bytes (32.89 MB) in 2.8s\n11:04PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.033s\nok  \tgithub.com/wojons/muster/cmd/daemon\t16.644s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t20.473s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.603s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.016s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t11.212s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.030s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.303s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.314s\nok  \tgithub.com/wojons/muster/internal/builtin\t11.400s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.493s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.015s\nok  \tgithub.com/wojons/muster/internal/version\t0.038s\nok  \tgithub.com/wojons/muster/packaging\t0.243s\nok  \tgithub.com/wojons/muster/pkg/auth\t9.336s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.268s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.407s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.009s\nok  \tgithub.com/wojons/muster/pkg/client\t5.636s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.611s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.467s\nok  \tgithub.com/wojons/muster/pkg/config\t0.057s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.570s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.033s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.034s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.455s\nok  \tgithub.com/wojons/muster/pkg/log\t0.019s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.249s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.018s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.280s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.017s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.641s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.499s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.388s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.666s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.995s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.061s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.465s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.092s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.124s\nok  \tgithub.com/wojons/muster/pkg/request\t17.772s\nok  \tgithub.com/wojons/muster/pkg/response\t0.006s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.073s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.277s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.006s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.012s\nok  \tgithub.com/wojons/muster/test/docker\t2.626s\nok  \tgithub.com/wojons/muster/test/e2e\t8.563s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.030s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.010s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.048s\nok  \tgithub.com/wojons/muster/test/production\t4.288s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.065s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: grep -rn -- '--resolved' docs/ README.md returns zero matches, grep -rn 'config show http' docs/ README.md returns zero matches, and docs/guides/configuration.md describes the actual five-line config show output with no invented flags. FAILIF: either grep still matches, or the guide documents a config show flag or positional view that the binary does not implement.: PROOF greps: `grep -rn -- '--resolved' docs/ README.md` -> exit 1 with no output (zero matches); `grep -rn 'config show http' docs/ README.md` -> exit 1 with no output (zero matches). Guide accuracy proven against a fresh build from this exact commit (`go build -o /tmp/muster-verify ./cmd/openapi-cli` -> BUILD_OK): bare `config show` prints exactly six lines \u2014 Config Dir: /home/kara/.config/muster, Cache Dir: /home/kara/.cache/muster, Data Dir: /home/kara/.local/share/muster, Version: 1.0.0, 'Default Profile: ' (empty), Command Store: /home/kara/.local/share/openapi-cli/commands.json \u2014 verbatim matching the block at docs/guides/configuration.md:190-198; that is the five fixed fmt.Printf lines from internal/builtin/config.go:26-35 plus the Command Store line at config.go:46. `config show --profile production` adds 'Active Profile: production (source: flag)' and moves Command Store under profiles/production/, verbatim matching guide lines 204-213. `config show --help` lists only '-h, --help' locally with '--profile' under Global Flags, matching the guide's claim (lines 183-186, 215). Positional `config show http` is silently ignored (exit 0, same six lines) exactly as guide line 186 states; `config show --resolved` fails with 'Error: unknown flag: --resolved', proving the flag the doc once claimed does not exist. The source labels the guide documents (flag/env/persisted) match pkg/config/profile.go:31-33, and MUSTER_PROFILE=envtest run printed 'Active Profile: envtest (source: env)'. Tests run fresh this session: `go test -count=1 -run 'TestGenerateDF060ConfigShowReportsStoreLocation|TestRootDispatchesAlias|TestGenerateDF060ProfilelessKeepsLegacyStore' ./internal/builtin/` -> 'ok github.com/wojons/muster/internal/builtin 0.048s'; prior-stage full suite exit 0 with all packages ok.\n  \u2713 derived: the generated docs/_build/guides/configuration.html page is regenerated in the same change so the published HTML matches the corrected markdown: git show --stat e03aaa54 ('docs(configuration): describe the real config show output', the DOC-21 commit) lists both docs/guides/configuration.md and docs/_build/guides/configuration.html (2 files changed, 120 insertions(+), 46 deletions(-)). The HTML contains the new content: grep -c 'Config Dir' docs/_build/guides/configuration.html -> 2, and neither the literal '--resolved' flag string nor 'show http' appears in the HTML (only innocuous prose uses of the word 'resolved' at html lines 201/403/761/835).\n  \u2713 derived: no other passage in docs/guides/configuration.md or README.md documents a config show flag or positional view the binary lacks (grep provenance of the remaining 'config show' mentions): All 13 'config show' mentions in the guide checked in context: lines 182-217 (View Current Configuration \u2014 verified verbatim against the binary), 231-234 and 426 (no `set` verb \u2014 confirmed: `config` only registers `show` and `profile`, internal/builtin/config.go:22-48), 273 and 734-741 (Validation \u2014 claims config show prints paths/version/profile selection only, which matches the code), 535 (points at the real 'Cache Dir:' line), 655-659 (points at the real 'Active Profile:' line, source labels verified live). `grep -rnE 'config show [a-z<]' docs/ README.md` hits only docs/dogfood/2026-09-25-management-plane.md:59 ('nonexistent `config show auth`') \u2014 an incident note stating a verb does NOT exist, not a documented claim. README.md has zero 'config show' occurrences matching a flag or positional view.\nThe DOC-21 commit fully removes the invented '--resolved' flag and 'config show http' section view from docs and README (both proof greps return zero matches) and the guide's six-line and seven-line blocks verbatim-match a freshly built binary's real config show output, with no invented flags anywhere in the guide. [uncovered failure paths: failure mode 0 (the verbatim six-line block in the guide silently rots if `config show` output changes again (e.g. a line added or renamed), recreating the exact defect DOC-21 fixed \u2014 no doc-vs-binary parity test or grep guard exists in CI to catch it): detected_by is empty \u2014 uncovered failure path]",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: grep -rn -- '--resolved' docs/ README.md returns zero matches, grep -rn 'config show http' docs/ README.md returns zero matches, and docs/guides/configuration.md describes the actual five-line config show output with no invented flags. FAILIF: either grep still matches, or the guide documents a config show flag or positional view that the binary does not implement.: PROOF greps: `grep -rn -- '--resolved' docs/ README.md` -> exit 1 with no output (zero matches); `grep -rn 'config show http' docs/ README.md` -> exit 1 with no output (zero matches). Guide accuracy proven against a fresh build from this exact commit (`go build -o /tmp/muster-verify ./cmd/openapi-cli` -> BUILD_OK): bare `config show` prints exactly six lines \u2014 Config Dir: /home/kara/.config/muster, Cache Dir: /home/kara/.cache/muster, Data Dir: /home/kara/.local/share/muster, Version: 1.0.0, 'Default Profile: ' (empty), Command Store: /home/kara/.local/share/openapi-cli/commands.json \u2014 verbatim matching the block at docs/guides/configuration.md:190-198; that is the five fixed fmt.Printf lines from internal/builtin/config.go:26-35 plus the Command Store line at config.go:46. `config show --profile production` adds 'Active Profile: production (source: flag)' and moves Command Store under profiles/production/, verbatim matching guide lines 204-213. `config show --help` lists only '-h, --help' locally with '--profile' under Global Flags, matching the guide's claim (lines 183-186, 215). Positional `config show http` is silently ignored (exit 0, same six lines) exactly as guide line 186 states; `config show --resolved` fails with 'Error: unknown flag: --resolved', proving the flag the doc once claimed does not exist. The source labels the guide documents (flag/env/persisted) match pkg/config/profile.go:31-33, and MUSTER_PROFILE=envtest run printed 'Active Profile: envtest (source: env)'. Tests run fresh this session: `go test -count=1 -run 'TestGenerateDF060ConfigShowReportsStoreLocation|TestRootDispatchesAlias|TestGenerateDF060ProfilelessKeepsLegacyStore' ./internal/builtin/` -> 'ok github.com/wojons/muster/internal/builtin 0.048s'; prior-stage full suite exit 0 with all packages ok.\n\n\u2026 [1679 chars omitted \u2014 2 line(s)] \u2026\nThe DOC-21 commit fully removes the invented '--resolved' flag and 'config show http' section view from docs and README (both proof greps return zero matches) and the guide's six-line and seven-line blocks verbatim-match a freshly built binary's real config show output, with no invented flags anywhere in the guide. [uncovered failure paths: failure mode 0 (the verbatim six-line block in the guide silently rots if `config show` output changes again (e.g. a line added or renamed), recreating the exact defect DOC-21 fixed \u2014 no doc-vs-binary parity test or grep guard exists in CI to catch it): detected_by is empty \u2014 uncovered failure path]",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: grep -rn -- '--resolved' docs/ README.md returns zero matches, grep -rn 'config show http' docs/ README.md returns zero matches, and docs/guides/configuration.md describes the actual five-line config show output with no invented flags. FAILIF: either grep still matches, or the guide documents a config show flag or positional view that the binary does not implement.",
+                "status": "PASS",
+                "detail": "PROOF greps: `grep -rn -- '--resolved' docs/ README.md` -> exit 1 with no output (zero matches); `grep -rn 'config show http' docs/ README.md` -> exit 1 with no output (zero matches). Guide accuracy proven against a fresh build from this exact commit (`go build -o /tmp/muster-verify ./cmd/openapi-cli` -> BUILD_OK): bare `config show` prints exactly six lines \u2014 Config Dir: /home/kara/.config/muster, Cache Dir: /home/kara/.cache/muster, Data Dir: /home/kara/.local/share/muster, Version: 1.0.0, 'Default Profile: ' (empty), Command Store: /home/kara/.local/share/openapi-cli/commands.json \u2014 verbatim matching the block at docs/guides/configuration.md:190-198; that is the five fixed fmt.Printf lines from internal/builtin/config.go:26-35 plus the Command Store line at config.go:46. `config show --profile production` adds 'Active Profile: production (source: flag)' and moves Command Store under profiles/production/, verbatim matching guide lines 204-213. `config show --help` lists only '-h, --help' locally with '--profile' under Global Flags, matching the guide's claim (lines 183-186, 215). Positional `config show http` is silently ignored (exit 0, same six lines) exactly as guide line 186 states; `config show --resolved` fails with 'Error: unknown flag: --resolved', proving the flag the doc once claimed does not exist. The source labels the guide documents (flag/env/persisted) match pkg/config/profile.go:31-33, and MUSTER_PROFILE=envtest run printed 'Active Profile: envtest (source: env)'. Tests run fresh this session: `go test -count=1 -run 'TestGenerateDF060ConfigShowReportsStoreLocation|TestRootDispatchesAlias|TestGenerateDF060ProfilelessKeepsLegacyStore' ./internal/builtin/` -> 'ok github.com/wojons/muster/internal/builtin 0.048s'; prior-stage full suite exit 0 with all packages ok."
+              },
+              {
+                "criterion": "derived: the generated docs/_build/guides/configuration.html page is regenerated in the same change so the published HTML matches the corrected markdown",
+                "status": "PASS",
+                "detail": "git show --stat e03aaa54 ('docs(configuration): describe the real config show output', the DOC-21 commit) lists both docs/guides/configuration.md and docs/_build/guides/configuration.html (2 files changed, 120 insertions(+), 46 deletions(-)). The HTML contains the new content: grep -c 'Config Dir' docs/_build/guides/configuration.html -> 2, and neither the literal '--resolved' flag string nor 'show http' appears in the HTML (only innocuous prose uses of the word 'resolved' at html lines 201/403/761/835).",
+                "derived": true
+              },
+              {
+                "criterion": "derived: no other passage in docs/guides/configuration.md or README.md documents a config show flag or positional view the binary lacks (grep provenance of the remaining 'config show' mentions)",
+                "status": "PASS",
+                "detail": "All 13 'config show' mentions in the guide checked in context: lines 182-217 (View Current Configuration \u2014 verified verbatim against the binary), 231-234 and 426 (no `set` verb \u2014 confirmed: `config` only registers `show` and `profile`, internal/builtin/config.go:22-48), 273 and 734-741 (Validation \u2014 claims config show prints paths/version/profile selection only, which matches the code), 535 (points at the real 'Cache Dir:' line), 655-659 (points at the real 'Active Profile:' line, source labels verified live). `grep -rnE 'config show [a-z<]' docs/ README.md` hits only docs/dogfood/2026-09-25-management-plane.md:59 ('nonexistent `config show auth`') \u2014 an incident note stating a verb does NOT exist, not a documented claim. README.md has zero 'config show' occurrences matching a flag or positional view.",
+                "derived": true
+              }
+            ],
+            "summary": "The DOC-21 commit fully removes the invented '--resolved' flag and 'config show http' section view from docs and README (both proof greps return zero matches) and the guide's six-line and seven-line blocks verbatim-match a freshly built binary's real config show output, with no invented flags anywhere in the guide. [uncovered failure paths: failure mode 0 (the verbatim six-line block in the guide silently rots if `config show` output changes again (e.g. a line added or renamed), recreating the exact defect DOC-21 fixed \u2014 no doc-vs-binary parity test or grep guard exists in CI to catch it): detected_by is empty \u2014 uncovered failure path]",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 5495
+            },
+            "not_reviewed": {
+              "reason": "full coverage \u2014 the DOC-21 commit touches only the markdown guide and its generated HTML page; both were read (guide fully across lines 1-794, HTML spot-grepped), the underlying binary behaviour was verified by building ./cmd/openapi-cli from this commit and running config show in bare, --profile, positional, --help and --resolved forms, the implementing code (internal/builtin/config.go, pkg/config/profile.go, resolveStoreForProfile in internal/builtin/generate.go) was read, and the pinning tests were run fresh with -count=1",
+              "areas": []
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 5495
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"DOC-21\"}",
+          "exit_code": 0,
+          "output_sha": "f8e3747001a8d09af833d87b650da9311566d66b66f7e06fe883c38e03092f14"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"Task DOC-21: configuration guide documentation. Criterion 1 is a PROOF criterion requiring: (a) grep -rn -- '--resolved' docs/ README.md returns zero matches, (b) grep -rn 'config show http' docs/ README.md returns zero matches, (c) docs/guides/configuration.md describes actual five-line config show output with no invented flags. Need to find the binary's actual config show implementation first.\", \"key\": \"progress\"}",
+          "exit_code": 0,
+          "output_sha": "f1f188de758a32a5adfefe97e5082628e47ba713777802d44979380c43dfedf9"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -rn -- '--resolved' docs/ README.md; echo \"EXIT_A=$?\"; grep -rn 'config show http' docs/ README.md; echo \"EXIT_B=$?\"",
+          "exit_code": 0,
+          "output_sha": "a950fd56bcedb56fc336262bb3277a156550f6748d9611cc3fa6a318a5a7c76a"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"config show|ShowConfig\"}",
+          "exit_code": 0,
+          "output_sha": "5537d5068c4c286331585aa1c0cee82c9ce6d838c51180b6490feab68834c16f"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/builtin/config.go\"}",
+          "exit_code": 0,
+          "output_sha": "33e34f544ac1f1c88361c311ea100ad90385fa7445e08023deff09e403c3f4ed"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"docs/guides/configuration.md\"}",
+          "exit_code": 0,
+          "output_sha": "e3f1d28e160fbb0b3fe7b8bb52fb67bd171f23c5f87c89b41acae05a2991b010"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 60, \"offset\": 260, \"path\": \"internal/builtin/generate_df060_profile_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "1ac45d2e6a86ffa68f84ee702464cb57533868a1b1c004f9d57a6cbf22634368"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"resolveStoreForProfile|func ResolveProfile|func BindProfileFlag\"}",
+          "exit_code": 0,
+          "output_sha": "637422ddc8de01fafd848fcf423f52c1f16e5fbccf890c28e89a224f27dc0e1a"
+        },
+        {
+          "tool": "run_command",
+          "command": "grep -n 'config show' docs/guides/configuration.md README.md | head -50; echo \"---\"; ls cmd/",
+          "exit_code": 0,
+          "output_sha": "01134b689e87ca3d532f1be8b8a595fdad2c216c5ffc8eba304d6567c244cf40"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /tmp && go build -o muster-verify github.com/wojons/muster/cmd/openapi-cli 2>&1 | tail -5; echo \"BUILD_EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "80d21ad4f313408e8375db08358a5b0bb139297a382148851c41c8e986c95b10"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 45, \"offset\": 60, \"path\": \"pkg/config/profile.go\"}",
+          "exit_code": 0,
+          "output_sha": "0c03378bbcb3e8345f9adec41ff4fb1afa56c3042301ea8f09b4e373b7c95a5f"
+        },
+        {
+          "tool": "run_command",
+          "command": "pwd; ls; git rev-parse --show-toplevel 2>/dev/null || echo \"no git\"",
+          "exit_code": 0,
+          "output_sha": "e1e6bf703cd71af395b598a6279db5d7a9bdda66b8fdb079bc3334a906bc0660"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && go build -o /tmp/muster-verify ./cmd/openapi-cli && echo \"BUILD_OK\" && /tmp/muster-verify config show",
+          "exit_code": 0,
+          "output_sha": "82e8ed35ceb67bbe15dede80fba84bac84d46e22ea11830c5890b6873a4e1dcc"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && /tmp/muster-verify config show --profile production; echo \"===EXIT=$?\"; echo \"===HELP===\"; /tmp/muster-verify config show --help; echo \"===POSITIONAL===\"; /tmp/muster-verify config show http; echo \"POS_EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "2a16eb64fed1f0cfd6cb06d44366d0be30bf9accafa9e8c138a3f05b8fa0cbb3"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && git log --oneline -5 -- docs/guides/configuration.md; echo \"===DIFF===\"; git log -3 --format='%h %s' | head -5; echo \"===RESOLVED_FLAG_CHECK===\"; /tmp/muster-verify config show --resolved 2>&1 | head -3; echo \"EXIT=$?\"; /tmp/muster-verify --help 2>&1 | grep -i resolved; echo \"ROOT_RESOLVED_EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "f1aa49a56e8ad51d3e2cbdec456c3f437dda5f4e0f79547867d6790a8816649d"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && git show --stat e03aaa54; echo \"===CONFIRM_REJECTED===\"; /tmp/muster-verify config show --resolved 2>&1 | tail -3",
+          "exit_code": 0,
+          "output_sha": "a12e3181baa0ea070153cb76fd13f360643375abac10b49ea6a9bbd37da705a4"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 30, \"offset\": 1, \"path\": \".gitreins/config.yaml\"}",
+          "exit_code": 0,
+          "output_sha": "ff5deadefb1c5fcf39fada863cb9977945a54970ca96da296f739d69655426c9"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && grep -rnE 'config show [a-z<]' docs/ README.md; echo \"POSARG_GREP_EXIT=$?\"; echo \"===HTML_CHECK===\"; grep -c 'Config Dir' docs/_build/guides/configuration.html; grep -n 'resolved\\|show http' docs/_build/guides/configuration.html | head -5; echo \"HTML_GREP_EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "5060a009237acf2905ed9d37affcf320370c716c826551c8ef09a9ee8d5d2bcb"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && go test -count=1 -run 'TestGenerateDF060ConfigShowReportsStoreLocation|TestRootDispatchesAlias|TestGenerateDF060ProfilelessKeepsLegacyStore' ./internal/builtin/ 2>&1 | tail -5",
+          "exit_code": 0,
+          "output_sha": "1f4a2088009ed56135d4fdeacce80a52fe530edc8fa67d45a567a28ddb006512"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 30, \"offset\": 525, \"path\": \"docs/guides/configuration.md\"}",
+          "exit_code": 0,
+          "output_sha": "67181ac7e53e37539b0f8498521823e988f7f58e55cc1cc564484d02b00bff8d"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 30, \"offset\": 645, \"path\": \"docs/guides/configuration.md\"}",
+          "exit_code": 0,
+          "output_sha": "f059ff5a50dbf9112669d2689213365c865d66388d6b694fdcddec9c2ba62943"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 25, \"offset\": 725, \"path\": \"docs/guides/configuration.md\"}",
+          "exit_code": 0,
+          "output_sha": "230e814a78ae763e7aee620e289dcdb3a56ad566b3a991d7614aebc10b87ecf4"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PROOF A: grep -rn -- '--resolved' docs/ README.md -> exit 1, no output (zero matches). PROOF B: grep -rn 'config show http' docs/ README.md -> exit 1, no output (zero matches).\\nBINARY RUN (built fresh from this commit: go build -o /tmp/muster-verify ./cmd/openapi-cli, BUILD_OK):\\n  bare `config show` prints exactly six lines: Config Dir: /home/kara/.config/muster / Cache Dir: /home/kara/.cache/muster / Data Dir: /home/kara/.local/share/muster / Version: 1.0.0 / \\\"Default Profile: \\\" (empty) / Command Store: /home/kara/.local/share/openapi-cli/commands.json \\u2014 verbatim match with guide lines 190-199.\\n  `config show --profile production` prints the same six lines plus \\\"Active Profile: production (source: flag)\\\" and Command Store under profiles/production/ \\u2014 verbatim match with guide lines 205-213.\\n  `config show --help`: local flags only \\\"-h, --help\\\"; --profile listed under Global Flags \\u2014 matches guide's claim (lines 183-186, 215).\\n  `config show http` (positional): silently ignored, exit 0, same six lines \\u2014 matches guide claim \\\"extra positional words are silently ignored\\\".\\n  `config show --resolved`: \\\"Error: unknown flag: --resolved\\\" exit 1 \\u2014 flag truly does not exist; also `muster-verify --help | grep -i resolved` -> no match.\\ninternal/builtin/config.go:26-46 prints the five fixed lines + resolveStoreForProfile line; Active Profile only when sel.Name != \\\"\\\" (config.go:39-41). resolveStoreForProfile (generate.go:1118) returns per-profile path under profiles/<p>/commands.json.\\nTests: go test -count=1 -run 'TestGenerateDF060ConfigShowReportsStoreLocation|...' ./internal/builtin/ -> ok (0.048s). Prior-stage full suite: exit 0 all packages ok.\\nCommit: e03aaa54 \\\"docs(configuration): describe the real config show output\\\" touched docs/guides/configuration.md + docs/_build/guides/configuration.html; HTML page regenerated (contains 'Config Dir' x2, no '--resolved'/'show http').\\n\", \"key\": \"verified_1\"}",
+          "exit_code": 0,
+          "output_sha": "623f296348b2619fa1e1a17e51530e8f0aa09cd0471da785234761118388ff5e"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && grep -n 'ProfileSource\\(Flag\\|Env\\|Persisted\\|None\\)\\s*=' pkg/config/*.go; MUSTER_PROFILE=envtest /tmp/muster-verify config show | grep 'Active Profile'",
+          "exit_code": 0,
+          "output_sha": "af64ec7baff0d36897782fa59b90db77fc424f99f33793dcc11e24e965c904e1"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && grep -n 'ProfileSource' pkg/config/profile.go | head -8",
+          "exit_code": 0,
+          "output_sha": "9300e5f4d8e6b104664cda37c8c79e5e25b2489dcd7cee78b6ebe60ed6ebf41d"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (criterion index 0, PROOF): (a) grep -rn -- '--resolved' docs/ README.md -> exit 1, zero matches. (b) grep -rn 'config show http' docs/ README.md -> exit 1, zero matches. (c) Guide accuracy proven against a fresh build of ./cmd/openapi-cli from commit e03aaa54: bare `config show` output verbatim-matches guide lines 190-199 (Config Dir/Cache Dir/Data Dir/Version/Default Profile/Command Store = the five fixed lines from internal/builtin/config.go:26-35 plus Command Store at config.go:46); `--profile production` adds 'Active Profile: production (source: flag)' and per-profile store path, verbatim match with guide lines 205-213; `config show --help` shows only -h/--help local + global --profile, matching the guide's flag-surface claim; positional `config show http` silently ignored exit 0 as the guide states; `--resolved` rejected 'Error: unknown flag: --resolved'. Source labels flag/env/persisted match pkg/config/profile.go:31-33 and live run 'Active Profile: envtest (source: env)'. Targeted tests fresh: go test -count=1 -run 'TestGenerateDF060...' ./internal/builtin/ -> ok 0.048s.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "55f813487f00bf0cd7b901ef4ca6a73e3444c987b028834ad0a8adc9a3834e40"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (derived_0, docs/_build page in sync): commit e03aaa54 'docs(configuration): describe the real config show output' touched both docs/guides/configuration.md and docs/_build/guides/configuration.html (git show --stat: 2 files changed, 120 insertions, 46 deletions). The HTML page contains the new content: grep -c 'Config Dir' docs/_build/guides/configuration.html -> 2; the '--resolved'/'show http' strings absent from the md are absent from the html (only innocuous uses of the word 'resolved' in prose, e.g. line 403/761/835). No stale invented-flag content remains in the generated page.\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "d646c916d61d99ead7a066c3b123d75a6658687ea11ab86bad3e0f3a60295939"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (derived_1, no invented flags elsewhere in guide): guide's remaining config show mentions verified in-context: line 182-217 (View Current Configuration section, accurate), line 535 (Cache Dir pointer, Cache Dir is a real printed line), lines 655-659 (Active Profile pointer, line is real and source labels verified live), lines 734-741 (Configuration Validation section: 'config show prints the resolved directory paths, version, and profile selection' \\u2014 accurate, no flags claimed). grep -rnE 'config show [a-z<]' docs/ README.md only hits a historical dogfood note (docs/dogfood/2026-09-25-management-plane.md:59 'nonexistent config show auth' \\u2014 an incident report saying the verb does NOT exist, not a doc claim). No invented flags or positional views anywhere in the guide.\\nFAIL? No \\u2014 all checks passed. Derived criteria verified_derived_0 (build page in sync) and verified_derived_1 (no invented flags elsewhere) both PASS. Single given criterion PASS. Verdict: COMPLETE.\\n\", \"key\": \"verified_derived_1\"}",
+          "exit_code": 0,
+          "output_sha": "219440ff26c26cb6531110bc371c69300e2bd0ea438d98600a6ce168796da94a"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 5495
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "The diff is pure board bookkeeping (REVIEW-MUSTER-17 marked complete in tasks.jsonl with a matching task_completed event appended to events.jsonl); event id increments correctly, evidence run_id 47f339f6 is consistent across both files, and the commit_hash pointing at the graded tip with ci_result SKIP follows the convention already used by REVIEW-MUSTER-16 and REVIEW-MUSTER-19, so no code-level defect is evidenced.",
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 13
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.033s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task+derived",
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.033s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: grep -rn -- '--resolved' docs/ README.md returns zero matches, grep -rn 'config show http' docs/ README.md returns zero matches, and docs/guides/configuration.md describes the actual five-line config show output with no invented flags. FAILIF: either grep still matches, or the guide documents a config show flag or positional view that the binary does not implement.: PROOF greps: `grep -rn -- '--resolved' docs/ README.md` -> exit 1 with no output (zero matches); `grep -rn 'config show http' docs/ README.md` -> exit 1 with no output (zero matches). Guide accuracy proven against a fresh build from this exact commit (`go build -o /tmp/muster-verify ./cmd/openapi-cli` -> BUILD_OK): bare `config show` prints exactly six lines \u2014 Config Dir: /home/kara/.config/muster, Cache Dir: /home/kara/.cache/muster, Data Dir: /home/kara/.local/share/muster, Version: 1.0.0, 'Default Profile: ' (empty), Command Store: /home/kara/.local/share/openapi-cli/commands.json \u2014 verbatim matching the block at docs/guides/configuration.md:190-198; that is the five fixed fmt.Printf lines from internal/builtin/config.go:26-35 plus the Command Store line at config.go:46. `config show --profile production` adds 'Active Profile: production (source: flag)' and moves Command Store under profiles/production/, verbatim matching guide lines 204-213. `config show --help` lists only '-h, --help' locally with '--profile' under Global Flags, matching the guide's claim (lines 183-186, 215). Positional `config show http` is silently ignored (exit 0, same six lines) exactly as guide line 186 states; `config show --resolved` fails with 'Error: unknown flag: --resolved', proving the flag the doc once claimed does not exist. The source labels the guide documents (flag/env/persisted) match pkg/config/profile.go:31-33, and MUSTER_PROFILE=envtest run printed 'Active Profile: envtest (source: env)'. Tests run fresh this session: `go test -count=1 -run 'TestGenerateDF060ConfigShowReportsStoreLocation|TestRootDispatchesAlias|TestGenerateDF060ProfilelessKeepsLegacyStore' ./internal/builtin/` -> 'ok github.com/wojons/muster/internal/builtin 0.048s'; prior-stage full suite exit 0 with all packages ok.\n  \u2713 derived: the generated docs/_build/guides/configuration.html page is regenerated in the same change so the published HTML matches the corrected markdown: git show --stat e03aaa54 ('docs(configuration): describe the real config show output', the DOC-21 commit) lists both docs/guides/configuration.md and docs/_build/guides/configuration.html (2 files changed, 120 insertions(+), 46 deletions(-)). The HTML contains the new content: grep -c 'Config Dir' docs/_build/guides/configuration.html -> 2, and neither the literal '--resolved' flag string nor 'show http' appears in the HTML (only innocuous prose uses of the word 'resolved' at html lines 201/403/761/835).\n  \u2713 derived: no other passage in docs/guides/configuration.md or README.md documents a config show flag or positional view the binary lacks (grep provenance of the remaining 'config show' mentions): All 13 'config show' mentions in the guide checked in context: lines 182-217 (View Current Configuration \u2014 verified verbatim against the binary), 231-234 and 426 (no `set` verb \u2014 confirmed: `config` only registers `show` and `profile`, internal/builtin/config.go:22-48), 273 and 734-741 (Validation \u2014 claims config show prints paths/version/profile selection only, which matches the code), 535 (points at the real 'Cache Dir:' line), 655-659 (points at the real 'Active Profile:' line, source labels verified live). `grep -rnE 'config show [a-z<]' docs/ README.md` hits only docs/dogfood/2026-09-25-management-plane.md:59 ('nonexistent `config show auth`') \u2014 an incident note stating a verb does NOT exist, not a documented claim. README.md has zero 'config show' occurrences matching a flag or positional view.\nThe DOC-21 commit fully removes the invented '--resolved' flag and 'config show http' section view from docs and README (both proof greps return zero matches) and the guide's six-line and seven-line blocks verbatim-match a freshly built binary's real config show output, with no invented flags anywhere in the guide. [uncovered failure paths: failure mode 0 (the verbatim six-line block in the guide silently rots if `config show` output changes again (e.g. a line added or renamed), recreating the exact defect DOC-21 fixed \u2014 no doc-vs-binary parity test or grep guard exists in CI to catch it): detected_by is empty \u2014 uncovered failure path]\n\nReview scope: repo-read (whole worktree; criteria source: task+derived)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-02T04:09:03.465460",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-02T04:09:03.543189+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 67233,
+        "truncated": false,
+        "source": "git show b7e6cacb88bd"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 18024,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "DOC-21"
+  }
+}

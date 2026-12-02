@@ -1,0 +1,267 @@
+{
+  "task_id": "REVIEW-MUSTER-17",
+  "task_title": "generate output: state the number of registered commands",
+  "task_criteria": [
+    "PROOF: go test ./internal/builtin/ -count=1 passes at the committed tip, and internal/builtin/generate.go emits a total count of registered commands in its success summary (not only per-command lines). FAILIF: internal/builtin/generate.go still prints only per-command Registered command lines and no total command count."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "b7e6cacb88bd66e2524a1f3b19326c2bd7ef71ee",
+  "pass_class": "degraded",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "c794de5054ec15d6e7d91c83edc06ce6699a18e2b8247836089b1cdf16b2561a",
+  "working_tree_dirty_path_count": 0,
+  "items": [
+    {
+      "criterion": "PROOF: go test ./internal/builtin/ -count=1 passes at the committed tip, and internal/builtin/generate.go emits a total count of registered commands in its success summary (not only per-command lines). FAILIF: internal/builtin/generate.go still prints only per-command Registered command lines and no total command count.",
+      "status": "PASS",
+      "detail": "(1) Fresh run at committed tip (working tree clean; commit 2b360b04 'fix(generate): report the registered command total in generate output' is an ancestor of HEAD): `go test ./internal/builtin/ -count=1` exit_code=0, decisive line 'ok  github.com/wojons/muster/internal/builtin\t11.229s'. (2) internal/builtin/generate.go:1020 emits the total in the success summary: fmt.Fprintf(&b, \"\\n\u2713 Success! %d commands registered and persisted\\n\", len(leaves)) where leaves comes from flattenLeafCommands(commands) (generate.go:968-987) \u2014 the registered leaf-operation count, matching commandsToMetadata's persisted set. (3) The summary is not only per-command lines: it has per-group lines '\u2713 Registered command group: %s' (generate.go:1010) \u2014 the old 'Registered command' mislabel is gone (grep over internal/builtin/*.go finds no 'Registered command:' line) \u2014 plus the single total line and a name preview capped at 10 with '... and %d more' (generate.go:1024-1031). (4) Dedicated regression tests internal/builtin/generate_summary_test.go:41-63 require '\u2713 Success! 7 commands registered and persisted', require.NotContains '\u2713 Registered command: health/projects', and require exactly 1 occurrence of 'commands registered and persisted'; verbose run: TestGenerateRegistrationSummaryStatesCommandTotal_REVIEWMUSTER17 --- PASS, TestGenerateRegistrationSummaryPreviewCap_REVIEWMUSTER17 --- PASS, exit_code=0. [resolution 0.35; internal/builtin/generate.go]"
+    },
+    {
+      "criterion": "The total-carrying summary is reachable from the real CLI entrypoint (printed on an actual `generate` run), and the stated total agrees with the persisted command count.",
+      "status": "PASS",
+      "detail": "Entry chain: cmd/openapi-cli/main.go:150 rootCmd := builtin.NewRootCommandWithAudit(...) \u2192 internal/builtin/root.go:120 root.AddCommand(newGenerateCommand(cfg)) \u2192 internal/builtin/generate.go:195-198 if cmd.Parent() != nil { ...; fmt.Print(generateRegistrationSummary(commands)) }. Parent is always non-nil in the real CLI because the command is added to root before Execute, so the summary prints on every generate run. The total agrees with persistence: flattenLeafCommands walks the same commands slice that commandsToMetadata (generate.go:250) persists, as documented at generate.go:995-1003, and the package suite (which includes discoverable_df061_test.go:136 asserting 'the summary must state the registered command total (REVIEW-MUSTER-17)') reported 'ok' in the fresh -count=1 run.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.031s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n10:52PM INF scanned ~32891509 bytes (32.89 MB) in 2.25s\n10:52PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.031s\nok  \tgithub.com/wojons/muster/cmd/daemon\t20.844s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t22.236s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.276s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.016s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t12.737s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.087s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.194s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.164s\nok  \tgithub.com/wojons/muster/internal/builtin\t13.625s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.187s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.013s\nok  \tgithub.com/wojons/muster/internal/version\t0.033s\nok  \tgithub.com/wojons/muster/packaging\t0.096s\nok  \tgithub.com/wojons/muster/pkg/auth\t8.391s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.261s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.394s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.005s\nok  \tgithub.com/wojons/muster/pkg/client\t5.403s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.732s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.457s\nok  \tgithub.com/wojons/muster/pkg/config\t0.043s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.495s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.014s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.008s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.649s\nok  \tgithub.com/wojons/muster/pkg/log\t0.005s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.081s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.006s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.259s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.005s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.754s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.337s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.375s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.789s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.945s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.228s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.457s\nok  \tgithub.com/wojons/muster/pkg/repository\t1.797s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.118s\nok  \tgithub.com/wojons/muster/pkg/request\t17.790s\nok  \tgithub.com/wojons/muster/pkg/response\t0.004s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.067s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.252s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.004s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.006s\nok  \tgithub.com/wojons/muster/test/docker\t1.927s\nok  \tgithub.com/wojons/muster/test/e2e\t11.444s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.019s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.012s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.055s\nok  \tgithub.com/wojons/muster/test/production\t5.762s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.020s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: go test ./internal/builtin/ -count=1 passes at the committed tip, and internal/builtin/generate.go emits a total count of registered commands in its success summary (not only per-command lines). FAILIF: internal/builtin/generate.go still prints only per-command Registered command lines and no total command count.: (1) Fresh run at committed tip (working tree clean; commit 2b360b04 'fix(generate): report the registered command total in generate output' is an ancestor of HEAD): `go test ./internal/builtin/ -count=1` exit_code=0, decisive line 'ok  github.com/wojons/muster/internal/builtin\t11.229s'. (2) internal/builtin/generate.go:1020 emits the total in the success summary: fmt.Fprintf(&b, \"\\n\u2713 Success! %d commands registered and persisted\\n\", len(leaves)) where leaves comes from flattenLeafCommands(commands) (generate.go:968-987) \u2014 the registered leaf-operation count, matching commandsToMetadata's persisted set. (3) The summary is not only per-command lines: it has per-group lines '\u2713 Registered command group: %s' (generate.go:1010) \u2014 the old 'Registered command' mislabel is gone (grep over internal/builtin/*.go finds no 'Registered command:' line) \u2014 plus the single total line and a name preview capped at 10 with '... and %d more' (generate.go:1024-1031). (4) Dedicated regression tests internal/builtin/generate_summary_test.go:41-63 require '\u2713 Success! 7 commands registered and persisted', require.NotContains '\u2713 Registered command: health/projects', and require exactly 1 occurrence of 'commands registered and persisted'; verbose run: TestGenerateRegistrationSummaryStatesCommandTotal_REVIEWMUSTER17 --- PASS, TestGenerateRegistrationSummaryPreviewCap_REVIEWMUSTER17 --- PASS, exit_code=0. [resolution 0.35; internal/builtin/generate.go]\n  \u2713 The total-carrying summary is reachable from the real CLI entrypoint (printed on an actual `generate` run), and the stated total agrees with the persisted command count.: Entry chain: cmd/openapi-cli/main.go:150 rootCmd := builtin.NewRootCommandWithAudit(...) \u2192 internal/builtin/root.go:120 root.AddCommand(newGenerateCommand(cfg)) \u2192 internal/builtin/generate.go:195-198 if cmd.Parent() != nil { ...; fmt.Print(generateRegistrationSummary(commands)) }. Parent is always non-nil in the real CLI because the command is added to root before Execute, so the summary prints on every generate run. The total agrees with persistence: flattenLeafCommands walks the same commands slice that commandsToMetadata (generate.go:250) persists, as documented at generate.go:995-1003, and the package suite (which includes discoverable_df061_test.go:136 asserting 'the summary must state the registered command total (REVIEW-MUSTER-17)') reported 'ok' in the fresh -count=1 run.\ngo test ./internal/builtin/ -count=1 passes at the committed tip (exit 0, 'ok .../internal/builtin 11.229s') and generate.go:1020 emits '\u2713 Success! %d commands registered and persisted' as a total in the success summary alongside per-group lines, with dedicated passing regression tests and a verified reachability chain from the CLI entrypoint.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: go test ./internal/builtin/ -count=1 passes at the committed tip, and internal/builtin/generate.go emits a total count of registered commands in its success summary (not only per-command lines). FAILIF: internal/builtin/generate.go still prints only per-command Registered command lines and no total command count.: (1) Fresh run at committed tip (working tree clean; commit 2b360b04 'fix(generate): report the registered command total in generate output' is an ancestor of HEAD): `go test ./internal/builtin/ -count=1` exit_code=0, decisive line 'ok  github.com/wojons/muster/internal/builtin\t11.229s'. (2) internal/builtin/generate.go:1020 emits the total in the success summary: fmt.Fprintf(&b, \"\\n\u2713 Success! %d commands registered and persisted\\n\", len(leaves)) where leaves comes from flattenLeafCommands(commands) (generate.go:968-987) \u2014 the registered leaf-operation count, matching commandsToMetadata's persisted set. (3) The summary is not only per-command lines: it has per-group lines '\u2713 Registered command group: %s' (generate.go:1010) \u2014 the old 'Registered command' mislabel is gone (grep over internal/builtin/*.go finds no 'Registered command:' line) \u2014 plus the single total line and a name preview capped at 10 with '... and %d more' (generate.go:1024-1031). (4) Dedicated regression tests internal/builtin/generate_summary_test.go:41-63 require '\u2713 Success! 7 commands registered and persisted', require.NotContains '\u2713 Registered command: health/projects', and require exactly 1 occurrence of 'commands registered and persisted'; verbose run: TestGenerateRegistrationSummaryStatesCommandTotal_REVIEWMUSTER17 --- PASS, TestGenerateRegistrationSummaryPreviewCap_REVIEWMUSTER17 --- PASS, exit_code=0. [resolution 0.35; internal/builtin/generate.go]\n  \u2713 The total-carrying summary is reachable from the real CLI entrypoint (printed on an actual `generate` run), and the stated total agrees with the persisted command count.: Entry chain: cmd/openapi-cli/main.go:150 rootCmd := builtin.NewRootCommandWithAudit(...) \u2192 internal/builtin/root.go:120 root.AddCommand(newGenerateCommand(cfg)) \u2192 internal/builtin/generate.go:195-198 if cmd.Parent() != nil { ...; fmt.Print(generateRegistrationSummary(commands)) }. Parent is always non-nil in the real CLI because the command is added to root before Execute, so the summary prints on every generate run. The total agrees with persistence: flattenLeafCommands walks the same commands slice that commandsToMetadata (generate.go:250) persists, as documented at generate.go:995-1003, and the package suite (which includes discoverable_df061_test.go:136 asserting 'the summary must state the registered command total (REVIEW-MUSTER-17)') reported 'ok' in the fresh -count=1 run.\ngo test ./internal/builtin/ -count=1 passes at the committed tip (exit 0, 'ok .../internal/builtin 11.229s') and generate.go:1020 emits '\u2713 Success! %d commands registered and persisted' as a total in the success summary alongside per-group lines, with dedicated passing regression tests and a verified reachability chain from the CLI entrypoint.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: go test ./internal/builtin/ -count=1 passes at the committed tip, and internal/builtin/generate.go emits a total count of registered commands in its success summary (not only per-command lines). FAILIF: internal/builtin/generate.go still prints only per-command Registered command lines and no total command count.",
+                "status": "PASS",
+                "detail": "(1) Fresh run at committed tip (working tree clean; commit 2b360b04 'fix(generate): report the registered command total in generate output' is an ancestor of HEAD): `go test ./internal/builtin/ -count=1` exit_code=0, decisive line 'ok  github.com/wojons/muster/internal/builtin\t11.229s'. (2) internal/builtin/generate.go:1020 emits the total in the success summary: fmt.Fprintf(&b, \"\\n\u2713 Success! %d commands registered and persisted\\n\", len(leaves)) where leaves comes from flattenLeafCommands(commands) (generate.go:968-987) \u2014 the registered leaf-operation count, matching commandsToMetadata's persisted set. (3) The summary is not only per-command lines: it has per-group lines '\u2713 Registered command group: %s' (generate.go:1010) \u2014 the old 'Registered command' mislabel is gone (grep over internal/builtin/*.go finds no 'Registered command:' line) \u2014 plus the single total line and a name preview capped at 10 with '... and %d more' (generate.go:1024-1031). (4) Dedicated regression tests internal/builtin/generate_summary_test.go:41-63 require '\u2713 Success! 7 commands registered and persisted', require.NotContains '\u2713 Registered command: health/projects', and require exactly 1 occurrence of 'commands registered and persisted'; verbose run: TestGenerateRegistrationSummaryStatesCommandTotal_REVIEWMUSTER17 --- PASS, TestGenerateRegistrationSummaryPreviewCap_REVIEWMUSTER17 --- PASS, exit_code=0. [resolution 0.35; internal/builtin/generate.go]",
+                "resolution_probability": 0.35,
+                "cited_path": "internal/builtin/generate.go"
+              },
+              {
+                "criterion": "The total-carrying summary is reachable from the real CLI entrypoint (printed on an actual `generate` run), and the stated total agrees with the persisted command count.",
+                "status": "PASS",
+                "detail": "Entry chain: cmd/openapi-cli/main.go:150 rootCmd := builtin.NewRootCommandWithAudit(...) \u2192 internal/builtin/root.go:120 root.AddCommand(newGenerateCommand(cfg)) \u2192 internal/builtin/generate.go:195-198 if cmd.Parent() != nil { ...; fmt.Print(generateRegistrationSummary(commands)) }. Parent is always non-nil in the real CLI because the command is added to root before Execute, so the summary prints on every generate run. The total agrees with persistence: flattenLeafCommands walks the same commands slice that commandsToMetadata (generate.go:250) persists, as documented at generate.go:995-1003, and the package suite (which includes discoverable_df061_test.go:136 asserting 'the summary must state the registered command total (REVIEW-MUSTER-17)') reported 'ok' in the fresh -count=1 run.",
+                "derived": true
+              }
+            ],
+            "summary": "go test ./internal/builtin/ -count=1 passes at the committed tip (exit 0, 'ok .../internal/builtin 11.229s') and generate.go:1020 emits '\u2713 Success! %d commands registered and persisted' as a total in the success summary alongside per-group lines, with dedicated passing regression tests and a verified reachability chain from the CLI entrypoint.",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 6820
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 6820
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"REVIEW-MUSTER-17\"}",
+          "exit_code": 0,
+          "output_sha": "d05938df36abc54eec8c120c3d8a58de38a1733cea7fb19db47ee629e61e1ec0"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/builtin/generate.go\"}",
+          "exit_code": 0,
+          "output_sha": "738de647ec626c8d0ecd629418446ec60b1d6c5d222faef036f61609f9bfec16"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/builtin/ -count=1 2>&1 | tail -20; echo \"EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "cabb3e41bf2f39caf6847494b6ca4a2fd538677e3454a361b59259fc7c566cfb"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"internal/builtin/*.go\", \"regex\": \"generateRegistrationSummary|Registered command|total|Total\"}",
+          "exit_code": 0,
+          "output_sha": "3ce7bb21457dec2e03a5eb009c19d56dbeb9cfa6210efec7aee65618ada2e232"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 100, \"offset\": 985, \"path\": \"internal/builtin/generate.go\"}",
+          "exit_code": 0,
+          "output_sha": "b865c1fbafe948da3c2d808226efee918a5a39a93d3712d224fb6a58dd05faf5"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/builtin/generate_summary_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "8d470b4bc7f6cf4ba008ca5fdf14451481ecf79d93a44c0018b36f2ea05232f5"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 30, \"offset\": 960, \"path\": \"internal/builtin/generate.go\"}",
+          "exit_code": 0,
+          "output_sha": "53d2a462b09d4bd709193a7aa89c9cbcee2ac72129f55128a8849505e84d92af"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/builtin/ -run 'TestGenerateRegistrationSummary' -count=1 -v 2>&1 | tail -15; echo \"EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "aafe1e8e9ec730b0671ecc19418086725a886f037e32ba6b312a6e08bd33864d"
+        },
+        {
+          "tool": "run_command",
+          "command": "git status --porcelain | head -5; echo \"---\"; git log --oneline -3 -- internal/builtin/generate.go; echo \"---\"; git log --oneline -3 -- internal/builtin/generate_summary_test.go; echo \"---\"; git show HEAD --stat --oneline | head -8",
+          "exit_code": 0,
+          "output_sha": "bce9fa3d036cd5aca4c7c806cd2db51c700fe42045602b09bcbbf5d9e71749e8"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: (1) `go test ./internal/builtin/ -count=1` exit_code=0, output \\\"ok  github.com/wojons/muster/internal/builtin 11.229s\\\". (2) internal/builtin/generate.go:1020 emits total: fmt.Fprintf(&b, \\\"\\\\n\\u2713 Success! %d commands registered and persisted\\\\n\\\", len(leaves)) \\u2014 len(leaves) is the registered leaf-command count from flattenLeafCommands (generate.go:968-987). (3) Not only per-command lines: summary also has per-group lines \\\"\\u2713 Registered command group: %s\\\" (generate.go:1010) plus the total line and a preview with \\\"... and %d more\\\" cap. (4) FAILIF negated: dedicated test internal/builtin/generate_summary_test.go:41-63 requires \\\"\\u2713 Success! 7 commands registered and persisted\\\", NotContains \\\"\\u2713 Registered command: <group>\\\", and exactly 1 occurrence of \\\"commands registered and persisted\\\". Verbose run: TestGenerateRegistrationSummaryStatesCommandTotal_REVIEWMUSTER17 PASS, TestGenerateRegistrationSummaryPreviewCap_REVIEWMUSTER17 PASS, EXIT=0.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "b1c7c2cee3fd64d18337abfa7fd1d2eac1cfdf0102d21c3ef355fd6215753bad"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"**/*.go\", \"regex\": \"newGenerateCommand\"}",
+          "exit_code": 0,
+          "output_sha": "f0a39977a393b1e9f1914c349c8b9ddac4dce486e18f639497bb2ec68edb7ea2"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"cmd/**/*.go\", \"regex\": \"builtin\\\\.NewRoot|NewRootCommand|Execute\\\\(\"}",
+          "exit_code": 0,
+          "output_sha": "7ab69db4ac267d04b366f23d075a772f716e73c998d18c67659e9b7faffd6bf3"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 30, \"offset\": 105, \"path\": \"internal/builtin/root.go\"}",
+          "exit_code": 0,
+          "output_sha": "4853d937fe980068fcba637aa8dced9d72eb22d778a0c765aaa1a9ea55879e63"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: generateRegistrationSummary's total line is reachable from the CLI entrypoint: cmd/openapi-cli/main.go:150 calls builtin.NewRootCommandWithAudit; internal/builtin/root.go:120 calls root.AddCommand(newGenerateCommand(cfg)); internal/builtin/generate.go:195-198 prints generateRegistrationSummary(commands) whenever cmd.Parent() != nil \\u2014 which always holds for the real CLI since the command is added to root before any RunE. Also confirmed no stale per-command \\\"Registered command:\\\" lines remain: grep over internal/builtin/*.go shows only \\\"Registered command group:\\\" (generate.go:1010) plus the total. Full package run covers the integration assertion too (discoverable_df061_test.go:136 asserts \\\"the summary must state the registered command total (REVIEW-MUSTER-17)\\\") \\u2014 package reported \\\"ok\\\".\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "03b0be72377e5eae587f522d2db8cde052304bd2d4336b6d403613624b56fae8"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 6820
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "",
+    "error": "unparseable reviewer reply: no parseable JSON object in reply: ''",
+    "raw_reply": "",
+    "retry": {
+      "count": 1,
+      "raw_reply": "",
+      "reduced_input": true,
+      "input": "reduced"
+    },
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 13
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.031s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task+derived",
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.031s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: go test ./internal/builtin/ -count=1 passes at the committed tip, and internal/builtin/generate.go emits a total count of registered commands in its success summary (not only per-command lines). FAILIF: internal/builtin/generate.go still prints only per-command Registered command lines and no total command count.: (1) Fresh run at committed tip (working tree clean; commit 2b360b04 'fix(generate): report the registered command total in generate output' is an ancestor of HEAD): `go test ./internal/builtin/ -count=1` exit_code=0, decisive line 'ok  github.com/wojons/muster/internal/builtin\t11.229s'. (2) internal/builtin/generate.go:1020 emits the total in the success summary: fmt.Fprintf(&b, \"\\n\u2713 Success! %d commands registered and persisted\\n\", len(leaves)) where leaves comes from flattenLeafCommands(commands) (generate.go:968-987) \u2014 the registered leaf-operation count, matching commandsToMetadata's persisted set. (3) The summary is not only per-command lines: it has per-group lines '\u2713 Registered command group: %s' (generate.go:1010) \u2014 the old 'Registered command' mislabel is gone (grep over internal/builtin/*.go finds no 'Registered command:' line) \u2014 plus the single total line and a name preview capped at 10 with '... and %d more' (generate.go:1024-1031). (4) Dedicated regression tests internal/builtin/generate_summary_test.go:41-63 require '\u2713 Success! 7 commands registered and persisted', require.NotContains '\u2713 Registered command: health/projects', and require exactly 1 occurrence of 'commands registered and persisted'; verbose run: TestGenerateRegistrationSummaryStatesCommandTotal_REVIEWMUSTER17 --- PASS, TestGenerateRegistrationSummaryPreviewCap_REVIEWMUSTER17 --- PASS, exit_code=0. [resolution 0.35; internal/builtin/generate.go]\n  \u2713 The total-carrying summary is reachable from the real CLI entrypoint (printed on an actual `generate` run), and the stated total agrees with the persisted command count.: Entry chain: cmd/openapi-cli/main.go:150 rootCmd := builtin.NewRootCommandWithAudit(...) \u2192 internal/builtin/root.go:120 root.AddCommand(newGenerateCommand(cfg)) \u2192 internal/builtin/generate.go:195-198 if cmd.Parent() != nil { ...; fmt.Print(generateRegistrationSummary(commands)) }. Parent is always non-nil in the real CLI because the command is added to root before Execute, so the summary prints on every generate run. The total agrees with persistence: flattenLeafCommands walks the same commands slice that commandsToMetadata (generate.go:250) persists, as documented at generate.go:995-1003, and the package suite (which includes discoverable_df061_test.go:136 asserting 'the summary must state the registered command total (REVIEW-MUSTER-17)') reported 'ok' in the fresh -count=1 run.\ngo test ./internal/builtin/ -count=1 passes at the committed tip (exit 0, 'ok .../internal/builtin 11.229s') and generate.go:1020 emits '\u2713 Success! %d commands registered and persisted' as a total in the success summary alongside per-group lines, with dedicated passing regression tests and a verified reachability chain from the CLI entrypoint.\n\nReview scope: repo-read (whole worktree; criteria source: task+derived)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-02T03:56:11.523055",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-02T03:56:11.612629+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 67233,
+        "truncated": false,
+        "source": "git show b7e6cacb88bd"
+      }
+    ],
+    "task_id": "REVIEW-MUSTER-17"
+  }
+}

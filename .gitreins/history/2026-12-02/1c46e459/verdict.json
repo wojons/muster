@@ -1,0 +1,243 @@
+{
+  "task_id": "REVIEW-MUSTER-17",
+  "task_title": "generate output: state the number of registered commands",
+  "task_criteria": [
+    "PROOF: go test ./internal/builtin/ -count=1 passes at the committed tip, and internal/builtin/generate.go emits a total count of registered commands in its success summary (not only per-command lines). FAILIF: internal/builtin/generate.go still prints only per-command Registered command lines and no total command count."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "b7e6cacb88bd66e2524a1f3b19326c2bd7ef71ee",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "2ac163f80b04931194642cf167c7a49a5c4544444dbcf35fa639b42252128aaa",
+  "working_tree_dirty_path_count": 2,
+  "items": [
+    {
+      "criterion": "PROOF: go test ./internal/builtin/ -count=1 passes at the committed tip, and internal/builtin/generate.go emits a total count of registered commands in its success summary (not only per-command lines). FAILIF: internal/builtin/generate.go still prints only per-command Registered command lines and no total command count.",
+      "status": "PASS",
+      "detail": "Test proof: `go test ./internal/builtin/ -count=1` exit_code=0 with output \"ok  github.com/wojons/muster/internal/builtin\t10.527s\" (cache defeated via -count=1); targeted run `go test ./internal/builtin/ -count=1 -run REVIEWMUSTER17 -v` shows \"--- PASS: TestGenerateRegistrationSummaryStatesCommandTotal_REVIEWMUSTER17\" and \"--- PASS: TestGenerateRegistrationSummaryPreviewCap_REVIEWMUSTER17\". Code proof: internal/builtin/generate.go:1013 emits the total \"\\n\u2713 Success! %d commands registered and persisted\\n\" (len(leaves)), where leaves = flattenLeafCommands(commands) (generate.go:1006) counts registered leaf operations. FAILIF does not hold: per-line output at generate.go:1010 is \"\u2713 Registered command group: %s\" (top-level groups), not the old bare \"Registered command\", and generate_summary_test.go:48-49 asserts NotContains \"\u2713 Registered command: health/projects\". Tip is clean: git log shows commit 2b360b04 \"fix(generate): report the registered command total in generate output\" and `git status --porcelain internal/builtin/` is empty. [resolution 0.36; internal/builtin/generate.go]"
+    },
+    {
+      "criterion": "The total is reachable from the real CLI path and counts registered leaf commands, not groups (derived)",
+      "status": "PASS",
+      "detail": "Reachability: generate.go:190-197 adds every generated command to the parent (cmd.Parent().AddCommand) and prints generateRegistrationSummary(commands) when a parent exists; the stated total (generate.go:1013) is len(flattenLeafCommands(commands)) over the exact slice registered, and per generate.go:1003 it agrees with the 'Command count' that generate --list reports. End-to-end integration proof: internal/builtin/discoverable_df061_test.go:135-136 drives the real root command's generate RunE (root.Find(\"generate\"), captured stdout) and asserts the output contains \"\u2713 Success! 2 commands registered and persisted\" with the message explicitly citing REVIEW-MUSTER-17 \u2014 passing in the full -count=1 run.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.039s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n11:00PM INF scanned ~32892590 bytes (32.89 MB) in 3.64s\n11:00PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.039s\nok  \tgithub.com/wojons/muster/cmd/daemon\t22.883s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t25.915s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.400s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.018s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t14.243s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.114s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.321s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.168s\nok  \tgithub.com/wojons/muster/internal/builtin\t11.926s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.605s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.014s\nok  \tgithub.com/wojons/muster/internal/version\t0.050s\nok  \tgithub.com/wojons/muster/packaging\t0.418s\nok  \tgithub.com/wojons/muster/pkg/auth\t14.730s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.276s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.403s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.024s\nok  \tgithub.com/wojons/muster/pkg/client\t6.231s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.628s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.534s\nok  \tgithub.com/wojons/muster/pkg/config\t0.071s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.573s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.025s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.020s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.513s\nok  \tgithub.com/wojons/muster/pkg/log\t0.030s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.456s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.032s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.451s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.009s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.778s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.807s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.617s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.654s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t1.042s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.108s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.479s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.125s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.172s\nok  \tgithub.com/wojons/muster/pkg/request\t17.944s\nok  \tgithub.com/wojons/muster/pkg/response\t0.045s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.088s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.462s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.006s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.011s\nok  \tgithub.com/wojons/muster/test/docker\t4.062s\nok  \tgithub.com/wojons/muster/test/e2e\t12.425s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.026s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.026s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.116s\nok  \tgithub.com/wojons/muster/test/production\t7.981s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.019s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: go test ./internal/builtin/ -count=1 passes at the committed tip, and internal/builtin/generate.go emits a total count of registered commands in its success summary (not only per-command lines). FAILIF: internal/builtin/generate.go still prints only per-command Registered command lines and no total command count.: Test proof: `go test ./internal/builtin/ -count=1` exit_code=0 with output \"ok  github.com/wojons/muster/internal/builtin\t10.527s\" (cache defeated via -count=1); targeted run `go test ./internal/builtin/ -count=1 -run REVIEWMUSTER17 -v` shows \"--- PASS: TestGenerateRegistrationSummaryStatesCommandTotal_REVIEWMUSTER17\" and \"--- PASS: TestGenerateRegistrationSummaryPreviewCap_REVIEWMUSTER17\". Code proof: internal/builtin/generate.go:1013 emits the total \"\\n\u2713 Success! %d commands registered and persisted\\n\" (len(leaves)), where leaves = flattenLeafCommands(commands) (generate.go:1006) counts registered leaf operations. FAILIF does not hold: per-line output at generate.go:1010 is \"\u2713 Registered command group: %s\" (top-level groups), not the old bare \"Registered command\", and generate_summary_test.go:48-49 asserts NotContains \"\u2713 Registered command: health/projects\". Tip is clean: git log shows commit 2b360b04 \"fix(generate): report the registered command total in generate output\" and `git status --porcelain internal/builtin/` is empty. [resolution 0.36; internal/builtin/generate.go]\n  \u2713 The total is reachable from the real CLI path and counts registered leaf commands, not groups (derived): Reachability: generate.go:190-197 adds every generated command to the parent (cmd.Parent().AddCommand) and prints generateRegistrationSummary(commands) when a parent exists; the stated total (generate.go:1013) is len(flattenLeafCommands(commands)) over the exact slice registered, and per generate.go:1003 it agrees with the 'Command count' that generate --list reports. End-to-end integration proof: internal/builtin/discoverable_df061_test.go:135-136 drives the real root command's generate RunE (root.Find(\"generate\"), captured stdout) and asserts the output contains \"\u2713 Success! 2 commands registered and persisted\" with the message explicitly citing REVIEW-MUSTER-17 \u2014 passing in the full -count=1 run.\ngenerate.go:1013 prints the registered-command total in the success summary and relabels group lines, with both REVIEW-MUSTER-17 tests and the full ./internal/builtin/ package passing at the clean committed tip (go test -count=1 exit 0).",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: go test ./internal/builtin/ -count=1 passes at the committed tip, and internal/builtin/generate.go emits a total count of registered commands in its success summary (not only per-command lines). FAILIF: internal/builtin/generate.go still prints only per-command Registered command lines and no total command count.: Test proof: `go test ./internal/builtin/ -count=1` exit_code=0 with output \"ok  github.com/wojons/muster/internal/builtin\t10.527s\" (cache defeated via -count=1); targeted run `go test ./internal/builtin/ -count=1 -run REVIEWMUSTER17 -v` shows \"--- PASS: TestGenerateRegistrationSummaryStatesCommandTotal_REVIEWMUSTER17\" and \"--- PASS: TestGenerateRegistrationSummaryPreviewCap_REVIEWMUSTER17\". Code proof: internal/builtin/generate.go:1013 emits the total \"\\n\u2713 Success! %d commands registered and persisted\\n\" (len(leaves)), where leaves = flattenLeafCommands(commands) (generate.go:1006) counts registered leaf operations. FAILIF does not hold: per-line output at generate.go:1010 is \"\u2713 Registered command group: %s\" (top-level groups), not the old bare \"Registered command\", and generate_summary_test.go:48-49 asserts NotContains \"\u2713 Registered command: health/projects\". Tip is clean: git log shows commit 2b360b04 \"fix(generate): report the registered command total in generate output\" and `git status --porcelain internal/builtin/` is empty. [resolution 0.36; internal/builtin/generate.go]\n  \u2713 The total is reachable from the real CLI path and counts registered leaf commands, not groups (derived): Reachability: generate.go:190-197 adds every generated command to the parent (cmd.Parent().AddCommand) and prints generateRegistrationSummary(commands) when a parent exists; the stated total (generate.go:1013) is len(flattenLeafCommands(commands)) over the exact slice registered, and per generate.go:1003 it agrees with the 'Command count' that generate --list reports. End-to-end integration proof: internal/builtin/discoverable_df061_test.go:135-136 drives the real root command's generate RunE (root.Find(\"generate\"), captured stdout) and asserts the output contains \"\u2713 Success! 2 commands registered and persisted\" with the message explicitly citing REVIEW-MUSTER-17 \u2014 passing in the full -count=1 run.\ngenerate.go:1013 prints the registered-command total in the success summary and relabels group lines, with both REVIEW-MUSTER-17 tests and the full ./internal/builtin/ package passing at the clean committed tip (go test -count=1 exit 0).",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: go test ./internal/builtin/ -count=1 passes at the committed tip, and internal/builtin/generate.go emits a total count of registered commands in its success summary (not only per-command lines). FAILIF: internal/builtin/generate.go still prints only per-command Registered command lines and no total command count.",
+                "status": "PASS",
+                "detail": "Test proof: `go test ./internal/builtin/ -count=1` exit_code=0 with output \"ok  github.com/wojons/muster/internal/builtin\t10.527s\" (cache defeated via -count=1); targeted run `go test ./internal/builtin/ -count=1 -run REVIEWMUSTER17 -v` shows \"--- PASS: TestGenerateRegistrationSummaryStatesCommandTotal_REVIEWMUSTER17\" and \"--- PASS: TestGenerateRegistrationSummaryPreviewCap_REVIEWMUSTER17\". Code proof: internal/builtin/generate.go:1013 emits the total \"\\n\u2713 Success! %d commands registered and persisted\\n\" (len(leaves)), where leaves = flattenLeafCommands(commands) (generate.go:1006) counts registered leaf operations. FAILIF does not hold: per-line output at generate.go:1010 is \"\u2713 Registered command group: %s\" (top-level groups), not the old bare \"Registered command\", and generate_summary_test.go:48-49 asserts NotContains \"\u2713 Registered command: health/projects\". Tip is clean: git log shows commit 2b360b04 \"fix(generate): report the registered command total in generate output\" and `git status --porcelain internal/builtin/` is empty. [resolution 0.36; internal/builtin/generate.go]",
+                "resolution_probability": 0.36,
+                "cited_path": "internal/builtin/generate.go"
+              },
+              {
+                "criterion": "The total is reachable from the real CLI path and counts registered leaf commands, not groups (derived)",
+                "status": "PASS",
+                "detail": "Reachability: generate.go:190-197 adds every generated command to the parent (cmd.Parent().AddCommand) and prints generateRegistrationSummary(commands) when a parent exists; the stated total (generate.go:1013) is len(flattenLeafCommands(commands)) over the exact slice registered, and per generate.go:1003 it agrees with the 'Command count' that generate --list reports. End-to-end integration proof: internal/builtin/discoverable_df061_test.go:135-136 drives the real root command's generate RunE (root.Find(\"generate\"), captured stdout) and asserts the output contains \"\u2713 Success! 2 commands registered and persisted\" with the message explicitly citing REVIEW-MUSTER-17 \u2014 passing in the full -count=1 run.",
+                "derived": true
+              }
+            ],
+            "summary": "generate.go:1013 prints the registered-command total in the success summary and relabels group lines, with both REVIEW-MUSTER-17 tests and the full ./internal/builtin/ package passing at the clean committed tip (go test -count=1 exit 0).",
+            "provenance": {
+              "model": "glm-5.3-flash",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 6821
+            }
+          }
+        }
+      ],
+      "model": "glm-5.3-flash",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 6821
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"REVIEW-MUSTER-17\"}",
+          "exit_code": 0,
+          "output_sha": "35ada076e6638c31d7fcfd6b0b074c19f50000b65e387392281aebd31786aece"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/builtin/generate.go\"}",
+          "exit_code": 0,
+          "output_sha": "738de647ec626c8d0ecd629418446ec60b1d6c5d222faef036f61609f9bfec16"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"internal/builtin/*.go\", \"regex\": \"generateRegistrationSummary|Registered command|Total|total commands|registered\"}",
+          "exit_code": 0,
+          "output_sha": "495520fb41f2eb753867ca308b9e60460d86b5dd2d98bad3314726c748efcec2"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/builtin/ -count=1 2>&1 | tail -5",
+          "exit_code": 0,
+          "output_sha": "def957870c99089a53d7aae1c6899573413c0ddbfeee3945a8ee52461e22a651"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 120, \"offset\": 960, \"path\": \"internal/builtin/generate.go\"}",
+          "exit_code": 0,
+          "output_sha": "a0ff2e067316f8abae09443400cdb661d2f58e20096bf320345d944084be70a8"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"internal/builtin/generate_summary_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "8d470b4bc7f6cf4ba008ca5fdf14451481ecf79d93a44c0018b36f2ea05232f5"
+        },
+        {
+          "tool": "run_command",
+          "command": "go test ./internal/builtin/ -count=1 -run 'REVIEWMUSTER17' -v 2>&1 | tail -12 && echo \"---GIT---\" && git log --oneline -2 -- internal/builtin/generate.go internal/builtin/generate_summary_test.go && git status --porcelain internal/builtin/ | head -5",
+          "exit_code": 0,
+          "output_sha": "7967279c64da23f8aecb1fd2bbee8707b8c80c70073aadf9afda8134dada3ed1"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"limit\": 55, \"offset\": 95, \"path\": \"internal/builtin/discoverable_df061_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "a4f6d2cfae029f321dde1f2048048e0a0205bae07914dbb9701a8f547912a161"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: (1) `go test ./internal/builtin/ -count=1` exit_code=0, \\\"ok github.com/wojons/muster/internal/builtin 10.527s\\\"; targeted -run REVIEWMUSTER17 -v: both tests PASS. (2) internal/builtin/generate.go:1013 prints \\\"\\\\n\\u2713 Success! %d commands registered and persisted\\\\n\\\" with len(leaves) from flattenLeafCommands (generate.go:969) \\u2014 a total of registered commands in the success summary. (3) FAILIF does not hold: generate.go:1010 prints per-TOP-LEVEL lines as \\\"Registered command group: %s\\\", not \\\"Registered command\\\", and generate_summary_test.go:48-49 asserts NotContains \\\"\\u2713 Registered command: health/projects\\\".\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "ccb1dd808a04ece16c90a4572d03d0d2c8c46a80afbd69d45fd027c45c0ab899"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: derived \\u2014 the total is reachable from the real CLI path and counts registered leaf commands, not groups. generate.go:190-197 adds every generated command to the parent then prints generateRegistrationSummary(commands); the total (generate.go:1013) is len(flattenLeafCommands(commands)), the same slice registered. End-to-end proof: internal/builtin/discoverable_df061_test.go:135-136 asserts the real root command's generate RunE output contains \\\"\\u2713 Success! 2 commands registered and persisted\\\" (message text cites REVIEW-MUSTER-17). Change is committed at tip: git log shows 2b360b04 \\\"fix(generate): report the registered command total in generate output\\\"; git status --porcelain internal/builtin/ is empty.\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "cf10a94ff81808d29f1490fb4175086ee7caa1cc82f37ef5a2a002859b963678"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 6821
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "The diff is pure board bookkeeping (task_completed event + REVIEW-MUSTER-17 status flip to complete with matching evidence run_id 47f339f6, ordered timestamps, and foreman_note conventions consistent with neighboring rows); it contains no product code, and no correctness, wiring, test, or convention defect is evidenced within it.",
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 13
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.039s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task+derived",
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.039s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: go test ./internal/builtin/ -count=1 passes at the committed tip, and internal/builtin/generate.go emits a total count of registered commands in its success summary (not only per-command lines). FAILIF: internal/builtin/generate.go still prints only per-command Registered command lines and no total command count.: Test proof: `go test ./internal/builtin/ -count=1` exit_code=0 with output \"ok  github.com/wojons/muster/internal/builtin\t10.527s\" (cache defeated via -count=1); targeted run `go test ./internal/builtin/ -count=1 -run REVIEWMUSTER17 -v` shows \"--- PASS: TestGenerateRegistrationSummaryStatesCommandTotal_REVIEWMUSTER17\" and \"--- PASS: TestGenerateRegistrationSummaryPreviewCap_REVIEWMUSTER17\". Code proof: internal/builtin/generate.go:1013 emits the total \"\\n\u2713 Success! %d commands registered and persisted\\n\" (len(leaves)), where leaves = flattenLeafCommands(commands) (generate.go:1006) counts registered leaf operations. FAILIF does not hold: per-line output at generate.go:1010 is \"\u2713 Registered command group: %s\" (top-level groups), not the old bare \"Registered command\", and generate_summary_test.go:48-49 asserts NotContains \"\u2713 Registered command: health/projects\". Tip is clean: git log shows commit 2b360b04 \"fix(generate): report the registered command total in generate output\" and `git status --porcelain internal/builtin/` is empty. [resolution 0.36; internal/builtin/generate.go]\n  \u2713 The total is reachable from the real CLI path and counts registered leaf commands, not groups (derived): Reachability: generate.go:190-197 adds every generated command to the parent (cmd.Parent().AddCommand) and prints generateRegistrationSummary(commands) when a parent exists; the stated total (generate.go:1013) is len(flattenLeafCommands(commands)) over the exact slice registered, and per generate.go:1003 it agrees with the 'Command count' that generate --list reports. End-to-end integration proof: internal/builtin/discoverable_df061_test.go:135-136 drives the real root command's generate RunE (root.Find(\"generate\"), captured stdout) and asserts the output contains \"\u2713 Success! 2 commands registered and persisted\" with the message explicitly citing REVIEW-MUSTER-17 \u2014 passing in the full -count=1 run.\ngenerate.go:1013 prints the registered-command total in the success summary and relabels group lines, with both REVIEW-MUSTER-17 tests and the full ./internal/builtin/ package passing at the clean committed tip (go test -count=1 exit 0).\n\nReview scope: repo-read (whole worktree; criteria source: task+derived)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-02T04:02:46.158257",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-02T04:02:46.281057+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 67233,
+        "truncated": false,
+        "source": "git show b7e6cacb88bd"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 18024,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "REVIEW-MUSTER-17"
+  }
+}
