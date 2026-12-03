@@ -140,7 +140,7 @@ Wants=network-online.target
 Type=simple
 User=muster
 Group=muster
-ExecStart=/usr/bin/openapi-mcp --config /etc/openapi-cli/mcp-config.yaml
+ExecStart=/usr/bin/openapi-mcp -spec /etc/muster/mcp-spec.yaml
 Restart=on-failure
 RestartSec=5s
 
@@ -268,24 +268,29 @@ security:
   enable_mtls: false
 ```
 
-**MCP configuration** (`/etc/openapi-cli/mcp-config.yaml`):
-```yaml
-spec_path: /var/lib/openapi-cli/specs
-base_url: ""
+**MCP server spec** (`/etc/muster/mcp-spec.yaml`):
+`openapi-mcp` has no configuration file. It takes the OpenAPI document as a flag
+and reads everything else from flags or `MUSTER_*` environment variables:
 
-logging:
-  level: info
-  file: /var/log/openapi-cli/mcp.log
+```ini
+ExecStart=/usr/bin/openapi-mcp -spec /etc/muster/mcp-spec.yaml
+```
 
-tools:
-  enabled: true
-  timeout: 30s
+| Flag | Purpose |
+|------|---------|
+| `-spec <path-or-url>` | the OpenAPI document the MCP tools are generated from (required) |
+| `-base-url <url>` | upstream base URL (overrides the spec's `servers[]`) |
+| `-auth-type <bearer\|api-key>` / `-auth-token-file <path>` | outbound credential |
+| `-log-level`, `-log-output`, `-audit` | logging and audit log |
+| `-strict-validation` | refuse to start when the spec fails schema validation |
+| `-openrpc-doc`, `-wasm-plugin` | optional discovery document / response transform |
 
-resources:
-  enabled: false
+Provision the document in the same step that creates the directories:
 
-prompts:
-  enabled: false
+```bash
+sudo mkdir -p /etc/muster
+sudo cp /path/to/openapi.yaml /etc/muster/mcp-spec.yaml
+sudo chown root:muster /etc/muster/mcp-spec.yaml
 ```
 
 ### Enable and Start Services
