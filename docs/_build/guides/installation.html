@@ -310,14 +310,14 @@ upgrade.</p>
 <h2 id="uninstallation">Uninstallation</h2>
 <p>A prebuilt install leaves the following files outside any config directory:</p>
 <pre><code class="language-bash">sudo rm -f /usr/local/bin/openapi-cli /usr/local/bin/openapi-mcp /usr/local/bin/openapi-daemon
-rm -rf ~/.config/openapi-cli/     # CLI config (if you ran init)
-rm -rf ~/.cache/openapi-cli/      # cached inventory data (if any)
+rm -rf ~/.config/muster/     # CLI config (if you ran init)
+rm -rf ~/.cache/muster/      # cached inventory data (if any)
 </code></pre>
 <p>A build-from-source install leaves nothing outside the repo clone:</p>
 <pre><code class="language-bash"># Remove the built binary (or the whole clone)
 rm -f bin/openapi-cli
-rm -rf ~/.config/openapi-cli/     # CLI config (if you ran init)
-rm -rf ~/.cache/openapi-cli/      # cached inventory data (if any)
+rm -rf ~/.config/muster/     # CLI config (if you ran init)
+rm -rf ~/.cache/muster/      # cached inventory data (if any)
 </code></pre>
 <h2 id="next-steps">Next Steps</h2>
 <ul>

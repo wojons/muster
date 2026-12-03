@@ -274,8 +274,8 @@ A prebuilt install leaves the following files outside any config directory:
 
 ```bash
 sudo rm -f /usr/local/bin/openapi-cli /usr/local/bin/openapi-mcp /usr/local/bin/openapi-daemon
-rm -rf ~/.config/openapi-cli/     # CLI config (if you ran init)
-rm -rf ~/.cache/openapi-cli/      # cached inventory data (if any)
+rm -rf ~/.config/muster/     # CLI config (if you ran init)
+rm -rf ~/.cache/muster/      # cached inventory data (if any)
 ```
 
 A build-from-source install leaves nothing outside the repo clone:
@@ -283,8 +283,8 @@ A build-from-source install leaves nothing outside the repo clone:
 ```bash
 # Remove the built binary (or the whole clone)
 rm -f bin/openapi-cli
-rm -rf ~/.config/openapi-cli/     # CLI config (if you ran init)
-rm -rf ~/.cache/openapi-cli/      # cached inventory data (if any)
+rm -rf ~/.config/muster/     # CLI config (if you ran init)
+rm -rf ~/.cache/muster/      # cached inventory data (if any)
 ```
 
 ## Next Steps

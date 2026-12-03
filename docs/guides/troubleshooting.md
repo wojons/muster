@@ -622,17 +622,17 @@ Error: Daemon already running (PID: 12345)
 
 1. **Check cache status**:
    ```bash
-   ls -la ~/.cache/openapi-cli/
+   ls -la ~/.cache/muster/
    ```
 
 2. **Clear cache**:
    ```bash
-   rm -rf ~/.cache/openapi-cli/
+   rm -rf ~/.cache/muster/
    ```
 
 3. **Check cache directory**:
    ```bash
-   ls -la ~/.cache/openapi-cli
+   ls -la ~/.cache/muster
    ```
 
 ## Logging Issues

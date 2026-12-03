@@ -20,110 +20,25 @@ OpenAPI CLI provides several APIs for integration:
 
 ## REST API
 
-The OpenAPI CLI REST API provides programmatic access to all functionality:
+There is no TCP REST API. `openapi-cli` is a command-line client; its only HTTP
+server is `openapi-daemon`, which binds an HTTP/1.1 server to a **Unix domain
+socket** (`--socket`, default `/tmp/openapi-cli.sock`). In proxy mode
+(`--backend-url <url>`) every path except the local health routes is forwarded
+to that backend. The `openapi-mcp` binary speaks the Model Context Protocol on
+stdio and listens on no port at all.
 
-### Base URL
+The only TCP listener in the product is the daemon's Prometheus metrics endpoint
+(`127.0.0.1:9110`, `/metrics` only). There is no `--port`/`--host` flag and no
+API-key/OAuth2/mTLS layer on the daemon: single-user access is enforced by the
+socket file's `0600` mode plus the optional client-token file.
 
-Default: `http://localhost:8080`
-
-Configurable via:
-
-```yaml
-mcp:
-  enabled: true
-  port: 8080
-  host: 0.0.0.0
+```bash
+openapi-daemon start --backend-url https://api.example.com
+curl --unix-socket /tmp/openapi-cli.sock http://localhost/health
 ```
 
-### Authentication
-
-Supports:
-- API Key
-- OAuth2
-- mTLS
-
-### Endpoints
-
-#### `GET /`
-
-API information
-
-**Response**:
-```json
-{
-  "name": "openapi-cli",
-  "version": "1.0.0",
-  "endpoints": ["/spec", "/commands", "/api"]
-}
-```
-
-#### `POST /spec/validate`
-
-Validate an OpenAPI specification
-
-**Request Body**:
-```json
-{
-  "spec": "<OpenAPI spec content>",
-  "strict": false
-}
-```
-
-**Response**:
-```json
-{
-  "valid": true,
-  "errors": []
-}
-```
-
-#### `GET /commands`
-
-List available commands
-
-**Response**:
-```json
-{
-  "commands": [
-    {
-      "name": "generate",
-      "description": "Generate CLI commands from spec",
-      "usage": "openapi-cli generate <spec-path-or-url>"
-    }
-  ]
-}
-```
-
-#### `POST /api/request`
-
-Make an API request
-
-**Request Body**:
-```json
-{
-  "method": "GET",
-  "path": "/pet/1",
-  "baseUrl": "https://api.example.com/v1",
-  "headers": {
-    "Authorization": "Bearer token"
-  },
-  "query": {
-    "fields": "id,name"
-  }
-}
-```
-
-**Response**:
-```json
-{
-  "status": 200,
-  "headers": {},
-  "body": {
-    "id": 1,
-    "name": "Fluffy"
-  }
-}
-```
+See [Daemon HTTP API Reference](rest-api.md) for the three handler sets
+(status-only, proxy with local health, pure proxy) and the routes each serves.
 
 ## Model Context Protocol (MCP)
 
@@ -268,22 +183,24 @@ wasm:
 ### Running Scripts
 
 ```bash
-openapi-cli dsl run script.star --spec openapi.yaml
+openapi-cli dsl run script.star
 ```
+
+The script itself names the URLs it calls: the Starlark environment provides
+`http_get`, `http_post`, `http_put` and `http_delete` (each returning
+`(status, body)`) plus `json(value)`, and the CLI adds no spec or base URL of its
+own. The only flag is `-V/--verbose`, which prints the global variable bindings
+after the script finishes.
 
 ### Script Example
 
 ```python
-#!/usr/bin/env openapi-cli dsl
-
-# Make API request
-pet = api.pet.find_id(pet_id=1)
-print(f"Found pet: {pet['name']}")
-
-# Update status
-pet['status'] = 'sold'
-api.pet.update(id=1, body=pet)
+# script.star — the URL is part of the script, not a CLI flag
+status, body = http_get("https://api.example.com/pet/1")
+print(status, body)
 ```
+
+See the [Starlark DSL guide](../guides/starlark-dsl.md) for the full builtin list.
 
 ## Authentication APIs
 
@@ -398,7 +315,7 @@ token bucket, so there is no algorithm selector to configure.
 cache:
   enabled: true
   ttl: 3600s
-  location: ~/.cache/openapi-cli
+  location: ~/.cache/muster
   max_size: 1GB
 ```
 
@@ -406,10 +323,10 @@ cache:
 
 ```bash
 # Clear cache
-rm -rf ~/.cache/openapi-cli/
+rm -rf ~/.cache/muster/
 
 # Check cache
-ls -la ~/.cache/openapi-cli/
+ls -la ~/.cache/muster/
 ```
 
 ## Logging
@@ -440,22 +357,27 @@ log:
 ### Unix Socket Interface
 
 ```bash
-# Start daemon
+# Start daemon (binds an HTTP/1.1 server to a Unix domain socket)
 openapi-cli daemon start --socket /tmp/openapi-cli.sock
 
 # Make request via Unix socket
 curl --unix-socket /tmp/openapi-cli.sock http://localhost/pet/find-id?petId=1
 ```
 
-### HTTP Interface
+### Proxy Mode
 
 ```bash
-# Start with HTTP server
-openapi-cli daemon start --type http --port 8080
+# Forward every path except the local health routes to a backend
+openapi-cli daemon start --socket /tmp/openapi-cli.sock --backend-url https://api.example.com
 
-# Make request
-curl http://localhost:8080/pet/find-id?petId=1
+# Make request through the socket; the daemon proxies it upstream
+curl --unix-socket /tmp/openapi-cli.sock http://localhost/pet/find-id?petId=1
 ```
+
+`openapi-cli daemon start` accepts only `--socket` and `--backend-url`. There is
+no `--type`, `--port` or `--host` flag, and the daemon never opens a TCP API
+listener; the standalone `openapi-daemon` binary adds `-foreground`,
+`-pid-file` and `-metrics-addr` (`127.0.0.1:9110`, `/metrics` only).
 
 ## Versioning
 

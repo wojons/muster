@@ -120,82 +120,21 @@
 <li><strong>Starlark DSL</strong> - For scripting and automation</li>
 </ul>
 <h2 id="rest-api">REST API</h2>
-<p>The OpenAPI CLI REST API provides programmatic access to all functionality:</p>
-<h3 id="base-url">Base URL</h3>
-<p>Default: <code>http://localhost:8080</code></p>
-<p>Configurable via:</p>
-<pre><code class="language-yaml">mcp:
-  enabled: true
-  port: 8080
-  host: 0.0.0.0
+<p>There is no TCP REST API. <code>openapi-cli</code> is a command-line client; its only HTTP
+server is <code>openapi-daemon</code>, which binds an HTTP/1.1 server to a <strong>Unix domain
+socket</strong> (<code>--socket</code>, default <code>/tmp/openapi-cli.sock</code>). In proxy mode
+(<code>--backend-url &lt;url&gt;</code>) every path except the local health routes is forwarded
+to that backend. The <code>openapi-mcp</code> binary speaks the Model Context Protocol on
+stdio and listens on no port at all.</p>
+<p>The only TCP listener in the product is the daemon's Prometheus metrics endpoint
+(<code>127.0.0.1:9110</code>, <code>/metrics</code> only). There is no <code>--port</code>/<code>--host</code> flag and no
+API-key/OAuth2/mTLS layer on the daemon: single-user access is enforced by the
+socket file's <code>0600</code> mode plus the optional client-token file.</p>
+<pre><code class="language-bash">openapi-daemon start --backend-url https://api.example.com
+curl --unix-socket /tmp/openapi-cli.sock http://localhost/health
 </code></pre>
-<h3 id="authentication">Authentication</h3>
-<p>Supports:
-- API Key
-- OAuth2
-- mTLS</p>
-<h3 id="endpoints">Endpoints</h3>
-<h4 id="get"><code>GET /</code></h4>
-<p>API information</p>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;name&quot;: &quot;openapi-cli&quot;,
-  &quot;version&quot;: &quot;1.0.0&quot;,
-  &quot;endpoints&quot;: [&quot;/spec&quot;, &quot;/commands&quot;, &quot;/api&quot;]
-}
-</code></pre>
-<h4 id="post-specvalidate"><code>POST /spec/validate</code></h4>
-<p>Validate an OpenAPI specification</p>
-<p><strong>Request Body</strong>:</p>
-<pre><code class="language-json">{
-  &quot;spec&quot;: &quot;&lt;OpenAPI spec content&gt;&quot;,
-  &quot;strict&quot;: false
-}
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;valid&quot;: true,
-  &quot;errors&quot;: []
-}
-</code></pre>
-<h4 id="get-commands"><code>GET /commands</code></h4>
-<p>List available commands</p>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;commands&quot;: [
-    {
-      &quot;name&quot;: &quot;generate&quot;,
-      &quot;description&quot;: &quot;Generate CLI commands from spec&quot;,
-      &quot;usage&quot;: &quot;openapi-cli generate &lt;spec-path-or-url&gt;&quot;
-    }
-  ]
-}
-</code></pre>
-<h4 id="post-apirequest"><code>POST /api/request</code></h4>
-<p>Make an API request</p>
-<p><strong>Request Body</strong>:</p>
-<pre><code class="language-json">{
-  &quot;method&quot;: &quot;GET&quot;,
-  &quot;path&quot;: &quot;/pet/1&quot;,
-  &quot;baseUrl&quot;: &quot;https://api.example.com/v1&quot;,
-  &quot;headers&quot;: {
-    &quot;Authorization&quot;: &quot;Bearer token&quot;
-  },
-  &quot;query&quot;: {
-    &quot;fields&quot;: &quot;id,name&quot;
-  }
-}
-</code></pre>
-<p><strong>Response</strong>:</p>
-<pre><code class="language-json">{
-  &quot;status&quot;: 200,
-  &quot;headers&quot;: {},
-  &quot;body&quot;: {
-    &quot;id&quot;: 1,
-    &quot;name&quot;: &quot;Fluffy&quot;
-  }
-}
-</code></pre>
+<p>See <a href="rest-api.md">Daemon HTTP API Reference</a> for the three handler sets
+(status-only, proxy with local health, pure proxy) and the routes each serves.</p>
 <h2 id="model-context-protocol-mcp">Model Context Protocol (MCP)</h2>
 <p>OpenAPI CLI implements the Model Context Protocol for integration with AI assistants like Claude.</p>
 <h3 id="capabilities">Capabilities</h3>
@@ -332,19 +271,19 @@ alias get-pet='openapi-cli request GET https://petstore.swagger.io/v2/pet/1'
 </code></pre>
 <h2 id="starlark-dsl">Starlark DSL</h2>
 <h3 id="running-scripts">Running Scripts</h3>
-<pre><code class="language-bash">openapi-cli dsl run script.star --spec openapi.yaml
+<pre><code class="language-bash">openapi-cli dsl run script.star
 </code></pre>
+<p>The script itself names the URLs it calls: the Starlark environment provides
+<code>http_get</code>, <code>http_post</code>, <code>http_put</code> and <code>http_delete</code> (each returning
+<code>(status, body)</code>) plus <code>json(value)</code>, and the CLI adds no spec or base URL of its
+own. The only flag is <code>-V/--verbose</code>, which prints the global variable bindings
+after the script finishes.</p>
 <h3 id="script-example">Script Example</h3>
-<pre><code class="language-python">#!/usr/bin/env openapi-cli dsl
-
-# Make API request
-pet = api.pet.find_id(pet_id=1)
-print(f&quot;Found pet: {pet['name']}&quot;)
-
-# Update status
-pet['status'] = 'sold'
-api.pet.update(id=1, body=pet)
+<pre><code class="language-python"># script.star — the URL is part of the script, not a CLI flag
+status, body = http_get(&quot;https://api.example.com/pet/1&quot;)
+print(status, body)
 </code></pre>
+<p>See the <a href="../guides/starlark-dsl.md">Starlark DSL guide</a> for the full builtin list.</p>
 <h2 id="authentication-apis">Authentication APIs</h2>
 <h3 id="oauth2-flows">OAuth2 Flows</h3>
 <ul>
@@ -450,15 +389,15 @@ token bucket, so there is no algorithm selector to configure.</p>
 <pre><code class="language-yaml">cache:
   enabled: true
   ttl: 3600s
-  location: ~/.cache/openapi-cli
+  location: ~/.cache/muster
   max_size: 1GB
 </code></pre>
 <h3 id="cache-management">Cache Management</h3>
 <pre><code class="language-bash"># Clear cache
-rm -rf ~/.cache/openapi-cli/
+rm -rf ~/.cache/muster/
 
 # Check cache
-ls -la ~/.cache/openapi-cli/
+ls -la ~/.cache/muster/
 </code></pre>
 <h2 id="logging">Logging</h2>
 <h3 id="log-configuration">Log Configuration</h3>
@@ -478,19 +417,23 @@ ls -la ~/.cache/openapi-cli/
 </code></pre>
 <h2 id="daemon-api">Daemon API</h2>
 <h3 id="unix-socket-interface">Unix Socket Interface</h3>
-<pre><code class="language-bash"># Start daemon
+<pre><code class="language-bash"># Start daemon (binds an HTTP/1.1 server to a Unix domain socket)
 openapi-cli daemon start --socket /tmp/openapi-cli.sock
 
 # Make request via Unix socket
 curl --unix-socket /tmp/openapi-cli.sock http://localhost/pet/find-id?petId=1
 </code></pre>
-<h3 id="http-interface">HTTP Interface</h3>
-<pre><code class="language-bash"># Start with HTTP server
-openapi-cli daemon start --type http --port 8080
+<h3 id="proxy-mode">Proxy Mode</h3>
+<pre><code class="language-bash"># Forward every path except the local health routes to a backend
+openapi-cli daemon start --socket /tmp/openapi-cli.sock --backend-url https://api.example.com
 
-# Make request
-curl http://localhost:8080/pet/find-id?petId=1
+# Make request through the socket; the daemon proxies it upstream
+curl --unix-socket /tmp/openapi-cli.sock http://localhost/pet/find-id?petId=1
 </code></pre>
+<p><code>openapi-cli daemon start</code> accepts only <code>--socket</code> and <code>--backend-url</code>. There is
+no <code>--type</code>, <code>--port</code> or <code>--host</code> flag, and the daemon never opens a TCP API
+listener; the standalone <code>openapi-daemon</code> binary adds <code>-foreground</code>,
+<code>-pid-file</code> and <code>-metrics-addr</code> (<code>127.0.0.1:9110</code>, <code>/metrics</code> only).</p>
 <h2 id="versioning">Versioning</h2>
 <p>API versioning follows semantic versioning (<code>MAJOR.MINOR.PATCH</code>):</p>
 <ul>
