@@ -410,3 +410,34 @@ this run verified them as a user, plus the twice-SKIPPED install leg.
    enforced) + make build-cli = 120s cold; --version and discover smoke rc=0.
    Two harness notes for the next run: demo server.py files take a PORT env,
    not argv (silent ignore — DF-044), and PIPESTATUS, not $?, after a pipe.
+
+## 2026-12-03 — the documented CLI walk, and why the two records no longer agree with the tree
+
+The 2026-12-03 dogfood run built `32eb08b8` from a `git archive` export, not from the
+shared checkout. That choice makes the walk reproducible and keeps the live board and
+working tree out of the test, but it has one consequence worth knowing: an archive has
+no `.git` directory, so version injection reports `dev (unknown)`. A source build from a
+real clone is the better way to judge version formatting; the archive is still the right
+tree for behaviour.
+
+The run used an isolated `HOME` and the repo's own Task Forge Flask demo on port 9801.
+That kept the command store, profiles and optional metrics file under scratch. The
+walk covered the whole documented first mile: discover, generate, enumerate, invoke,
+completion, config, profiles and metrics. All of those paths returned rc 0 and the
+expected data. The only failures were in the records that describe the product:
+`quickstart.md` still names v0.1.0 as the version to expect while v0.2.0 is published,
+and `cli-completion-record.md` denies the existence of a perf evidence file that is
+tracked in the same commit. Those are DF-069 and DF-070.
+
+The install leg was not silently promoted to a pass. `bunker-qa.sh status` was refused
+by the Hermes lifecycle guard before any agent spawn; the live bunker census still shows
+healthy hosts, so the correct record is SKIPPED-install-bunker (DF-063-R2), not a host
+outage and not an install result. The v0.2.0 archive proof in DF-063 is still useful,
+but it does not cover the `pkg/config/watcher.go` change that landed afterwards.
+
+Performance was measured while using the CLI, not profiled for its own sake. Warm
+`version` was 13.08 ms median and warm `list-tasks` 13.75 ms; the cold version probe was
+15.49 ms. Those are below the threshold where a user changes behaviour, so no PERF row
+was filed. The parallel metrics arm recorded 40/40, which confirms the earlier DF-064
+fix by behaviour rather than by reading the test.
+

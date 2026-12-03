@@ -1,0 +1,17 @@
+Tested HEAD: 32eb08b85b09a9bec9b431c797a82487fb4f1cdd
+File: docs/guides/quickstart.md
+Line: 22
+
+Observed text:
+# Expected: openapi-cli v0.1.0-... (version info)
+
+Published tags at origin (git ls-remote --tags origin, 2026-12-03):
+9091a849940440180c54848976b1256b5558ad69 refs/tags/v0.1.0
+fc3b9b8f5e429f88dd8573172d37b5116998e434 refs/tags/v0.1.1
+8784a5d2f52fa783fe6193edfe44c5813dd7df83 refs/tags/v0.2.0
+5109be587e8887a8a7c22317ce7c868b81d0b81e refs/tags/v0.2.0^{}
+
+Archive build output (probe context; archive has no .git metadata):
+openapi-cli version dev (unknown)
+
+Conclusion: the quickstart's first onboarding expectation names v0.1.0 while the current release is v0.2.0. It is doc rot, not a CLI failure.

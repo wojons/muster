@@ -1779,3 +1779,23 @@ the product's output, and removing another agent's textfile could blank a dashbo
 table, commands, boundary), `perf.txt` (all arms incl. the scaling table), `prom-*.prom` (sequential
 20, parallel-P4 20-sent, parallel-P16 40-sent, single run), `mode-0600-proof.txt`,
 `nonroot-warning.txt`.
+## 2026-12-03 05:27 — documented CLI walk: 22 commands work; two stale records and an unverified install leg
+
+**Tick:** `muster-dogfood-2026-12-03-10-05-36`
+
+**Promise statement:** *"Muster claims a user can turn any OpenAPI document into a persistent, typed CLI without writing code — discover the API, generate one command per operation, then run those commands against the real backend."*
+
+**What was done (real use, not tests):** built `32eb08b8` from a `git archive` export into an isolated scratch tree and an isolated `HOME`. Ran the repo's own Task Forge Flask API (22 operations / 11 paths, port 9801) and the documented first mile: `discover` -> `generate` -> `generate --list` -> `create-project` -> `list-projects` / `list-tasks` -> `completion bash` -> `config show` -> `request GET` -> profiles `pa`/`pb` -> metrics on/off. No product code, working tree, credentials, visibility or permissions were changed. Only three investigation rows, this evidence directory, this log entry and the dogfood notes were written.
+
+**Time-to-first-success:** one `make build-cli`, then `discover` returned 22 operations in 15.5 ms. This is not a cold-host install number: DF-063's clean-agent leg remains unproven (below).
+
+**Verdict: 🟡 PROMISING-BUT-ROUGH.** The core promise held: all 22 commands registered and persisted, `generate --list` enumerated every one, `completion bash` produced 96,525 bytes naming generated commands, profiles stayed isolated (22/22 after generating a second profile), and concurrency exactness held (40 parallel invocations recorded 40/40). The roughness is in the records and the install proof, not the CLI path.
+
+**Top findings:**
+1. **DF-069 (P4, docs):** `docs/guides/quickstart.md:22` still says `# Expected: openapi-cli v0.1.0-...`; origin's newest tag is `v0.2.0` (`5109be58`), so the first onboarding check is stale.
+2. **DF-070 (P4, docs):** `docs/guides/cli-completion-record.md:120-126` says its cited `perf.txt` is "not present in this repository checkout", but the file is tracked at HEAD — `.coding-hermes/dogfood-evidence/2026-11-27-t20261127/perf.txt`, 1,929 bytes / 34 lines.
+3. **DF-063-R2 (P2, install):** the fresh-install leg is **SKIPPED**, not passed. `bunker-qa.sh status` was refused by the lifecycle guard before any agent spawn (`scan budget was exhausted`), and the product moved past DF-063's graded commit 943cbada (`pkg/config/watcher.go` + test). `bunker status --all` shows 18 registered / 6 declared with las-02, las-03 and mvp ONLINE, so this is a runner-invocation blocker, not an outage.
+
+**Performance:** warm `version` median 13.08 ms (min 11.92, max 14.54, n=8); warm `list-tasks` median 13.75 ms (min 12.88, max 14.54, n=7); cold `version` 15.49 ms. That is below the threshold where a user would change behaviour, so I filed no PERF row. The 40-way metrics arm confirms DF-064 by use: 40/40 recorded, mode 0644, and no files when the env is unset (DF-066 opt-in still holds).
+
+**What I left behind:** committed evidence directory `.coding-hermes/dogfood-evidence/2026-12-03-muster-dogfood-20261203-100536/` (INDEX, probe results JSON, quickstart and completion-record evidence, live bunker census); `docs/dogfood/2026-12-03-integration.md`; an appended section in `docs/dogfood/diagnostics.md`. The three findings are on the board. Foreman wake: not performed in this lane.

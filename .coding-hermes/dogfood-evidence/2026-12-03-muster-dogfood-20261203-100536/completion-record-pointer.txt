@@ -1,0 +1,15 @@
+Tested HEAD: 32eb08b85b09a9bec9b431c797a82487fb4f1cdd
+Document: docs/guides/cli-completion-record.md:120-126
+Claim under test: the cited dogfood-evidence/2026-11-27-t20261127/perf.txt is not present in this repository checkout.
+
+Committed-tree checks:
+git cat-file -e HEAD:.coding-hermes/dogfood-evidence/2026-11-27-t20261127/perf.txt
+  rc=0 (the blob exists)
+git cat-file -s HEAD:.coding-hermes/dogfood-evidence/2026-11-27-t20261127/perf.txt
+  1929 bytes
+git show HEAD:.coding-hermes/dogfood-evidence/2026-11-27-t20261127/perf.txt | wc -l
+  34 lines
+git ls-files --error-unmatch .coding-hermes/dogfood-evidence/2026-11-27-t20261127/perf.txt
+  path is tracked
+
+Conclusion: the document's absence claim is false for the committed tree. The measured overhead figures it suppresses are backed by a tracked evidence file.
