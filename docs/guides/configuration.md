@@ -269,7 +269,7 @@ rm $HOME/.config/muster/config.yaml
 
 ### Configuration Validation
 
-There is no separate `config validate` / `config lint` command. Configuration
+There is no separate validation or lint subcommand under `config`. Configuration
 is read when a command runs; `config show` reports directory paths, version,
 and the profile selection, not the merged option values — see
 [Configuration Validation](#configuration-validation) below for how to check
@@ -730,8 +730,8 @@ configuration, so what is printed is what was used.
 
 ## Configuration Validation
 
-There is no separate `config validate` / `config check` / `config hierarchy`
-command. Configuration files are read when a command starts. `config show`
+There is no separate validation, check or hierarchy subcommand under `config`.
+Configuration files are read when a command starts. `config show`
 prints the resolved directory paths, version, and profile selection, not the
 merged option values:
 

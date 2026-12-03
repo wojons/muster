@@ -58,7 +58,8 @@ Then, in order: `init` → `config show` → `tenant set/switch/list/current` �
    no auto-wiring). The troubleshooting doc's 401 remedy dead-ends on
    nonexistent `config show auth`. Only manual `-H` works.
 4. **DF-024 (P3) — drift bundle.** Documented `aliases:` never resolve;
-   `config validate/check/hierarchy` print generic help; webhook
+   the `config` subcommands for validation, check and hierarchy do not exist
+   (they print generic help); webhook
    delete/test reject the NAME that create/list accept; audit logging enabled
    writes zero events; `auth mtls generate` drops cert/key material into CWD
    (untracked, not gitignored — delete it if you ran this from a repo).

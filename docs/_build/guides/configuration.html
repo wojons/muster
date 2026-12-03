@@ -468,7 +468,7 @@ verbs under <code>config</code>).</p>
 rm $HOME/.config/muster/config.yaml
 </code></pre>
 <h3 id="configuration-validation">Configuration Validation</h3>
-<p>There is no separate <code>config validate</code> / <code>config lint</code> command. Configuration
+<p>There is no separate validation or lint subcommand under <code>config</code>. Configuration
 is read when a command runs; <code>config show</code> reports directory paths, version,
 and the profile selection, not the merged option values — see
 <a href="#configuration-validation">Configuration Validation</a> below for how to check
@@ -830,8 +830,8 @@ HTTP: HTTP/2.0 (wire, requested 3, fallback HTTP/3.0→HTTP/2.0: idle-timeout)
 response object, which the response cache rebuilds, and never from the
 configuration, so what is printed is what was used.</p>
 <h2 id="configuration-validation_1">Configuration Validation</h2>
-<p>There is no separate <code>config validate</code> / <code>config check</code> / <code>config hierarchy</code>
-command. Configuration files are read when a command starts. <code>config show</code>
+<p>There is no separate validation, check or hierarchy subcommand under <code>config</code>.
+Configuration files are read when a command starts. <code>config show</code>
 prints the resolved directory paths, version, and profile selection, not the
 merged option values:</p>
 <pre><code class="language-bash">openapi-cli config show

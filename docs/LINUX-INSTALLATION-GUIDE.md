@@ -397,8 +397,12 @@ sudo tail -n 100 /var/log/wojons/muster.log
 # Socket check
 ls -la /run/muster/daemon.sock
 
-# Test configuration
-openapi-cli config validate
+# Test configuration: prove the loader resolves the file, and that it parses.
+# `config show` is the only config check the CLI has; it exits non-zero when
+# the loader cannot resolve the file. The YAML parse is what can actually
+# report a malformed file.
+openapi-cli config show
+python3 -c 'import yaml,sys; yaml.safe_load(open(sys.argv[1]))' /etc/muster/config.yaml
 
 # Cache management is a filesystem operation, not a CLI verb: there is no
 # cache subcommand. `openapi-cli config show` prints the cache directory on
