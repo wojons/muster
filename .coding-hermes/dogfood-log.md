@@ -1799,3 +1799,46 @@ table, commands, boundary), `perf.txt` (all arms incl. the scaling table), `prom
 **Performance:** warm `version` median 13.08 ms (min 11.92, max 14.54, n=8); warm `list-tasks` median 13.75 ms (min 12.88, max 14.54, n=7); cold `version` 15.49 ms. That is below the threshold where a user would change behaviour, so I filed no PERF row. The 40-way metrics arm confirms DF-064 by use: 40/40 recorded, mode 0644, and no files when the env is unset (DF-066 opt-in still holds).
 
 **What I left behind:** committed evidence directory `.coding-hermes/dogfood-evidence/2026-12-03-muster-dogfood-20261203-100536/` (INDEX, probe results JSON, quickstart and completion-record evidence, live bunker census); `docs/dogfood/2026-12-03-integration.md`; an appended section in `docs/dogfood/diagnostics.md`. The three findings are on the board. Foreman wake: not performed in this lane.
+
+## 2026-12-03 05:48 — duplicate delivery (fire 2 of 2): prior CLI arm reused, no product delta
+
+**Tick:** `muster-dogfood-2026-12-03-10-05-36` — **fire 2**, records-only.
+
+**Delivery census:** two `agent.turn_context` dispatches for this tick in session
+`636e4d5f-d29a-4fb2-a4fe-7c5a40b1f513`: 2026-12-03 05:05:40 -05 (fire 1) and
+2026-12-03 05:33:25 -05 (this fire). Fire 1's receipt is commit `0c2e9452`
+at 05:31; this entry is a child receipt and does not edit it.
+
+**Reused arm:** fire 1's documented-CLI walk at measured tree `32eb08b8` —
+build-cli, discover 22 operations, generate 22 persisted commands,
+`generate --list`, create-project, list-projects/list-tasks, completion bash
+96,525 B, `config show`, `request GET` 200, profiles pa/pb isolated 22/22,
+metrics 40/40 recorded. Warm `version` median 13.08 ms and `list-tasks` median
+13.75 ms remain below the user-noticeable threshold, so no PERF row is filed.
+
+**Product delta:** `git diff --name-only 32eb08b8..d2306657 -- .
+':(exclude).coding-hermes/**' ':(exclude)docs/**' ':(exclude).gitreins/**'`
+returned empty. The moving tip is a sibling foreman docs/board wave:
+`c73d48ed` docs corrections, `8418cb23` five doc-row closures, `d2306657`
+re-grade records. No product code changed, so this delivery did not re-walk the
+CLI and filed zero rows.
+
+**Install clause:** still open, and still the reason DF-063-R2 exists.
+`bash ~/.hermes/scripts/bunker-qa.sh status` exits 1 with `Blocked: the
+lifecycle guard could not scan this command or referenced script: the scan
+budget was exhausted (remote reads at depth 1)`. No agent was spawned; the
+fresh-install leg remains SKIPPED, not passed.
+
+**AC-pin decay check:** `docs/guides/quickstart.md:22` still expects
+`openapi-cli v0.1.0-...`; `HEAD:.coding-hermes/dogfood-evidence/2026-11-27-t20261127/perf.txt`
+still exists (`git cat-file -e` rc=0); `docs/guides/cli-completion-record.md:124-125`
+still carries the false absence prose; the fire-1 evidence directory exists.
+
+**Remote proof:** `origin/main` tasks.jsonl has 447 rows / 447 distinct ids /
+0 duplicates; DF-069, DF-070 and DF-063-R2 are each present once and pending;
+their three `task_created` events are present; the committed log carries the
+fire-1 tick entry once. Rows filed this fire: **0**. No code, board, credential,
+visibility or permission changes.
+
+**Memory:** `/dogfood/ticks/muster/muster-dogfood-2026-12-03-10-05-36/fire2`
+(namespace `muster`, record `5656987f-1c11-4bd1-81c8-6791fc4ec668`).
