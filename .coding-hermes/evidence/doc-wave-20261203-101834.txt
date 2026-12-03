@@ -1,0 +1,276 @@
+=== muster doc-wave probe transcript ===
+captured_at_utc: 2026-12-03T10:25:22Z
+tip: 32eb08b85b09a9bec9b431c797a82487fb4f1cdd
+branch: main
+openapi-cli: openapi-cli version v0.2.1-0.20261202001802-806fbfc42e8a+dirty (806fbfc42e8a-dirty)
+
+--- DOC-5-R2: dsl run --help ---
+Execute a .star Starlark script with built-in HTTP functions:
+  http_get(url, headers=None) -> (status, body)
+  http_post(url, body=None, headers=None) -> (status, body)
+  http_put(url, body=None, headers=None) -> (status, body)
+  http_delete(url, headers=None) -> (status, body)
+  json(value) -> string
+
+Body types accepted by http_post and http_put:
+  str            sent verbatim (use for a pre-encoded payload)
+  dict           marshalled to a JSON object:  {"title": "x"} -> {"title":"x"}
+  list, tuple    marshalled to a JSON array
+  int, float, bool, None   marshalled to the matching JSON scalar
+  None/omitted   no body
+
+Dict keys must be strings. Requests default to Content-Type: application/json;
+pass a headers dict to override it.
+
+headers is an optional dict of HTTP headers, e.g.
+  http_post(url, body, {"Authorization": "Bearer " + token})
+
+json(value) returns the JSON encoding of a Starlark value as a string:
+  body = json({"title": "x"})   # '{"title":"x"}'
+  http_post(url, body)
+
+Usage:
+  openapi-cli dsl run <file.star> [flags]
+
+Flags:
+  -h, --help      help for dsl
+  -V, --verbose   Print all global variable bindings after script execution
+
+Global Flags:
+      --profile string   Configuration profile to use (overrides MUSTER_PROFILE and the persisted default)
+--- DOC-5-R2: negative arm (--spec) ---
+Error: unknown flag: --spec
+rc=1
+
+--- DOC-31: daemon start --help ---
+Start the daemon process in the background.
+
+Usage:
+  openapi-cli daemon start [flags]
+
+Flags:
+      --backend-url string   Backend URL for proxy mode
+  -h, --help                 help for start
+      --socket string        Path to Unix socket file
+
+Global Flags:
+      --profile string   Configuration profile to use (overrides MUSTER_PROFILE and the persisted default)
+--- DOC-31: negative arm (--type http --port 8080) ---
+Error: unknown flag: --type
+rc=1
+
+--- DOC-31/daemon: daemon --help ---
+Manage the daemon process for background API proxying and persistent connections.
+
+Usage:
+  openapi-cli daemon [command]
+
+Available Commands:
+  start       Start the daemon
+  status      Show daemon status
+  stop        Stop the daemon
+
+Flags:
+  -h, --help   help for daemon
+
+Global Flags:
+      --profile string   Configuration profile to use (overrides MUSTER_PROFILE and the persisted default)
+
+Use "openapi-cli daemon [command] --help" for more information about a command.
+
+--- DOC-33: openapi-mcp --help ---
+Usage of bin/openapi-mcp:
+  -audit
+    	Enable audit logging (also set MUSTER_AUDIT_ENABLED=1)
+  -auth-token-file string
+    	Path to a file containing the outbound credential (overrides MUSTER_AUTH_TOKEN)
+  -auth-type string
+    	Outbound credential type: bearer (Authorization: Bearer) or api-key (X-API-Key); env: MUSTER_AUTH_TYPE (default "bearer")
+  -base-url string
+    	Base URL for API operations (overrides the spec's servers[] URL; env: MUSTER_BASE_URL)
+  -log-level string
+    	Log level (default "info")
+  -log-output string
+    	Log output destination (default "stderr")
+  -openrpc-doc string
+    	Path or http(s) URL to an OpenRPC 1.x discovery document; registers discovered JSON-RPC methods as MCP tools
+  -spec string
+    	Path to OpenAPI specification file
+  -strict-validation
+    	Refuse to start when the OpenAPI spec fails schema validation (env: MUSTER_STRICT_VALIDATION=1). Default: warn on stderr and continue
+  -version
+    	Print version information and exit
+  -wasm-plugin string
+    	Path to WASM plugin for response transformation
+--- DOC-33: negative arm (--config) ---
+flag provided but not defined: -config
+Usage of bin/openapi-mcp:
+  -audit
+    	Enable audit logging (also set MUSTER_AUDIT_ENABLED=1)
+  -auth-token-file string
+    	Path to a file containing the outbound credential (overrides MUSTER_AUTH_TOKEN)
+  -auth-type string
+    	Outbound credential type: bearer (Authorization: Bearer) or api-key (X-API-Key); env: MUSTER_AUTH_TYPE (default "bearer")
+  -base-url string
+    	Base URL for API operations (overrides the spec's servers[] URL; env: MUSTER_BASE_URL)
+  -log-level string
+    	Log level (default "info")
+  -log-output string
+    	Log output destination (default "stderr")
+  -openrpc-doc string
+    	Path or http(s) URL to an OpenRPC 1.x discovery document; registers discovered JSON-RPC methods as MCP tools
+  -spec string
+    	Path to OpenAPI specification file
+  -strict-validation
+    	Refuse to start when the OpenAPI spec fails schema validation (env: MUSTER_STRICT_VALIDATION=1). Default: warn on stderr and continue
+  -version
+    	Print version information and exit
+  -wasm-plugin string
+    	Path to WASM plugin for response transformation
+rc=2
+
+--- DOC-34: config show (dirs) ---
+Config Dir: /home/kara/.config/muster
+Cache Dir: /home/kara/.cache/muster
+Data Dir: /home/kara/.local/share/muster
+Version: 1.0.0
+Default Profile: 
+Command Store: /home/kara/.local/share/openapi-cli/commands.json
+
+--- DOC-28: daemon --help flags (openapi-cli) ---
+Manage the daemon process for background API proxying and persistent connections.
+
+Usage:
+  openapi-cli daemon [command]
+
+Available Commands:
+  start       Start the daemon
+  status      Show daemon status
+  stop        Stop the daemon
+
+Flags:
+  -h, --help   help for daemon
+
+Global Flags:
+      --profile string   Configuration profile to use (overrides MUSTER_PROFILE and the persisted default)
+
+Use "openapi-cli daemon [command] --help" for more information about a command.
+--- DOC-28: openapi-daemon --help ---
+Usage: bin/openapi-daemon [start|stop|status|restart|reload|proxy] [flags]
+
+Commands:
+  start
+  stop
+  status
+  restart
+  reload
+  proxy
+
+Flags:
+  -backend-auth-type string
+    	Credential type for the injected upstream credential: bearer (Authorization: Bearer) or api-key (X-API-Key) (default "bearer")
+  -backend-token-file string
+    	Path to a file holding the upstream credential the daemon injects on every proxied request (env: MUSTER_BACKEND_TOKEN_FILE)
+  -backend-url string
+    	Backend URL for proxy mode
+  -client-token-file string
+    	Path to a file holding the token socket clients must present — required when --backend-token-file is set (env: MUSTER_DAEMON_CLIENT_TOKEN_FILE)
+  -foreground start
+    	Run start in the foreground instead of daemonizing (default: daemonize)
+  -metrics-addr string
+    	Loopback address for the Prometheus /metrics listener, which serves only /metrics (default "127.0.0.1:9110")
+  -pid-file string
+    	Path for PID file (default: /tmp/openapi-cli.sock.pid)
+  -socket-path string
+    	Path for Unix domain socket (default "/tmp/openapi-cli.sock")
+  -version
+    	Print version information and exit
+  -wasm-plugin string
+    	Path to WASM plugin for response transformation
+
+--- DOC-29: exit ladder probes ---
+request (no args) rc=1
+request unreachable rc=1
+--- DOC-29: protocol asyncapi consume --help ---
+Collect messages for a "receive" operation with bounded-collect
+semantics (specs/PROTOCOLS.md §4.5(4)): subscribe, collect up to
+--max-messages within --timeout, close every subscription, return.
+
+Output is NDJSON: one JSON object per received message (topic, partition,
+offset, key, headers, payload), then a final line carrying the full
+transcript envelope (kind, status, items_truncated, trailer).
+
+Exit codes: 0 = drained (the collect reached the messages retained when it
+began); 3 = timed out (the max-duration bound fired); 4 = max-messages cap
+fired; 1 = broker error, cancellation or usage failure. The transcript is
+printed on every ending.
+
+Bounds default to 1000 messages / 30 seconds. There is deliberately no
+unbounded mode.
+
+Usage:
+  openapi-cli protocol asyncapi consume [flags]
+
+Flags:
+      --args string             Operation arguments as a JSON object (channel parameters that resolve the topic) (default "{}")
+      --auth string             Keychain credential name whose secret is used as the SASL password (shared pkg/auth store)
+      --brokers strings         Kafka broker addresses (default: the selected server's host)
+      --doc string              AsyncAPI 3.x document (file path or http(s) URL; required)
+  -h, --help                    help for consume
+      --max-messages int        Maximum messages to collect (default 1000) (default 1000)
+      --operation string        Operation to invoke; omit to list discovered operations
+      --sasl-mechanism string   SASL mechanism: plain, scram-sha256, scram-sha512
+      --sasl-password string    SASL password (prefer --auth to read it from the keychain)
+      --sasl-username string    SASL username
+      --server string           AsyncAPI server to select when the document declares several
+      --timeout duration        Wall-clock bound of the collect (default 30s) (default 30s)
+      --tls                     Use TLS for the broker connections
+
+Global Flags:
+      --profile string   Configuration profile to use (overrides MUSTER_PROFILE and the persisted default)
+
+--- greps at this tip (source only) ---
+dsl_run_spec_hits:
+docs/api/README.md:271:openapi-cli dsl run script.star --spec openapi.yaml
+daemon_type_http_hits:
+27:Default: `http://localhost:8080`
+454:openapi-cli daemon start --type http --port 8080
+457:curl http://localhost:8080/pet/find-id?petId=1
+openapi_mcp_config_hits:
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:143:ExecStart=/usr/bin/openapi-mcp --config /etc/openapi-cli/mcp-config.yaml
+config_validate_hits:
+docs/LINUX-INSTALLATION-GUIDE.md:401:openapi-cli config validate
+docs/LINUX-INSTALLATION-GUIDE.md:423:openapi-cli config validate /etc/openapi-cli/config.yaml
+docs/guides/configuration.md:272:There is no separate `config validate` / `config lint` command. Configuration
+docs/guides/configuration.md:733:There is no separate `config validate` / `config check` / `config hierarchy`
+docs/dogfood/2026-09-25-management-plane.md:61:   `config validate/check/hierarchy` print generic help; webhook
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:893:openapi-cli config validate /etc/openapi-cli/config.yaml
+openapi_cli_path_hits:
+docs/LINUX-INSTALLATION-GUIDE.md:218:/etc/openapi-cli/config.yaml
+docs/LINUX-INSTALLATION-GUIDE.md:291:sudo vim /etc/openapi-cli/config.yaml
+docs/LINUX-INSTALLATION-GUIDE.md:355:sudo chmod 640 /etc/openapi-cli/config.yaml
+docs/LINUX-INSTALLATION-GUIDE.md:423:openapi-cli config validate /etc/openapi-cli/config.yaml
+docs/LINUX-INSTALLATION-GUIDE.md:454:sudo ls -la /etc/openapi-cli/config.yaml
+docs/architecture/overview.md:362:2. **Global Config**: `~/.config/openapi-cli/config.yaml`
+docs/architecture/overview.md:363:3. **Project Config**: `./openapi-cli.yaml`
+docs/guides/commands.md:1037:- **Global**: `~/.config/openapi-cli/config.yaml`
+docs/guides/commands.md:1038:- **Project**: `./openapi-cli.yaml`
+docs/api/reference-card.md:210:- **Global**: `~/.config/openapi-cli/config.yaml`
+docs/api/reference-card.md:211:- **Project**: `./openapi-cli.yaml`
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:68:ExecStart=/usr/bin/openapi-cli daemon --config /etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:248:**Daemon configuration** (`/etc/openapi-cli/config.yaml`):
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:377:ExecStartPre=/bin/bash -c 'test -f /etc/openapi-cli/config.yaml || exit 1'
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:389:Environment=OPENAPI_CLI_CONFIG=/etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:893:openapi-cli config validate /etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:900:sudo -u muster openapi-cli daemon --config /etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:923:sudo ls -al /etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:928:ls -Z /etc/openapi-cli/config.yaml
+openapi_cli_path_hits_count:
+19
+rm_rf_wrong_dir_hits:
+docs/guides/installation.md:277:rm -rf ~/.config/openapi-cli/     # CLI config (if you ran init)
+docs/guides/installation.md:278:rm -rf ~/.cache/openapi-cli/      # cached inventory data (if any)
+docs/guides/installation.md:286:rm -rf ~/.config/openapi-cli/     # CLI config (if you ran init)
+docs/guides/installation.md:287:rm -rf ~/.cache/openapi-cli/      # cached inventory data (if any)
+docs/guides/troubleshooting.md:630:   rm -rf ~/.cache/openapi-cli/
+docs/api/README.md:409:rm -rf ~/.cache/openapi-cli/
