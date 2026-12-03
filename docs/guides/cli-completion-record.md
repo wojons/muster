@@ -119,8 +119,24 @@ Current status, verified against the shipped code this cycle:
 
 ## Known gaps
 
-- **Per-invocation overhead:** the row cited ~9 ms per invocation (~20 ms with
-  a 55 KB record) measured in
-  `dogfood-evidence/2026-11-27-t20261127/perf.txt`; that evidence file is not
-  present in this repository checkout, so the numbers are not repeated here
-  and are **not verified in this document**.
+- **Per-invocation overhead:** measured evidence lives in the repository at
+  [`.coding-hermes/dogfood-evidence/2026-11-27-t20261127/perf.txt`](../../.coding-hermes/dogfood-evidence/2026-11-27-t20261127/perf.txt)
+  (tracked at HEAD, 1,929 bytes / 34 lines). That file records 30-rep medians on a
+  host at load average 24.8, so its absolutes are **upper bounds** and the deltas
+  are the signal (binary: `make build` at `8577f120`):
+
+  | Arm (`openapi-cli version`) | Median wall |
+  |---|---|
+  | metrics path unwritable (`/proc/nope/x.prom`) | 26.9 ms |
+  | record on local disk, 1.7 KB | 36.2 ms |
+  | record on tmpfs (`/dev/shm/mcli.prom`) | 32.7 ms |
+  | record 55 KB (real, accumulated) | 46.7 ms |
+
+  A real command with network (`list-projects` against a local Flask server) measured
+  41.7 ms with the metrics path unwritable and 63.8 ms with the 55 KB record.
+
+  The row's original citation (~9 ms per invocation, ~20 ms with a 55 KB record) is
+  **not** what perf.txt measured: the file reports arm medians of 26.9-46.7 ms and
+  deltas of roughly +9 ms for a 1.7 KB record and +20 ms for the accumulated 55 KB
+  record against the unwritable-path baseline. Treat the per-invocation figures as
+  the deltas above, not as absolute costs.
