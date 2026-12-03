@@ -1842,3 +1842,50 @@ visibility or permission changes.
 
 **Memory:** `/dogfood/ticks/muster/muster-dogfood-2026-12-03-10-05-36/fire2`
 (namespace `muster`, record `5656987f-1c11-4bd1-81c8-6791fc4ec668`).
+
+## 2026-12-03 05:58 — duplicate deliveries (fires 3-5 combined): no product delta, install runner still blocked
+
+**Tick:** `muster-dogfood-2026-12-03-10-05-36` — **fires 3-5**, records-only.
+
+**Delivery census:** five 4,915-byte inbound scheduler messages in chat
+`h:872ae43db8` / session `636e4d5f-d29a-4fb2-a4fe-7c5a40b1f513`:
+2026-12-03 05:05:40, 05:33:25, 05:53:24, 05:54:36 and 05:55:15 local.
+Fire 1's receipt is `0c2e9452`; fire 2's is `213955d5`. Fires 3 and 4 each
+returned a 153-char response and left no committed log entry. This fire is 5;
+it absorbs all three queued deliveries into one receipt and does not edit the
+prior entries.
+
+**Reused arm:** fire 1's documented-CLI walk at measured tree `32eb08b8` —
+build-cli, discover 22 operations, generate 22 persisted commands,
+`generate --list`, create-project, list-projects/list-tasks, completion bash
+96,525 B, `config show`, `request GET` 200, profiles pa/pb isolated 22/22,
+metrics 40/40. Warm `version` median 13.08 ms and `list-tasks` median
+13.75 ms remain below the user-noticeable threshold, so no PERF row is filed.
+
+**Product delta:** `git diff --stat 32eb08b8..HEAD -- . ':(exclude).coding-hermes/**' ':(exclude)docs/**' ':(exclude).gitreins/**'`
+is empty at HEAD `213955d5`. Intervening commits are the sibling foreman
+docs/board wave `234479d7`, `076cf40e`, `c73d48ed`, `8418cb23`, `d2306657`
+plus the fire-2 log commit. No product code changed, so this delivery did not
+re-walk the CLI and filed zero rows.
+
+**Install clause:** still open. `bash ~/.hermes/scripts/bunker-qa.sh status`
+exits 1 with `Blocked: the lifecycle guard could not scan this command or
+referenced script: the scan budget was exhausted (remote reads at depth 1)`.
+No agent was spawned; the fresh-install leg remains SKIPPED, and pending
+`DF-063-R2` is still its explicit row.
+
+**AC-pin decay check:** `docs/guides/quickstart.md:22` still contains
+`# Expected: openapi-cli v0.1.0-...`; `HEAD:.coding-hermes/dogfood-evidence/2026-11-27-t20261127/perf.txt`
+exists; `docs/guides/cli-completion-record.md:124-126` still says its cited
+file is not present in this checkout; the fire-1 evidence directory
+`.coding-hermes/dogfood-evidence/2026-12-03-muster-dogfood-20261203-100536/`
+exists with `INDEX.md` and `results.json`.
+
+**Remote proof:** `origin/main` tasks.jsonl has 447 rows / 447 distinct ids /
+0 duplicates; DF-069, DF-070 and DF-063-R2 are each present once and pending;
+their three `task_created` events are present. Rows filed this fire: **0**.
+Scheduler row `muster-dogfood` is enabled=true. No code, board, credential,
+visibility or permission changes.
+
+**Memory:** `/dogfood/ticks/muster/muster-dogfood-2026-12-03-10-05-36/fire5`
+(namespace `muster`, record `86da2e73-ddcf-4e3d-b8a8-38ccb93ede44`).
