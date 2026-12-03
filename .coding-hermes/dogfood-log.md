@@ -1940,3 +1940,52 @@ permission changes.
 
 **Memory:** `/dogfood/ticks/muster/muster-dogfood-2026-12-03-10-05-36/fire6`
 (namespace `muster`, record `2e86f3b8-645d-48d3-ad69-4aaa4728ddcf`).
+## 2026-12-03 06:32 — duplicate delivery (fire 7): no product delta, records-only stand-down
+
+**Tick:** `muster-dogfood-2026-12-03-10-05-36` — **fire 7**, records-only.
+
+**Delivery census:** seven distinct 4,915-byte inbound scheduler messages in chat
+`h:872ae43db8` / session `636e4d5f-d29a-4fb2-a4fe-7c5a40b1f513`, from
+`gateway.log` inbound lines: 2026-12-03 05:05:40, 05:33:22, 05:53:24,
+05:54:36, 05:55:15, 06:04:38 and 06:25:46 local. This fire is the 06:25:46
+delivery. Prior receipts are fire 1 `0c2e9452`, fire 2 `213955d5`, fires 3-5
+`47780084`, fire 6 `590b93bf`; none is edited here.
+
+**Stand-down proof:** `git fetch origin`; parity
+`git rev-list --left-right --count HEAD...origin/main` prints `0\t0` at HEAD
+`590b93bf`. The product delta under the exact allowlist
+`git diff --stat 32eb08b8 HEAD -- . ':(exclude).coding-hermes/**' ':(exclude)docs/**' ':(exclude).gitreins/**'`
+is empty, as is the same allowlist against `origin/main`. Intervening commits
+are the sibling foreman docs/board wave `234479d7`, `076cf40e`, `c73d48ed`,
+`8418cb23`, `d2306657` plus the records-only fire receipts `213955d5`,
+`47780084`, `590b93bf`; none touches product paths. The completed fire-1
+documented-CLI walk at `32eb08b8` is therefore reused and this delivery does
+not re-walk the CLI.
+
+**Install clause:** still open. `bash ~/.hermes/scripts/bunker-qa.sh status`
+exits 1 with `Blocked: the lifecycle guard could not scan this command or
+referenced script: the scan budget was exhausted (remote reads at depth 1)`.
+No agent was spawned; the fresh-install leg remains SKIPPED and pending
+`DF-063-R2` is still its explicit row. The product still moved past DF-063's
+graded commit `943cbada`:
+`git diff --name-only 943cbada origin/main -- '*.go' go.mod go.sum Makefile
+Dockerfile* 'deployments/**' 'cmd/**' 'internal/**' 'pkg/**'` names
+`pkg/config/watcher.go` and `pkg/config/watcher_test.go`.
+
+**AC-pin decay check:** `docs/guides/quickstart.md:22` still contains
+`# Expected: openapi-cli v0.1.0-...` while the newest tag is `v0.2.0`
+(`git tag --sort=-v:refname` -> v0.2.0, v0.1.1, v0.1.0-verify, v0.1.0);
+`origin/main:.coding-hermes/dogfood-evidence/2026-11-27-t20261127/perf.txt`
+is tracked, 1,929 bytes; `docs/guides/cli-completion-record.md:120-126` still
+says that file is not present in this checkout; the fire-1 evidence directory
+exists and now also carries `fire7-standdown.md`.
+
+**Remote proof:** committed `origin/main` tasks.jsonl has 447 rows / 447
+distinct ids / 0 duplicate ids; events.jsonl has 1,325 rows and exactly three
+rows reference DF-069, DF-070 and DF-063-R2 (one `task_created` each), all
+three still pending. Rows filed this fire: **0**. Scheduler row
+`muster-dogfood` is enabled=true. No code, board, credential, visibility or
+permission changes.
+
+**Memory:** `/dogfood/ticks/muster/muster-dogfood-2026-12-03-10-05-36/fire7`
+(namespace `muster`, record `52f1bb50-1e1c-41bc-9cc9-965d1763597b`).
