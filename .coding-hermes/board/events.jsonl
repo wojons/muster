@@ -1323,3 +1323,6 @@
 {"id":1795164467717878366,"timestamp":"2026-12-03 10:41:13.203793","event_type":"task_completed","task_id":"DOC-34","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"a60a3973\"}"}
 {"id":1795164467717878367,"timestamp":"2026-12-03 10:41:13.2613","event_type":"task_completed","task_id":"DOC-33","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"3197c193\"}"}
 {"id":1795164467717878368,"timestamp":"2026-12-03 10:41:13.319922","event_type":"task_completed","task_id":"DOC-35","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"8169c0cf\"}"}
+{"id":1795164467717878369,"timestamp":"2026-12-03 12:07:35.750176","event_type":"task_completed","task_id":"DF-069","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"4a38c662\"}"}
+{"id":1795164467717878370,"timestamp":"2026-12-03 12:07:35.836777","event_type":"task_completed","task_id":"DF-070","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"45bacbeb\"}"}
+{"id":1795164467717878371,"timestamp":"2026-12-03 12:07:35.910963","event_type":"task_completed","task_id":"DOC-28","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"932bf2ef\"}"}

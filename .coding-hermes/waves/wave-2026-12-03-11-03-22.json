@@ -1,0 +1,83 @@
+{
+  "wave_id": "wave-2026-12-03-11-03-22",
+  "tick": "muster-foreman-2026-12-03-11-03-22",
+  "project": "muster",
+  "repo": "git@github.com:wojons/muster.git",
+  "base_sha": "47780084f817c993d8cd879903a93d36f5d38897",
+  "worker_model_requested": "glm-5.3-flash",
+  "worker_provider_requested": "opencode-go",
+  "execution_mode": "foreman-direct",
+  "execution_mode_reason": "Worker dispatch path blocked: three `hermes chat --query-file ... -m glm-5.3-flash --provider opencode-go -s coding-hermes-worker -Q` launches died at session.create ('Gateway did not answer session.create'), and a no-skill control probe on the same seat failed identically. Gateway log names the cause: 'cron.submit storage failure ... database is locked (in-process state.db writer mutex exceeded write patience)' with state.db at 59,154,636,800 bytes and a 318 MB WAL. Store remediation (vacuum/restart) is owner-gated, so docs rows were executed foreman-direct in their own worktrees per the muster foreman-ops skill.",
+  "rows": [
+    {
+      "row": "DF-070",
+      "title": "CLI completion record: cite the tracked perf.txt instead of claiming it is absent",
+      "depends_on": [],
+      "worktree": "/home/kara/worktrees/muster-DF-070",
+      "branch": "wt/DF-070",
+      "worker_commit": "8fff78c36a8c53cb441edba715bff8251f912e42",
+      "rebase": "rebased onto fd36af9e (clean, 1/1)",
+      "rebased_commit": "0a9aa25177affcac246f736af264905340d568fd",
+      "integrated_commit": "0a9aa25177affcac246f736af264905340d568fd",
+      "files": ["docs/guides/cli-completion-record.md"],
+      "verdict": "pending",
+      "outcome": "landed"
+    },
+    {
+      "row": "DF-069",
+      "title": "Quickstart Step 1 names the current release version, not v0.1.0",
+      "depends_on": [],
+      "worktree": "/home/kara/worktrees/muster-DF-069",
+      "branch": "wt/DF-069",
+      "worker_commit": "1c61d820",
+      "rebase": "rebased onto 7ff5992e (clean, 1/1)",
+      "rebased_commit": "fd36af9e6f4e75925afbbbfa21580db87137164b",
+      "integrated_commit": "fd36af9e6f4e75925afbbbfa21580db87137164b",
+      "files": ["docs/guides/quickstart.md", "docs/_build/guides/quickstart.html"],
+      "verdict": "pending",
+      "outcome": "landed"
+    },
+    {
+      "row": "DOC-28",
+      "title": "Point every documented config source at the loader's real paths",
+      "depends_on": [],
+      "worktree": "/home/kara/worktrees/muster-DOC-28",
+      "branch": "wt/DOC-28",
+      "worker_commit": "6e524144",
+      "rebase": "rebased onto 0a9aa251 (clean, 1/1)",
+      "rebased_commit": "c0a34ab69ab14ef3f1229a4fe6cdbfe491553a4c",
+      "integrated_commit": "c0a34ab69ab14ef3f1229a4fe6cdbfe491553a4c",
+      "files": [
+        "docs/guides/commands.md",
+        "docs/api/reference-card.md",
+        "docs/architecture/overview.md",
+        "docs/LINUX-INSTALLATION-GUIDE.md",
+        "docs/SYSTEMD-CONFIGURATION-GUIDE.md",
+        "docs/_build/guides/commands.html",
+        "docs/_build/api/reference-card.html",
+        "docs/_build/architecture/overview.html"
+      ],
+      "verdict": "pending",
+      "outcome": "landed"
+    }
+  ],
+  "merged_tip": "c0a34ab69ab14ef3f1229a4fe6cdbfe491553a4c",
+  "gates": {
+    "retired_config_paths_md": 0,
+    "retired_config_paths_all_docs_incl_build": 0,
+    "openapi_cli_daemon_bad_flags": 0,
+    "quickstart_v010": 0,
+    "quickstart_v020": 1,
+    "cli_completion_record_absence_claim": 0,
+    "go_build": "PASS",
+    "docs_generator_deterministic": "YES (sha256 5221f963... both runs)"
+  },
+  "notes": [
+    "Wave manifest was authored after dispatch (dispatch had already failed); disclosed rather than back-dated.",
+    "A sibling dogfood tick committed 7ff5992e to main mid-tick; the wave rebased onto it and re-verified.",
+    "docs/_build/index.html regeneration (nav entries for traceability-doctrine and dogfood/2026-12-03-integration) is left unstaged in both doc commits: it belongs to the commits that added those sources."
+  ],
+  "still_stranded": [],
+  "started_at": "2026-12-03T11:30:26Z",
+  "finished_at": null
+}
