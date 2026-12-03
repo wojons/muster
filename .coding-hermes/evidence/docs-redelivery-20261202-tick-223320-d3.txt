@@ -1,0 +1,304 @@
+muster documentation audit — tick muster-docs-2026-12-02-22-33-20 (redelivery 2)
+produced: 2026-12-03T02:00:10Z
+audited tip: 477e7cd0fe06622da8799f20ea097bf7506adb6b
+  chore(board): close DOC-24-R2 and DOC-30 with judged evidence
+origin/main: 477e7cd0fe06622da8799f20ea097bf7506adb6b
+binary under test: /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202
+  built from fb2d156aa4b6; `git diff --stat fb2d156a..HEAD -- '*.go'` is empty, so the
+  runtime surface is the same code as the audited docs.
+TREE IS LIVE: two doc fixes landed during this tick (99b659d6, 3dd7b51a) and a foreman
+closed their rows (477e7cd0); every probe below ran against 477e7cd0 or later.
+
+### COVERAGE 1 — the repo's own env-var/docs gate
+$ bash scripts/check-env-docs.sh
+check-env-docs: ok — all 27 shipped MUSTER_* variables are documented in docs/guides/configuration.md
+rc=0
+
+### COVERAGE 2 — shipped command tree (root help, 'Available Commands:' block)
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 --help
+rc=0
+Available Commands:
+  audit       View audit logs
+  auth        Manage authentication credentials
+  completion  Generate shell completion scripts
+  config      Manage configuration
+  daemon      Daemon management commands
+  discover    Discover API operations from an OpenAPI spec
+  dsl         Run a Starlark DSL script with HTTP builtins
+  generate    Generate commands from OpenAPI specification
+  grpc        gRPC operations (discover, schema, call) — unary and streaming
+  help        Help about any command
+  init        Initialize OpenAPI CLI configuration
+  inventory   Manage spec inventories
+  modules     Manage WASM modules
+  protocol    Discover and call operations from non-OpenAPI protocols
+  request     Make HTTP requests
+  tenant      Manage tenant context
+  version     Print version information
+  webhook     Manage webhook subscriptions
+
+
+### COVERAGE 3 — flag parity: 132 documented flag occurrences resolved against each command's own --help
+$ python3 /home/kara/.hermes/stand-in/docs/muster/2026-12-02-redelivery-flag-parity.py
+Output of that run (verbatim):
+-- `daemon` has no --config (its flags: help profile)
+    docs/SYSTEMD-CONFIGURATION-GUIDE.md:68  openapi-cli daemon --config /etc/openapi-cli/config.yaml
+    docs/SYSTEMD-CONFIGURATION-GUIDE.md:900  openapi-cli daemon --config /etc/openapi-cli/config.yaml
+-- `daemon` has no --instance (its flags: help profile)
+    docs/SYSTEMD-CONFIGURATION-GUIDE.md:709  openapi-cli daemon --instance
+-- `daemon start` has no --port (its flags: backend-url help profile socket)
+    docs/api/README.md:454  openapi-cli daemon start --type http --port 8080
+-- `daemon start` has no --type (its flags: backend-url help profile socket)
+    docs/api/README.md:454  openapi-cli daemon start --type http --port 8080
+-- `dsl` has no --spec (its flags: help profile verbose)
+    docs/api/README.md:271  openapi-cli dsl run script.star --spec openapi.yaml
+
+### PRIOR ROWS — DOC-24-R2 and DOC-30 were FIXED AND CLOSED during this tick (no action filed)
+$ git log --oneline -4
+477e7cd0 chore(board): close DOC-24-R2 and DOC-30 with judged evidence
+3dd7b51a docs(architecture): correct the WASM module invocation
+99b659d6 docs(guides): document the AsyncAPI protocol adapter
+0affad39 docs(audit): file 5 P4 documentation findings from tick muster-docs-2026-12-02-22-33-20
+$ git grep -c -F 'protocol asyncapi' -- 'docs/**/*.md' ':!docs/_build/*' ':!docs/dogfood/*' ':!specs/*'
+docs/guides/asyncapi-adapter.md:6
+docs/guides/commands.md:4
+rc=0 (rc=0 and non-zero counts = the AsyncAPI adapter is now documented at 99b659d6)
+$ git grep -n 'openapi-cli wasm' -- 'docs/**/*.md' README.md ':!docs/_build/*'
+rc=1 (1 = no match; the wasm invocation was corrected at 3dd7b51a)
+
+### PRIOR ROWS — DOC-28 / DOC-29 / DOC-19-R2 still reproduce
+$ grep -c 'openapi-cli\.yaml\|openapi-cli/config\.yaml\|OPENAPI_CLI_CONFIG' <the five named files>
+docs/LINUX-INSTALLATION-GUIDE.md:5
+docs/architecture/overview.md:2
+docs/guides/commands.md:2
+docs/api/reference-card.md:2
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:8
+rc=0
+SUM of the five files = 19 (DOC-28's reasoning says 21; recounted at this tip).
+$ grep -rn 'OPENAPI_CLI_CONFIG' docs/ README.md | wc -l  (the whole AC-4 surface, incl. generated _build)
+docs/LINUX-INSTALLATION-GUIDE.md:218:/etc/openapi-cli/config.yaml
+docs/LINUX-INSTALLATION-GUIDE.md:291:sudo vim /etc/openapi-cli/config.yaml
+docs/LINUX-INSTALLATION-GUIDE.md:355:sudo chmod 640 /etc/openapi-cli/config.yaml
+docs/LINUX-INSTALLATION-GUIDE.md:423:openapi-cli config validate /etc/openapi-cli/config.yaml
+docs/LINUX-INSTALLATION-GUIDE.md:454:sudo ls -la /etc/openapi-cli/config.yaml
+docs/architecture/overview.md:362:2. **Global Config**: `~/.config/openapi-cli/config.yaml`
+docs/architecture/overview.md:363:3. **Project Config**: `./openapi-cli.yaml`
+docs/guides/commands.md:1037:- **Global**: `~/.config/openapi-cli/config.yaml`
+docs/guides/commands.md:1038:- **Project**: `./openapi-cli.yaml`
+docs/_build/architecture/overview.html:383:<li><strong>Global Config</strong>: <code>~/.config/openapi-cli/config.yaml</code></li>
+docs/_build/architecture/overview.html:384:<li><strong>Project Config</strong>: <code>./openapi-cli.yaml</code></li>
+docs/_build/guides/commands.html:1315:<li><strong>Global</strong>: <code>~/.config/openapi-cli/config.yaml</code></li>
+docs/_build/guides/commands.html:1316:<li><strong>Project</strong>: <code>./openapi-cli.yaml</code></li>
+docs/_build/api/reference-card.html:341:<li><strong>Global</strong>: <code>~/.config/openapi-cli/config.yaml</code></li>
+docs/_build/api/reference-card.html:342:<li><strong>Project</strong>: <code>./openapi-cli.yaml</code></li>
+docs/api/reference-card.md:210:- **Global**: `~/.config/openapi-cli/config.yaml`
+docs/api/reference-card.md:211:- **Project**: `./openapi-cli.yaml`
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:68:ExecStart=/usr/bin/openapi-cli daemon --config /etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:248:**Daemon configuration** (`/etc/openapi-cli/config.yaml`):
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:377:ExecStartPre=/bin/bash -c 'test -f /etc/openapi-cli/config.yaml || exit 1'
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:389:Environment=OPENAPI_CLI_CONFIG=/etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:893:openapi-cli config validate /etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:900:sudo -u muster openapi-cli daemon --config /etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:923:sudo ls -al /etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:928:ls -Z /etc/openapi-cli/config.yaml
+rc=0
+$ sed -n '1020,1033p' docs/guides/commands.md   (DOC-29: Exit Codes table)
+## Exit Codes
+
+| Code | Meaning |
+|------|---------|
+| 0 | Success |
+| 1 | Generic error |
+| 2 | Invalid arguments |
+| 3 | Not found |
+| 4 | API error |
+| 5 | Auth error |
+| 6 | Validation error |
+| 7 | Timeout |
+| 8 | Out of memory |
+| 127 | Interrupted |
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 request ; echo rc=$?
+rc=1
+Usage:
+  openapi-cli request <method> <url> [flags]
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 nosuchverb ; echo rc=$?
+rc=1
+Error: unknown command "nosuchverb" for "openapi-cli"
+$ git grep -n 'config validate' -- 'docs/*.md' 'docs/**/*.md' ':!docs/_build/*' ':!docs/specs/*' ':!specs/*'
+docs/LINUX-INSTALLATION-GUIDE.md:401:openapi-cli config validate
+docs/LINUX-INSTALLATION-GUIDE.md:423:openapi-cli config validate /etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:893:openapi-cli config validate /etc/openapi-cli/config.yaml
+docs/guides/configuration.md:272:There is no separate `config validate` / `config lint` command. Configuration
+docs/guides/configuration.md:733:There is no separate `config validate` / `config check` / `config hierarchy`
+rc=0
+
+### FINDING 1 (DOC-31) — docs/api/README.md:454 documents an HTTP listener mode the daemon does not have
+$ sed -n '438,459p' docs/api/README.md
+## Daemon API
+
+### Unix Socket Interface
+
+```bash
+# Start daemon
+openapi-cli daemon start --socket /tmp/openapi-cli.sock
+
+# Make request via Unix socket
+curl --unix-socket /tmp/openapi-cli.sock http://localhost/pet/find-id?petId=1
+```
+
+### HTTP Interface
+
+```bash
+# Start with HTTP server
+openapi-cli daemon start --type http --port 8080
+
+# Make request
+curl http://localhost:8080/pet/find-id?petId=1
+```
+
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 daemon start --help
+rc=0
+Start the daemon process in the background.
+
+Usage:
+  openapi-cli daemon start [flags]
+
+Flags:
+      --backend-url string   Backend URL for proxy mode
+  -h, --help                 help for start
+      --socket string        Path to Unix socket file
+
+Global Flags:
+      --profile string   Configuration profile to use (overrides MUSTER_PROFILE and the persisted default)
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 daemon start --type http --port 8080 ; echo rc=$?
+rc=1
+Error: unknown flag: --type
+$ git grep -n 'net.Listen' -- pkg/daemon/proxy.go internal/monitoring/*.go
+internal/monitoring/muster.go:481:	listener net.Listener
+internal/monitoring/muster.go:539:	listener, err := net.Listen("tcp", s.addr)
+pkg/daemon/proxy.go:328:	listener     net.Listener
+pkg/daemon/proxy.go:455:	listener, err := net.Listen("unix", p.socketPath)
+rc=0
+$ sed -n '629,632p' docs/guides/commands.md   (CONTROL: the correct invocation, same repo, same tick)
+# Proxy mode: the wrapper launches `openapi-daemon proxy` (a pure forward
+# proxy — no daemon /health routes on this socket)
+openapi-cli daemon start --backend-url http://127.0.0.1:8080 --socket /tmp/my-daemon.sock
+openapi-cli daemon stop --socket /tmp/my-daemon.sock
+
+### FINDING 2 (DOC-5-R2) — docs/api/README.md:271 documents 'dsl run --spec', a flag that does not exist
+$ sed -n '266,273p' docs/api/README.md
+## Starlark DSL
+
+### Running Scripts
+
+```bash
+openapi-cli dsl run script.star --spec openapi.yaml
+```
+
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 dsl run --help   (Flags section)
+rc=0
+Flags:
+  -h, --help      help for dsl
+  -V, --verbose   Print all global variable bindings after script execution
+
+Global Flags:
+      --profile string   Configuration profile to use (overrides MUSTER_PROFILE and the persisted default)
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 dsl run script.star --spec openapi.yaml ; echo rc=$?
+rc=1
+Error: unknown flag: --spec
+$ git grep -n 'dsl run script.star --spec' -- 'docs/**/*.md' ':!docs/_build/*'   (founder DOC-5 fixed this line in docs/guides/starlark-dsl.md only)
+docs/api/README.md:271:openapi-cli dsl run script.star --spec openapi.yaml
+rc=0
+
+### FINDING 3 (DOC-33) — docs/SYSTEMD-CONFIGURATION-GUIDE.md:143 runs openapi-mcp with --config, a flag it does not define
+$ sed -n '130,146p' docs/SYSTEMD-CONFIGURATION-GUIDE.md
+#### 3. openapi-mcp.service
+
+```ini
+[Unit]
+Description=OpenAPI CLI MCP Server
+Documentation=https://docs.openapi-cli.io
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=muster
+Group=muster
+ExecStart=/usr/bin/openapi-mcp --config /etc/openapi-cli/mcp-config.yaml
+Restart=on-failure
+RestartSec=5s
+
+$ ./bin/openapi-mcp --help   (flag list)
+rc=0
+Usage of ./bin/openapi-mcp:
+  -audit
+    	Enable audit logging (also set MUSTER_AUDIT_ENABLED=1)
+  -auth-token-file string
+    	Path to a file containing the outbound credential (overrides MUSTER_AUTH_TOKEN)
+  -auth-type string
+    	Outbound credential type: bearer (Authorization: Bearer) or api-key (X-API-Key); env: MUSTER_AUTH_TYPE (default "bearer")
+  -base-url string
+    	Base URL for API operations (overrides the spec's servers[] URL; env: MUSTER_BASE_URL)
+  -log-level string
+    	Log level (default "info")
+  -log-output string
+$ ./bin/openapi-mcp --config /etc/openapi-cli/mcp-config.yaml ; echo rc=$?
+rc=2
+flag provided but not defined: -config
+Usage of ./bin/openapi-mcp:
+$ git grep -n 'openapi-mcp.*--config' -- 'docs/*.md' 'docs/**/*.md' ':!docs/_build/*'   (site census)
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:143:ExecStart=/usr/bin/openapi-mcp --config /etc/openapi-cli/mcp-config.yaml
+rc=0
+
+### FINDING 4 (DOC-34) — cleanup steps delete ~/.config/openapi-cli and ~/.cache/openapi-cli; the binary uses ~/.config/muster and ~/.cache/muster
+$ git grep -n 'rm -rf.*openapi-cli/' -- 'docs/*.md' 'docs/**/*.md' ':!docs/_build/*' ':!docs/dogfood/*'
+docs/api/README.md:409:rm -rf ~/.cache/openapi-cli/
+docs/guides/installation.md:277:rm -rf ~/.config/openapi-cli/     # CLI config (if you ran init)
+docs/guides/installation.md:278:rm -rf ~/.cache/openapi-cli/      # cached inventory data (if any)
+docs/guides/installation.md:286:rm -rf ~/.config/openapi-cli/     # CLI config (if you ran init)
+docs/guides/installation.md:287:rm -rf ~/.cache/openapi-cli/      # cached inventory data (if any)
+docs/guides/troubleshooting.md:630:   rm -rf ~/.cache/openapi-cli/
+rc=0
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 config show   (Config Dir / Cache Dir / Data Dir)
+rc=0
+Config Dir: /home/kara/.config/muster
+Cache Dir: /home/kara/.cache/muster
+Data Dir: /home/kara/.local/share/muster
+Version: 1.0.0
+Default Profile: 
+Command Store: /home/kara/.local/share/openapi-cli/commands.json
+$ git grep -n 'homeDir, ".config", "muster"\|homeDir, ".cache", "muster"' -- pkg/config/loader.go
+pkg/config/loader.go:289:			configDir = filepath.Join(homeDir, ".config", "muster")
+pkg/config/loader.go:298:			cacheDir = filepath.Join(homeDir, ".cache", "muster")
+pkg/config/loader.go:303:		configDir = filepath.Join(homeDir, ".config", "muster")
+pkg/config/loader.go:304:		cacheDir = filepath.Join(homeDir, ".cache", "muster")
+rc=0
+$ git grep -n 'rm -rf.*muster' -- docs/LINUX-INSTALLATION-GUIDE.md   (CONTROL: one page already names the real directory)
+docs/LINUX-INSTALLATION-GUIDE.md:409:sudo rm -rf /home/jane/.cache/muster
+rc=0
+
+### FINDING 5 (DOC-35) — no docs/traceability-doctrine.md, so the board's markers are never validated
+$ ls docs/traceability-doctrine.md
+ls: cannot access 'docs/traceability-doctrine.md': No such file or directory
+rc=2
+$ python3 ~/.hermes/scripts/trace_marker_check.py /home/kara/wojons/muster ; echo rc=$?
+rc=2  (2 = 'nothing to check': the repo has a board but no doctrine, so the check no-ops)
+$ grep -c 'ch:trace' .coding-hermes/board/tasks.jsonl
+68
+rc=0
+$ git grep -c 'ch:trace' -- 'docs/**/*.md' (markers also live in source/docs?)
+docs/verification/owner-gated/GAP-032.md:1
+rc=0
+
+### OBSERVATION (out of this lane's scope, NOT filed) — decoded config keys with no read site
+$ git grep -c 'CacheEnabled\|SignatureVerify\|VerifySig\|DisableTS\|DisableCLR\|MaxConnections\|DefaultProvider' -- '*.go' ':!*_test.go'
+packaging/validation.go:2
+pkg/config/types.go:7
+rc=0
+pkg/config/types.go carries all seven struct-field declarations; the two packaging/validation.go
+hits are the unrelated func VerifySignature (deb/rpm signing), not a consumer of these fields.
+=> inventory.*, plugin.auto_load/verify_signatures, logging.disable_timestamp/disable_color,
+   daemon.max_connections and auth.default_provider decode but are inert.
+NOT filed as a docs row: no reader-facing page promises these keys, and ordering a worker to
+document dead knobs would be wrong. Reported to the owner as a functional observation instead.

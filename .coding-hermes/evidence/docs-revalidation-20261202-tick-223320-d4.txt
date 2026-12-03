@@ -1,0 +1,129 @@
+muster documentation audit — tick muster-docs-2026-12-02-22-33-20 (delivery 3: revalidation + publication)
+produced: 2026-12-03T02:40:45Z (2026-12-02T21:40:45-0500)
+audited tip: c3794b04e41131f9a4925ab14fd974c91f2eca00
+origin/main: c3794b04e41131f9a4925ab14fd974c91f2eca00 (HEAD == origin/main, clean except this delivery's own writes)
+binary under test: /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202
+  v0.2.1-0.20261202220503-fb2d156aa4b6+dirty (fb2d156aa4b6-dirty)
+
+This addendum authors NO trace-marker token. The rows it re-verifies carry their own
+markers in their reasoning field and cite the frozen transcript
+.coding-hermes/evidence/docs-redelivery-20261202-tick-223320-d3.txt
+(sha256 90a6de1394fb8c4810877640d1e958c33d4e9c888f6a937741f20f6fc502022d).
+
+### DELIVERY TRAIL (why this is a revalidation, not a fresh audit)
+$ git log --oneline -6
+c3794b04 chore(board): close INT-CI-013-R2 with judged arm64 recurrence evidence
+477e7cd0 chore(board): close DOC-24-R2 and DOC-30 with judged evidence
+3dd7b51a docs(architecture): correct the WASM module invocation
+99b659d6 docs(guides): document the AsyncAPI protocol adapter
+0affad39 docs(audit): file 5 P4 documentation findings from tick muster-docs-2026-12-02-22-33-20
+5e44fdd3 fix(board): restore tasks.jsonl truncated by the fb2d156a harvest
+
+Delivery 1 (0affad39) filed the five P4 rows and widened DOC-28. Delivery 2 wrote the
+frozen transcript d3 at 02:00Z, then neither published it nor reported: the file sat
+untracked, so five rows' evidence pointer resolved to nothing at any published tip.
+Delivery 3 (this one) publishes d3 VERBATIM, re-proves every finding at the live tip,
+and files no new row.
+
+### TREE STATE — the docs surface did not move since the audited tip
+$ git diff --stat 477e7cd0..HEAD
+ .coding-hermes/board/events.jsonl                  |    6 +
+ .coding-hermes/board/tasks.jsonl                   |    9 +-
+ .gitreins/history/2026-12-03/{7a96f4cb,9bc72951,a4675a26}/...  (verdict + patch artifacts)
+=> board and verdict history only; zero product or doc paths.
+$ git diff --stat fb2d156a..HEAD -- '*.go'
+(empty)  => the binary under test is the same code the docs describe.
+
+### COVERAGE — the repo's own docs gate
+$ bash scripts/check-env-docs.sh
+check-env-docs: ok — all 27 shipped MUSTER_* variables are documented in docs/guides/configuration.md
+gate_rc=0
+
+### RE-VERIFICATION OF THE EIGHT OPEN DOC ROWS (all re-proved this delivery)
+
+DOC-31 — documented daemon HTTP interface does not exist
+$ openapi-cli daemon start --type http --port 8080
+rc=1  Error: unknown flag: --type
+$ sed -n '450,457p' docs/api/README.md
+### HTTP Interface
+openapi-cli daemon start --type http --port 8080
+curl http://localhost:8080/pet/find-id?petId=1
+CONTROL (same repo, correct page): docs/guides/commands.md:631
+openapi-cli daemon start --backend-url http://127.0.0.1:8080 --socket /tmp/my-daemon.sock
+
+DOC-5-R2 — documented `dsl run --spec` flag does not exist
+$ openapi-cli dsl run /tmp/x.star --spec openapi.yaml
+rc=1  Error: unknown flag: --spec
+$ git grep -n 'dsl run script.star --spec' -- 'docs/**/*.md'
+docs/api/README.md:271
+
+DOC-19-R2 — documented `config validate` does not exist and exits 0
+$ openapi-cli config validate /tmp/x.yaml
+rc=0  "View and modify OpenAPI CLI configuration." + parent usage
+$ openapi-cli config validate --help
+rc=0  same parent help (no such subcommand)
+SITES: docs/LINUX-INSTALLATION-GUIDE.md:401, :423 ; docs/SYSTEMD-CONFIGURATION-GUIDE.md:893
+CONTROL (page already right): docs/guides/configuration.md:272 "There is no separate `config validate` ..."
+
+DOC-28 — documented config sources the loader never reads
+$ git grep -c 'openapi-cli\.yaml\|openapi-cli/config\.yaml\|OPENAPI_CLI_CONFIG' -- docs/ README.md ':!docs/_build/*'
+docs/LINUX-INSTALLATION-GUIDE.md:5
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:8
+docs/api/reference-card.md:2
+docs/architecture/overview.md:2
+docs/guides/commands.md:2
+=> 19 sites (row's AC says 21; the foreman_note on DOC-28 already discloses the 19-site recount)
+$ sed -n '212,227p' pkg/config/types.go
+{Path: "/etc/muster/config.yaml", Priority: 1}
+{Path: "$HOME/.config/muster/config.yaml", Priority: 2}
+{Path: "$PWD/.muster.yaml", Priority: 3}
+{Path: "$MUSTER_CONFIG", Priority: 4, Env: true}
+{Path: "$HOME/.muster/config.yaml", Priority: 5}
+
+DOC-29 — Exit Codes table documents codes with no producer
+$ grep -n '^## Exit Codes' docs/guides/commands.md
+1020:## Exit Codes          (table body 1024-1033: 0,1,2,3,4,5,6,7,8,127)
+$ openapi-cli request            rc=1   (table claims 2 = Invalid arguments)
+$ openapi-cli nosuchverb         rc=1   (no rung for unknown verbs)
+$ openapi-cli request GET http://127.0.0.1:1/nope   rc=1  (table claims 4 = API error / 7 = Timeout)
+ACTION THIS DELIVERY: the row cited :959-971, which the 99b659d6 asyncapi landing shifted
+onto the "## MCP Server" section. A plain foreman_note correction on DOC-29 now names the
+resolving range (1020-1033). The finding itself is unchanged.
+
+DOC-33 — openapi-mcp.service ExecStart passes an undefined flag
+$ ./bin/openapi-mcp --config /etc/muster/mcp.yaml
+rc=2  flag provided but not defined: -config
+SITE: docs/SYSTEMD-CONFIGURATION-GUIDE.md:143
+ExecStart=/usr/bin/openapi-mcp --config /etc/openapi-cli/mcp-config.yaml
+
+DOC-34 — cleanup steps delete directories the product never writes
+$ openapi-cli config show
+Config Dir: /home/kara/.config/muster
+Cache Dir: /home/kara/.cache/muster
+Data Dir: /home/kara/.local/share/muster
+SITES (tracked markdown, 6): docs/guides/installation.md:277, :278, :286, :287 ;
+docs/api/README.md:409 ; docs/guides/troubleshooting.md:630
+CONTROL (already right): docs/LINUX-INSTALLATION-GUIDE.md:409 `sudo rm -rf /home/jane/.cache/muster`
+
+DOC-35 — no traceability doctrine, so the board's markers are never validated
+$ ls docs/traceability-doctrine.md
+rc=2  No such file or directory
+
+### BOARD STATE
+$ grep -c 'ch:trace' .coding-hermes/board/tasks.jsonl
+73        (68 at filing time + the 5 rows filed by delivery 1)
+$ boardctl -C /home/kara/wojons/muster validate
+RESULT: OK (274 warning(s))   rc=0    (warnings are legacy event-id shapes, pre-existing)
+Open documentation rows after this delivery: DOC-28, DOC-29, DOC-19-R2, DOC-31,
+DOC-5-R2, DOC-33, DOC-34, DOC-35 — all P4, all awaiting a worker.
+New rows filed this delivery: 0. Rows amended: 1 (DOC-29, line-range note only).
+
+### WHAT THIS DELIVERY DID NOT DO (unverified)
+- No doc was edited by this lane, by design: filing only.
+- The d3 flag-parity sweep (132 documented flag occurrences against each verb's --help)
+  was NOT re-run this delivery; it stands as d3's output at fb2d156a, and the tree's
+  non-board diff since then is empty.
+- docs/_build/ HTML is generated and stale by construction; it was not audited as a
+  reader-facing surface (it mirrors the markdown defects, e.g. the openapi-cli/ cleanup
+  paths at docs/_build/guides/installation.html:313-320).
+- End-user audience: the quickstart/tutorial path was not walked end to end this delivery.
