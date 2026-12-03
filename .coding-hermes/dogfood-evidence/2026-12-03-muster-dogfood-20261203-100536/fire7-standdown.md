@@ -55,6 +55,17 @@ Prior receipts: fire 1 `0c2e9452`, fire 2 `213955d5`, fires 3-5 combined
   Dockerfile* 'deployments/**' 'cmd/**' 'internal/**' 'pkg/**'`
   -> `pkg/config/watcher.go`, `pkg/config/watcher_test.go`.
 
+## Dispatch plane
+Scheduler row `muster-dogfood` is enabled=true (`disabled_at`/`disabled_by`
+empty). Its `latest_tick` for this label is `status=failed` /
+`outcome=failed`, `spawned_at` 2026-12-03T05:05:36-05:00, `completed_at`
+2026-12-03T06:25:48-05:00, with
+`error="gateway HTTP 502 and exec fallback disabled: gateway POST: HTTP 502: timed out"`,
+`commits=19`, `code_commits=0`, `board_commits=0`, `worker_count=0`,
+`infra_streak=4`. A terminal failed tick whose label still arrives, with
+`completed_at` set, is the re-dispatch engine: scheduler/infra owner, not a
+product finding.
+
 ## Verdict
 No product delta since the completed fire-1 CLI walk at `32eb08b8`; no fresh
 product arm run; zero rows filed. Install coverage remains unverified and is

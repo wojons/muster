@@ -1987,5 +1987,15 @@ three still pending. Rows filed this fire: **0**. Scheduler row
 `muster-dogfood` is enabled=true. No code, board, credential, visibility or
 permission changes.
 
+**Dispatch plane:** scheduler row `muster-dogfood` is enabled=true
+(`disabled_at`/`disabled_by` empty). Its `latest_tick` for this label is
+`status=failed` / `outcome=failed`, `spawned_at` 2026-12-03T05:05:36-05:00,
+`completed_at` 2026-12-03T06:25:48-05:00, with
+`error="gateway HTTP 502 and exec fallback disabled: gateway POST: HTTP 502: timed out"`,
+`commits=19`, `code_commits=0`, `board_commits=0`, `worker_count=0`,
+`infra_streak=4`. A terminal failed tick whose label still arrives, with
+`completed_at` set, is the re-dispatch engine: scheduler/infra owner, not a
+product finding.
+
 **Memory:** `/dogfood/ticks/muster/muster-dogfood-2026-12-03-10-05-36/fire7`
 (namespace `muster`, record `52f1bb50-1e1c-41bc-9cc9-965d1763597b`).
