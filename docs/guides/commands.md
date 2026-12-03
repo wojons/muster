@@ -1011,7 +1011,7 @@ Notes:
 - Formatting applies to successful JSON responses. A non-JSON or empty body is
   printed as-is regardless of `--output`.
 - On HTTP errors the response body is still printed, followed by an
-  `HTTP error: <status>` message (exit code 4, see Exit Codes below).
+  `HTTP error: <status>` message (exit code 1, see Exit Codes below).
 - `--output`/`--raw` are provided by the command generator; commands reloaded
   from the persisted store currently print the raw body, do not apply
   `--output` formatting, and forward `--raw` as a `?raw=true` query parameter
@@ -1019,18 +1019,22 @@ Notes:
 
 ## Exit Codes
 
-| Code | Meaning |
-|------|---------|
-| 0 | Success |
-| 1 | Generic error |
-| 2 | Invalid arguments |
-| 3 | Not found |
-| 4 | API error |
-| 5 | Auth error |
-| 6 | Validation error |
-| 7 | Timeout |
-| 8 | Out of memory |
-| 127 | Interrupted |
+The CLI emits only the four codes below. Every command exits 0 on success and
+1 on any error — usage, unknown command or verb, request failure, broker error,
+cancellation. The two non-zero truncation codes belong to one command,
+`protocol asyncapi consume`.
+
+| Code | Meaning | Producer |
+|------|---------|----------|
+| 0 | Success | every command that completes |
+| 1 | Generic error — usage, unknown command, request or broker failure, cancellation | every failure path (`cmd/openapi-cli/main.go`: an error without a distinctive `ExitCode()` exits 1), e.g. `openapi-cli request` with no arguments, or a request whose host refuses the connection |
+| 3 | Timed out — the `--timeout` max-duration bound fired | `openapi-cli protocol asyncapi consume` |
+| 4 | Max-messages cap — `--max-messages` reached before the stream drained | `openapi-cli protocol asyncapi consume` |
+
+Codes 3 and 4 are owned by `protocol asyncapi consume`; its `--help` text
+documents the same ladder ("0 = drained ... 3 = timed out ... 4 = max-messages
+cap"), so the two surfaces agree. No other code is emitted: a usage error, an
+auth failure, a timeout and an interrupted run all exit 1.
 
 ## Config File Locations
 
