@@ -1,0 +1,40 @@
+muster docs audit — tick muster-docs-2026-12-02-22-33-20
+audited tip: 5e44fdd314b9edb083d2637049bb8c315bff4194
+
+### the documented invocation
+$ sed -n '347,353p' docs/architecture/overview.md
+
+Load and execute custom WASM modules:
+
+```bash
+openapi-cli wasm run module.wasm --function process
+```
+
+
+### probe of the documented form
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 wasm run module.wasm --function process --help
+rc=1
+Error: unknown command "wasm" for "openapi-cli"
+
+### the shipped verb and its real flag
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 modules run --help
+rc=0
+Load a .wasm binary and execute an exported function in the wazero sandbox.
+
+Positional arguments after the module path are parsed as signed 64-bit
+integers and passed as parameters to the target function in order.
+
+Usage:
+  openapi-cli modules run <file.wasm> [args...] [flags]
+
+Flags:
+      --fn string   Function to call (default _start) (default "_start")
+  -h, --help        help for run
+
+Global Flags:
+      --profile string   Configuration profile to use (overrides MUSTER_PROFILE and the persisted default)
+
+### no wasm verb anywhere in the root tree
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 --help | grep -c wasm
+0
+(0 = absent)

@@ -1,0 +1,76 @@
+muster docs audit — tick muster-docs-2026-12-02-22-33-20
+audited tip: 5e44fdd314b9edb083d2637049bb8c315bff4194
+
+### loader source of truth: ConfigSources
+$ grep -n 'Path:' pkg/config/types.go
+214:	{Path: "/etc/muster/config.yaml", Priority: 1},
+217:	{Path: "$HOME/.config/muster/config.yaml", Priority: 2},
+220:	{Path: "$PWD/.muster.yaml", Priority: 3},
+223:	{Path: "$MUSTER_CONFIG", Priority: 4, Env: true},
+226:	{Path: "$HOME/.muster/config.yaml", Priority: 5},
+rc=0
+
+### binary's own view of Config Dir
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 config show
+rc=0
+Config Dir: /home/kara/.config/muster
+Cache Dir: /home/kara/.cache/muster
+Data Dir: /home/kara/.local/share/muster
+Version: 1.0.0
+Default Profile: 
+Command Store: /home/kara/.local/share/openapi-cli/commands.json
+
+### A/B: project config file name the loader honours vs the name three pages document
+  scratch dir: /home/kara/.hermes/stand-in/docs/muster/probe-cfg
+  content of the file in both arms: 'max_retries: 7' (+ log_level: debug)
+
+ARM A - file named .muster.yaml (the name the loader reads)
+$ cd probe-cfg && /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 request GET http://127.0.0.1:1/x
+rc=1
+Error: execute request: request failed after 7 attempts: Get "http://127.0.0.1:1/x": dial tcp 127.0.0.1:1: connect: connection refused
+
+ARM B - same bytes, file named openapi-cli.yaml (the name docs/guides/commands.md:977, docs/api/reference-card.md:211 and docs/architecture/overview.md:360 document)
+$ cd probe-cfg && mv .muster.yaml openapi-cli.yaml && /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 request GET http://127.0.0.1:1/x
+rc=1
+Error: execute request: request failed after 3 attempts: Get "http://127.0.0.1:1/x": dial tcp 127.0.0.1:1: connect: connection refused
+
+### doc sites that state the wrong locations
+$ git grep -n 'openapi-cli.yaml\|openapi-cli/config.yaml' -- '*.md' (reader corpus)
+docs/LINUX-INSTALLATION-GUIDE.md:218:/etc/openapi-cli/config.yaml
+docs/LINUX-INSTALLATION-GUIDE.md:291:sudo vim /etc/openapi-cli/config.yaml
+docs/LINUX-INSTALLATION-GUIDE.md:355:sudo chmod 640 /etc/openapi-cli/config.yaml
+docs/LINUX-INSTALLATION-GUIDE.md:423:openapi-cli config validate /etc/openapi-cli/config.yaml
+docs/LINUX-INSTALLATION-GUIDE.md:454:sudo ls -la /etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:68:ExecStart=/usr/bin/openapi-cli daemon --config /etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:248:**Daemon configuration** (`/etc/openapi-cli/config.yaml`):
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:377:ExecStartPre=/bin/bash -c 'test -f /etc/openapi-cli/config.yaml || exit 1'
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:389:Environment=OPENAPI_CLI_CONFIG=/etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:893:openapi-cli config validate /etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:900:sudo -u muster openapi-cli daemon --config /etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:923:sudo ls -al /etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:928:ls -Z /etc/openapi-cli/config.yaml
+docs/api/reference-card.md:210:- **Global**: `~/.config/openapi-cli/config.yaml`
+docs/api/reference-card.md:211:- **Project**: `./openapi-cli.yaml`
+docs/architecture/overview.md:359:2. **Global Config**: `~/.config/openapi-cli/config.yaml`
+docs/architecture/overview.md:360:3. **Project Config**: `./openapi-cli.yaml`
+docs/guides/commands.md:976:- **Global**: `~/.config/openapi-cli/config.yaml`
+docs/guides/commands.md:977:- **Project**: `./openapi-cli.yaml`
+rc=0
+
+### the page that already states the right paths (control)
+$ sed -n '5,18p' docs/guides/configuration.md
+## Configuration Overview
+
+OpenAPI CLI merges configuration in priority order (later wins):
+
+1. **System Config** (`/etc/muster/config.yaml`) - system-wide settings, lowest priority
+2. **User Config** (`~/.config/muster/config.yaml`) - per-user settings; the
+   `config profile` commands persist here
+3. **Project Config** (`./.muster.yaml`) - project-specific settings
+4. **Extra File** (the path in `$MUSTER_CONFIG`) - an additional override layer
+5. **Legacy User Config** (`~/.muster/config.yaml`) - old home-directory
+   location, highest file priority when it exists
+6. **Environment Variables** - `MUSTER_*` overrides (table below)
+7. **Command-line Flags** - Highest precedence
+
+rc=0

@@ -1,0 +1,201 @@
+muster docs audit — tick muster-docs-2026-12-02-22-33-20
+audited tip: 5e44fdd314b9edb083d2637049bb8c315bff4194  binary: /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 (go build ./cmd/openapi-cli)
+
+### root command tree lists the asyncapi-bearing protocol group
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 protocol --help
+rc=0
+Discover and call operations from protocol families other than OpenAPI.
+
+Protocol adapters are exposed additively. JSON-RPC, GraphQL, SOAP, and gRPC
+all mount here as subcommands. gRPC also keeps its backwards-compatible root
+form (openapi-cli grpc discover, openapi-cli grpc schema, openapi-cli grpc
+call), so existing scripts and docs keep working. Discovery ingests the
+protocol's discovery document and prints the neutral operation model; calls
+execute one operation and print the JSON result.
+
+Spec: specs/PROTOCOLS.md (protocol adapter seam).
+
+Usage:
+  openapi-cli protocol [command]
+
+Available Commands:
+  asyncapi    AsyncAPI 3.x adapter: ingest documents, publish and bounded-collect over Kafka
+  graphql     GraphQL adapter: ingest a schema, invoke one query or mutation over a single POST endpoint
+  grpc        gRPC operations (discover, schema, call) — unary and streaming
+  jsonrpc     JSON-RPC 2.0 / OpenRPC adapter
+  soap        SOAP 1.1/1.2 adapter: ingest a WSDL, invoke one operation over an HTTP POST envelope
+
+Flags:
+  -h, --help   help for protocol
+
+Global Flags:
+      --profile string   Configuration profile to use (overrides MUSTER_PROFILE and the persisted default)
+
+Use "openapi-cli protocol [command] --help" for more information about a command.
+
+### asyncapi group: three shipped subcommands
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 protocol asyncapi --help
+rc=0
+AsyncAPI 3.x adapter (PROTO-021, implementing the PROTO-007 spec gate).
+
+Operations are discovered from an AsyncAPI 3.x document (JSON or YAML, a
+local file path or an http(s) URL). Operation action "send" becomes a one
+bounded publish ("send" → unary); operation action "receive" becomes a
+bounded collect ("receive" → event-source): subscribe, collect up to the
+bounds, close the subscription, return the transcript — per
+specs/PROTOCOLS.md §4.5(4) there is no long-lived consume mode.
+
+Transports: operation action "send" produces ONE message to the channel
+address (the Kafka topic, with {parameter} expressions resolved from the
+channel arguments); the reserved "_key" argument carries the Kafka message
+key. Receiver operations run offline-draining collects: every message
+retained when the collect began is delivered, then the collect returns
+complete; the max-messages and max-duration bounds truncate cleanly.
+
+Auth (mapped into the Kafka dialer per PROTO-007 §5, never serialized into
+operations, logs or transcripts):
+  --sasl-mechanism plain|scram-sha256|scram-sha512 with --sasl-username and
+  --sasl-password, or --auth <name> to take the password from the shared
+  keychain credential store (pkg/auth). --tls enables TLS.
+
+Consumer groups, offset commits and durable subscriptions are deliberately
+NOT executed: a receive operation whose Kafka binding declares groupId is
+refused with a validation error naming the unsupported field.
+
+Usage:
+  openapi-cli protocol asyncapi [command]
+
+Available Commands:
+  consume     Bounded collect for a receive operation (NDJSON output)
+  list        List the operations an AsyncAPI 3.x document exposes
+  publish     Publish one message for a send operation over Kafka
+
+Flags:
+  -h, --help   help for asyncapi
+
+Global Flags:
+      --profile string   Configuration profile to use (overrides MUSTER_PROFILE and the persisted default)
+
+Use "openapi-cli protocol asyncapi [command] --help" for more information about a command.
+
+### consume: documented bounded-collect contract and exit codes
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 protocol asyncapi consume --help
+rc=0
+Collect messages for a "receive" operation with bounded-collect
+semantics (specs/PROTOCOLS.md §4.5(4)): subscribe, collect up to
+--max-messages within --timeout, close every subscription, return.
+
+Output is NDJSON: one JSON object per received message (topic, partition,
+offset, key, headers, payload), then a final line carrying the full
+transcript envelope (kind, status, items_truncated, trailer).
+
+Exit codes: 0 = drained (the collect reached the messages retained when it
+began); 3 = timed out (the max-duration bound fired); 4 = max-messages cap
+fired; 1 = broker error, cancellation or usage failure. The transcript is
+printed on every ending.
+
+Bounds default to 1000 messages / 30 seconds. There is deliberately no
+unbounded mode.
+
+Usage:
+  openapi-cli protocol asyncapi consume [flags]
+
+Flags:
+      --args string             Operation arguments as a JSON object (channel parameters that resolve the topic) (default "{}")
+      --auth string             Keychain credential name whose secret is used as the SASL password (shared pkg/auth store)
+      --brokers strings         Kafka broker addresses (default: the selected server's host)
+      --doc string              AsyncAPI 3.x document (file path or http(s) URL; required)
+  -h, --help                    help for consume
+      --max-messages int        Maximum messages to collect (default 1000) (default 1000)
+      --operation string        Operation to invoke; omit to list discovered operations
+      --sasl-mechanism string   SASL mechanism: plain, scram-sha256, scram-sha512
+      --sasl-password string    SASL password (prefer --auth to read it from the keychain)
+      --sasl-username string    SASL username
+      --server string           AsyncAPI server to select when the document declares several
+      --timeout duration        Wall-clock bound of the collect (default 30s) (default 30s)
+      --tls                     Use TLS for the broker connections
+
+Global Flags:
+      --profile string   Configuration profile to use (overrides MUSTER_PROFILE and the persisted default)
+
+### publish flags
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 protocol asyncapi publish --help
+rc=0
+Publish ONE message for a "send" operation (PROTO-007 decision D2):
+
+  openapi-cli protocol asyncapi publish --doc service.yaml \
+    --operation sendUserSignedUp_v1 --args '{"userId":"u1","email":"u@x","_key":"u1"}'
+
+The topic is the operation's channel address with {parameter} expressions
+resolved from the --args channel parameters. The result is the broker
+acknowledgement as JSON (topic, partition, offset).
+
+Usage:
+  openapi-cli protocol asyncapi publish [flags]
+
+Flags:
+      --args string             Operation arguments as a JSON object (channel parameters, message headers, payload fields; "_key" selects the Kafka message key) (default "{}")
+      --auth string             Keychain credential name whose secret is used as the SASL password (shared pkg/auth store)
+      --brokers strings         Kafka broker addresses (default: the selected server's host)
+      --doc string              AsyncAPI 3.x document (file path or http(s) URL; required)
+  -h, --help                    help for publish
+      --operation string        Operation to invoke; omit to list discovered operations
+      --sasl-mechanism string   SASL mechanism: plain, scram-sha256, scram-sha512
+      --sasl-password string    SASL password (prefer --auth to read it from the keychain)
+      --sasl-username string    SASL username
+      --server string           AsyncAPI server to select when the document declares several
+      --tls                     Use TLS for the broker connections
+
+Global Flags:
+      --profile string   Configuration profile to use (overrides MUSTER_PROFILE and the persisted default)
+
+### list flags
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 protocol asyncapi list --help
+rc=0
+List the operations an AsyncAPI 3.x document exposes
+
+Usage:
+  openapi-cli protocol asyncapi list [flags]
+
+Flags:
+      --auth string             Keychain credential name whose secret is used as the SASL password (shared pkg/auth store)
+      --brokers strings         Kafka broker addresses (default: the selected server's host)
+      --doc string              AsyncAPI 3.x document (file path or http(s) URL; required)
+  -h, --help                    help for list
+      --operation string        Operation to invoke; omit to list discovered operations
+      --sasl-mechanism string   SASL mechanism: plain, scram-sha256, scram-sha512
+      --sasl-password string    SASL password (prefer --auth to read it from the keychain)
+      --sasl-username string    SASL username
+      --server string           AsyncAPI server to select when the document declares several
+      --tls                     Use TLS for the broker connections
+
+Global Flags:
+      --profile string   Configuration profile to use (overrides MUSTER_PROFILE and the persisted default)
+
+### reader-corpus census (tracked *.md, generated/evidence/spec trees excluded)
+$ git grep -in -F 'asyncapi' -- *.md :!.agents/* :!.coding-hermes/* :!.gitreins/* :!.hermes/* :!.ralph/* :!docs/evidence/* :!docs/dogfood/* :!docs/verification/* :!docs/investigation/* :!specs/* :!docs/_build/*
+rc=0
+AGENTS.md:110:                            #   GraphQL, AsyncAPI, SOAP; read BEFORE any protocol
+README.md:34:| **Protocol adapters** | `pkg/protocol` | gRPC, JSON-RPC/OpenRPC, GraphQL, SOAP, and AsyncAPI 3.x (Kafka transport) surfaces — see [`specs/PROTOCOLS.md`](specs/PROTOCOLS.md) |
+README.md:430:  protocol/          # gRPC, JSON-RPC/OpenRPC, GraphQL, SOAP, and AsyncAPI adapters
+
+### control: sibling adapters that DO have reader docs
+$ git grep -c -F 'protocol graphql' -- *.md (same exclusions)
+docs/guides/graphql-adapter.md:5
+docs/guides/soap-adapter.md:1
+rc=0
+$ git grep -c -F 'protocol soap' -- *.md (same exclusions)
+docs/guides/commands.md:6
+docs/guides/soap-adapter.md:8
+rc=0
+$ git grep -c -F 'protocol jsonrpc' -- *.md (same exclusions)
+docs/guides/commands.md:6
+skills/muster-usage/SKILL.md:3
+rc=0
+
+### commands.md protocol section heading list
+$ grep -nE '^#{1,3} .*[Pp]rotocol' docs/guides/commands.md
+288:## Protocol Commands
+297:### `protocol jsonrpc`
+360:### `protocol soap`
+rc=0

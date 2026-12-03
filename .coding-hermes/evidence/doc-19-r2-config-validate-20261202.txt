@@ -1,0 +1,58 @@
+muster docs audit — tick muster-docs-2026-12-02-22-33-20
+audited tip: 5e44fdd314b9edb083d2637049bb8c315bff4194
+
+### the config command tree
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 config --help
+rc=0
+View and modify OpenAPI CLI configuration.
+
+Usage:
+  openapi-cli config [command]
+
+Available Commands:
+  profile     Manage configuration profiles
+  show        Show current configuration
+
+Flags:
+  -h, --help   help for config
+
+
+### the documented validation step, executed (no file needed: the verb does not exist)
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 config validate /tmp/x.yaml
+rc=0
+View and modify OpenAPI CLI configuration.
+
+Usage:
+  openapi-cli config [command]
+
+Available Commands:
+  profile     Manage configuration profiles
+  show        Show current configuration
+
+### doc sites that still instruct it
+$ git grep -n 'config validate' -- '*.md' <reader corpus>
+deployments/playbooks/deployment-checklist.md:55:  - [ ] Production config validated
+docs/LINUX-INSTALLATION-GUIDE.md:401:openapi-cli config validate
+docs/LINUX-INSTALLATION-GUIDE.md:423:openapi-cli config validate /etc/openapi-cli/config.yaml
+docs/SYSTEMD-CONFIGURATION-GUIDE.md:893:openapi-cli config validate /etc/openapi-cli/config.yaml
+docs/guides/configuration.md:272:There is no separate `config validate` / `config lint` command. Configuration
+docs/guides/configuration.md:733:There is no separate `config validate` / `config check` / `config hierarchy`
+releng/muster-releng-2026-11-14-23-03-21.md:283:| Release tooling (repo-owned) | `.goreleaser.yml` **valid** (`goreleaser check`: 1 config validated, deprecations only); `Makefile release:`; `scripts/release.sh` with fail-closed checksum guard | `goreleaser check`, `Makefile:142-166` |
+releng/muster-releng-2026-11-14-23-03-21.md:402:| `goreleaser check` | PASS (rc=0) | 1 config validated; two advisory deprecation notes (`dockers`/`docker_manifests` phase-out, `Formula` vs `Casks`) — non-blocking |
+rc=0
+
+### the page that already states the truth (contradiction)
+$ sed -n '270,274p' docs/guides/configuration.md
+### Configuration Validation
+
+There is no separate `config validate` / `config lint` command. Configuration
+is read when a command runs; `config show` reports directory paths, version,
+and the profile selection, not the merged option values — see
+rc=0
+$ sed -n '731,735p' docs/guides/configuration.md
+## Configuration Validation
+
+There is no separate `config validate` / `config check` / `config hierarchy`
+command. Configuration files are read when a command starts. `config show`
+prints the resolved directory paths, version, and profile selection, not the
+rc=0

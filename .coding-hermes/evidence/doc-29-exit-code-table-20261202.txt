@@ -1,0 +1,60 @@
+muster docs audit — tick muster-docs-2026-12-02-22-33-20
+audited tip: 5e44fdd314b9edb083d2637049bb8c315bff4194
+
+### documented table
+$ sed -n '959,972p' docs/guides/commands.md
+## Exit Codes
+
+| Code | Meaning |
+|------|---------|
+| 0 | Success |
+| 1 | Generic error |
+| 2 | Invalid arguments |
+| 3 | Not found |
+| 4 | API error |
+| 5 | Auth error |
+| 6 | Validation error |
+| 7 | Timeout |
+| 8 | Out of memory |
+| 127 | Interrupted |
+
+### the only exit paths the CLI implements
+$ grep -n 'os.Exit\|ExitCode()' cmd/openapi-cli/main.go
+39:		var ec interface{ ExitCode() int }
+41:			os.Exit(ec.ExitCode())
+43:		os.Exit(1)
+173:	// every os.Exit path in main(): the write has already happened by the
+
+$ grep -rn 'func .* ExitCode() int' --include='*.go' . (non-test)
+./internal/builtin/asyncapi.go:42:func (e *exitCoder) ExitCode() int { return e.code }
+
+$ sed -n '46,52p' internal/builtin/asyncapi.go
+// consume exit codes (documented on the command and in README).
+const (
+	exitCodeDrained     = 0 // status complete: the topic window was drained
+	exitCodeTimedOut    = 3 // truncated by the max-duration bound
+	exitCodeMaxItemsCap = 4 // truncated by the max-messages bound
+	exitCodeError       = 1 // broker error, cancellation, usage (cobra default)
+)
+
+### measured rungs
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 request            # documented '2 = Invalid arguments'
+rc=1
+Usage:
+  openapi-cli request <method> <url> [flags]
+
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 nosuchverb         # documented 127 / no rung for unknown verb
+rc=1
+Error: unknown command "nosuchverb" for "openapi-cli"
+
+$ /home/kara/.hermes/stand-in/docs/muster/openapi-cli-20261202 request GET http://127.0.0.1:1/nope   # transport failure: documented 4 API error / 7 Timeout
+rc=1
+Error: execute request: request failed after 3 attempts: Get "http://127.0.0.1:1/nope": dial tcp 127.0.0.1:1: connect: connection refused
+
+### the conflicting ladder shipped in the asyncapi help (3 = timed out, 4 = max-items cap)
+rc=0
+9:Exit codes: 0 = drained (the collect reached the messages retained when it
+10-began); 3 = timed out (the max-duration bound fired); 4 = max-messages cap
+11-fired; 1 = broker error, cancellation or usage failure. The transcript is
+12-printed on every ending.
+13-

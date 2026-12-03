@@ -1302,3 +1302,8 @@
 {"id":1795164467717878345,"timestamp":"2026-12-02 18:29:58.334842","event_type":"task_completed","task_id":"OBS-MUSTER-7","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"2f227873\"}"}
 {"id":1795164467717878346,"timestamp":"2026-12-02 18:38:37.677232","event_type":"task_created","task_id":"INT-CI-013-R2","actor":"foreman","detail":"{\"id\":\"INT-CI-013-R2\",\"status\":\"pending\"}"}
 {"id":1795164467717878347,"timestamp":"2026-12-02 20:24:39.195757","event_type":"task_updated","task_id":"INT-CI-013-R2","actor":"foreman","detail":"{\"status\":\"in_progress\"}"}
+{"id":1795164467717878348,"timestamp":"2026-12-03 00:13:40.269743","event_type":"task_created","task_id":"DOC-24-R2","actor":"foreman","detail":"{\"id\":\"DOC-24-R2\",\"status\":\"pending\"}"}
+{"id":1795164467717878349,"timestamp":"2026-12-03 00:13:40.322401","event_type":"task_created","task_id":"DOC-28","actor":"foreman","detail":"{\"id\":\"DOC-28\",\"status\":\"pending\"}"}
+{"id":1795164467717878350,"timestamp":"2026-12-03 00:13:40.37428","event_type":"task_created","task_id":"DOC-29","actor":"foreman","detail":"{\"id\":\"DOC-29\",\"status\":\"pending\"}"}
+{"id":1795164467717878351,"timestamp":"2026-12-03 00:13:40.424798","event_type":"task_created","task_id":"DOC-30","actor":"foreman","detail":"{\"id\":\"DOC-30\",\"status\":\"pending\"}"}
+{"id":1795164467717878352,"timestamp":"2026-12-03 00:13:40.481087","event_type":"task_created","task_id":"DOC-19-R2","actor":"foreman","detail":"{\"id\":\"DOC-19-R2\",\"status\":\"pending\"}"}
