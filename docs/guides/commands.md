@@ -1034,8 +1034,19 @@ Notes:
 
 ## Config File Locations
 
-- **Global**: `~/.config/openapi-cli/config.yaml`
-- **Project**: `./openapi-cli.yaml`
+The loader reads exactly these files, in ascending priority (later wins); the
+paths and priorities come from `pkg/config/types.go`:
+
+| Priority | Source |
+|---|---|
+| 1 | `/etc/muster/config.yaml` (system) |
+| 2 | `~/.config/muster/config.yaml` (user; `config profile` persists here) |
+| 3 | `./.muster.yaml` (project) |
+| 4 | the path in `$MUSTER_CONFIG` (extra file) |
+| 5 | `~/.muster/config.yaml` (legacy user location) |
+
+`openapi-cli config show` prints the resolved `Config Dir`, `Cache Dir` and
+`Data Dir`. A project file at any other name is not read at all.
 
 ## Common Workflows
 

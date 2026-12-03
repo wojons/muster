@@ -215,7 +215,7 @@ sudo systemctl start openapi-mcp
 
 Place configuration file at:
 ```
-/etc/openapi-cli/config.yaml
+/etc/muster/config.yaml
 ```
 
 Example configuration:
@@ -270,7 +270,7 @@ ls -la /run/muster/daemon.sock
 
 # Verify directory structure
 ls -la /var/lib/muster/
-ls -la /etc/openapi-cli/
+ls -la /etc/muster/
 
 # Test basic functionality
 openapi-cli generate --help
@@ -287,8 +287,8 @@ openapi-daemon --version
 
 Create configuration directory and file:
 ```bash
-sudo mkdir -p /etc/openapi-cli
-sudo vim /etc/openapi-cli/config.yaml
+sudo mkdir -p /etc/muster
+sudo vim /etc/muster/config.yaml
 ```
 
 Example minimal configuration:
@@ -329,9 +329,9 @@ auth:
 
 security:
   enable_mtls: false
-  cert_path: /etc/openapi-cli/certs/client.crt
-  key_path: /etc/openapi-cli/certs/client.key
-  ca_path: /etc/openapi-cli/certs/ca.crt
+  cert_path: /etc/muster/certs/client.crt
+  key_path: /etc/muster/certs/client.key
+  ca_path: /etc/muster/certs/ca.crt
 ```
 
 ## Security Setup
@@ -345,14 +345,14 @@ The daemon runs with limited privileges:
 sudo adduser --system --no-create-home --home /var/lib/muster --group --shell /usr/sbin/nologin muster
 
 # Create directories with proper permissions
-sudo mkdir -p /var/lib/muster /var/run/muster /etc/openapi-cli /var/log/openapi-cli
+sudo mkdir -p /var/lib/muster /var/run/muster /etc/muster /var/log/openapi-cli
 sudo chown -R muster:muster /var/lib/muster /var/run/muster
 
 # Set restrictive file permissions
 sudo chmod 750 /var/lib/muster
 sudo chmod 750 /var/run/muster
-sudo chmod 750 /etc/openapi-cli
-sudo chmod 640 /etc/openapi-cli/config.yaml
+sudo chmod 750 /etc/muster
+sudo chmod 640 /etc/muster/config.yaml
 ```
 
 ### AppArmor Profile
@@ -419,8 +419,9 @@ sudo rm -rf /home/jane/.cache/muster
 sudo ls -la /run/muster/
 sudo ls -la /var/lib/muster/
 
-# Check configuration file syntax
-openapi-cli config validate /etc/openapi-cli/config.yaml
+# Check configuration file path and syntax
+openapi-cli config show   # prints the Config Dir the loader resolves
+python3 -c 'import yaml,sys; yaml.safe_load(open(sys.argv[1]))' /etc/muster/config.yaml
 
 # Review service logs
 sudo journalctl -u openapi-cli --no-pager | tail -50
@@ -451,7 +452,7 @@ grep muster /etc/passwd
 sudo chown -R muster:muster /var/lib/muster /var/run/muster
 
 # Check file permissions
-sudo ls -la /etc/openapi-cli/config.yaml
+sudo ls -la /etc/muster/config.yaml
 ```
 
 **Packages**: Debian, RPM, Alpine, Arch

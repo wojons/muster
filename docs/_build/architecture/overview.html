@@ -380,11 +380,16 @@ parsed as signed 64-bit integers.</p>
 <h3 id="configuration-hierarchy">Configuration Hierarchy</h3>
 <ol>
 <li><strong>Defaults</strong>: Built-in default values</li>
-<li><strong>Global Config</strong>: <code>~/.config/openapi-cli/config.yaml</code></li>
-<li><strong>Project Config</strong>: <code>./openapi-cli.yaml</code></li>
+<li><strong>System Config</strong>: <code>/etc/muster/config.yaml</code></li>
+<li><strong>User Config</strong>: <code>~/.config/muster/config.yaml</code></li>
+<li><strong>Project Config</strong>: <code>./.muster.yaml</code></li>
+<li><strong>Extra File</strong>: the path in <code>$MUSTER_CONFIG</code></li>
+<li><strong>Legacy User Config</strong>: <code>~/.muster/config.yaml</code></li>
 <li><strong>Environment Variables</strong>: <code>MUSTER_*</code></li>
 <li><strong>Command-line Flags</strong>: Override all</li>
 </ol>
+<p>The five file sources and their order are declared in <code>pkg/config/types.go</code>;
+any other file name is not read.</p>
 <h3 id="profile-support">Profile Support</h3>
 <pre><code class="language-yaml">profiles:
   development:

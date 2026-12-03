@@ -337,10 +337,39 @@ commands, err := gen.GenerateCommands(spec) // *openapi3.T → []*cobra.Command
 </tbody>
 </table>
 <h2 id="config-file-locations">Config File Locations</h2>
-<ul>
-<li><strong>Global</strong>: <code>~/.config/openapi-cli/config.yaml</code></li>
-<li><strong>Project</strong>: <code>./openapi-cli.yaml</code></li>
-</ul>
+<p>The loader reads these files in ascending priority (later wins), per
+<code>pkg/config/types.go</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Priority</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>/etc/muster/config.yaml</code> (system)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>~/.config/muster/config.yaml</code> (user)</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>./.muster.yaml</code> (project)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>the path in <code>$MUSTER_CONFIG</code> (extra file)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>~/.muster/config.yaml</code> (legacy user location)</td>
+</tr>
+</tbody>
+</table>
+<p><code>openapi-cli config show</code> prints the resolved directories.</p>
 <h2 id="common-workflows">Common Workflows</h2>
 <h3 id="discover-and-generate-from-a-spec">Discover and generate from a spec</h3>
 <pre><code class="language-bash">openapi-cli discover https://petstore3.swagger.io/api/v3/openapi.json

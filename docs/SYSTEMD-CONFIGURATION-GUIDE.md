@@ -65,7 +65,11 @@ Type=notify
 NotifyAccess=all
 User=muster
 Group=muster
-ExecStart=/usr/bin/openapi-cli daemon --config /etc/openapi-cli/config.yaml
+# The loader reads $MUSTER_CONFIG (pkg/config/types.go, priority 4), so the
+# unit selects its config file through that variable. openapi-cli daemon has
+# no --config/--instance flag; the daemon binary's flags are the real ones.
+Environment=MUSTER_CONFIG=/etc/muster/config.yaml
+ExecStart=/usr/bin/openapi-daemon start -foreground -socket-path /run/muster/daemon.sock -pid-file /run/muster/daemon.pid
 ExecStartPre=/bin/mkdir -p /run/muster
 ExecStartPost=/bin/chown -R muster:muster /run/muster
 Restart=on-failure
@@ -230,22 +234,22 @@ sudo adduser --system \
 sudo mkdir -p /run/muster
 sudo mkdir -p /var/lib/openapi-cli
 sudo mkdir -p /var/log/openapi-cli
-sudo mkdir -p /etc/openapi-cli
+sudo mkdir -p /etc/muster
 
 # Set ownership and permissions
 sudo chown -R muster:muster /run/muster
 sudo chown -R muster:muster /var/lib/openapi-cli
-sudo chown -R root:muster /etc/openapi-cli
+sudo chown -R root:muster /etc/muster
 
 # Set restrictive permissions
 sudo chmod 750 /run/muster
 sudo chmod 750 /var/lib/openapi-cli
-sudo chmod 750 /etc/openapi-cli
+sudo chmod 750 /etc/muster
 ```
 
 #### Create Configuration Files
 
-**Daemon configuration** (`/etc/openapi-cli/config.yaml`):
+**Daemon configuration** (`/etc/muster/config.yaml`):
 ```yaml
 cache:
   enabled: true
@@ -379,7 +383,7 @@ Restart=no
 
 ```ini
 ExecStartPre=/bin/mkdir -p /run/muster
-ExecStartPre=/bin/bash -c 'test -f /etc/openapi-cli/config.yaml || exit 1'
+ExecStartPre=/bin/bash -c 'test -f /etc/muster/config.yaml || exit 1'
 
 ExecStartPost=/bin/chown -R muster:muster /run/muster
 ExecStartPost=/usr/bin/systemctl notify openapi-cli-daemon.service 'READY=1'
@@ -391,7 +395,9 @@ ExecStartPost=/usr/bin/systemctl notify openapi-cli-daemon.service 'READY=1'
 [Service]
 Environment="LOG_LEVEL=info"
 EnvironmentFile=/etc/default/openapi-cli
-Environment=OPENAPI_CLI_CONFIG=/etc/openapi-cli/config.yaml
+# Config file selection: the loader reads $MUSTER_CONFIG (pkg/config/types.go,
+# priority 4); an environment variable under any other name is ignored.
+Environment=MUSTER_CONFIG=/etc/muster/config.yaml
 Environment=OPENAPI_CLI_CACHE_DIR=/var/lib/openapi-cli/cache
 ```
 
@@ -681,7 +687,8 @@ sudo systemctl restart openapi-cli-daemon.service
 ```ini
 # /etc/systemd/system/openapi-cli-daemon.service.d/custom-config.conf
 [Service]
-Environment="CONFIG_FILE=/etc/openapi-cli/custom.yaml"
+# Config file selection is the loader's $MUSTER_CONFIG layer, not a CONFIG_FILE var.
+Environment="MUSTER_CONFIG=/etc/muster/custom.yaml"
 
 # /etc/systemd/system/openapi-cli-daemon.service.d/debug.conf
 [Service]
@@ -711,7 +718,14 @@ Documentation=https://docs.openapi-cli.io
 [Service]
 Type=simple
 User=muster
-ExecStart=/usr/bin/openapi-cli daemon --instance %i --config /etc/openapi-cli/config-%i.yaml
+# One instance per config file and socket pair. openapi-cli daemon has no
+# --instance/--config flag, so the unit selects them through the environment
+# variable the loader reads and the daemon binary's own flags.
+Environment=MUSTER_CONFIG=/etc/muster/config-%i.yaml
+ExecStart=/usr/bin/openapi-daemon start -foreground -socket-path /run/muster/daemon-%i.sock -pid-file /run/muster/daemon-%i.pid
+# The metrics listener defaults to 127.0.0.1:9110, so when more than one
+# instance runs, give each its own -metrics-addr (for example through an
+# instance EnvironmentFile consumed here).
 
 [Install]
 WantedBy=multi-user.target
@@ -894,15 +908,16 @@ daemon.SdNotify(false, "WATCHDOG=1")
 # Check service logs
 sudo journalctl -u openapi-cli-daemon.service -n 50 --no-pager
 
-# Check configuration file syntax
-openapi-cli config validate /etc/openapi-cli/config.yaml
+# Check configuration file path and syntax
+openapi-cli config show   # prints the Config Dir the loader resolves
+python3 -c 'import yaml,sys; yaml.safe_load(open(sys.argv[1]))' /etc/muster/config.yaml
 
 # Check socket permissions
 ls -la /run/muster/daemon.sock
 
 # Check service user permissions
 id muster
-sudo -u muster openapi-cli daemon --config /etc/openapi-cli/config.yaml
+sudo -u muster env MUSTER_CONFIG=/etc/muster/config.yaml /usr/bin/openapi-daemon start -foreground
 ```
 
 ### Socket Activation Not Working
@@ -925,18 +940,18 @@ sudo journalctl -u openapi-cli-daemon.service | grep LISTEN_FDS
 
 ```bash
 # Check file permissions
-sudo ls -al /etc/openapi-cli/config.yaml
+sudo ls -al /etc/muster/config.yaml
 sudo ls -al /run/muster
 sudo ls -al /var/lib/openapi-cli
 
 # Check SELinux context (if enabled)
-ls -Z /etc/openapi-cli/config.yaml
+ls -Z /etc/muster/config.yaml
 
 # Check AppArmor (if enabled)
 sudo aa-status | grep openapi-cli
 
 # Relabel SELinux context
-sudo restorecon -R /etc/openapi-cli/
+sudo restorecon -R /etc/muster/
 sudo restorecon -R /var/lib/openapi-cli/
 ```
 

@@ -359,10 +359,16 @@ parsed as signed 64-bit integers.
 ### Configuration Hierarchy
 
 1. **Defaults**: Built-in default values
-2. **Global Config**: `~/.config/openapi-cli/config.yaml`
-3. **Project Config**: `./openapi-cli.yaml`
-4. **Environment Variables**: `MUSTER_*`
-5. **Command-line Flags**: Override all
+2. **System Config**: `/etc/muster/config.yaml`
+3. **User Config**: `~/.config/muster/config.yaml`
+4. **Project Config**: `./.muster.yaml`
+5. **Extra File**: the path in `$MUSTER_CONFIG`
+6. **Legacy User Config**: `~/.muster/config.yaml`
+7. **Environment Variables**: `MUSTER_*`
+8. **Command-line Flags**: Override all
+
+The five file sources and their order are declared in `pkg/config/types.go`;
+any other file name is not read.
 
 ### Profile Support
 
