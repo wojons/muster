@@ -348,8 +348,11 @@ type AuthProvider interface {
 Load and execute custom WASM modules:
 
 ```bash
-openapi-cli wasm run module.wasm --function process
+openapi-cli modules run module.wasm --fn process
 ```
+
+`--fn` defaults to `_start`; positional arguments after the module path are
+parsed as signed 64-bit integers.
 
 ## Configuration Architecture
 

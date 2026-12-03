@@ -372,8 +372,10 @@ Appropriate Exit Code
 </code></pre>
 <h3 id="wasm-modules">WASM Modules</h3>
 <p>Load and execute custom WASM modules:</p>
-<pre><code class="language-bash">openapi-cli wasm run module.wasm --function process
+<pre><code class="language-bash">openapi-cli modules run module.wasm --fn process
 </code></pre>
+<p><code>--fn</code> defaults to <code>_start</code>; positional arguments after the module path are
+parsed as signed 64-bit integers.</p>
 <h2 id="configuration-architecture">Configuration Architecture</h2>
 <h3 id="configuration-hierarchy">Configuration Hierarchy</h3>
 <ol>
