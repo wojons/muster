@@ -291,8 +291,10 @@ Protocol families other than OpenAPI and gRPC mount under the `protocol`
 group (specs/PROTOCOLS.md §5.1; root OpenAPI verbs stay at the top level).
 The GraphQL adapter is covered in the
 [GraphQL Adapter guide](graphql-adapter.md); the SOAP/WSDL adapter is
-covered in the [SOAP/WSDL Adapter guide](soap-adapter.md); the JSON-RPC
-adapter is documented below. Implementation: `internal/builtin/protocol.go`.
+covered in the [SOAP/WSDL Adapter guide](soap-adapter.md); the AsyncAPI
+adapter is covered in the [AsyncAPI Adapter guide](asyncapi-adapter.md);
+the JSON-RPC adapter is documented below. Implementation:
+`internal/builtin/protocol.go`.
 
 ### `protocol jsonrpc`
 
@@ -400,6 +402,65 @@ openapi-cli protocol soap --wsdl ./service.wsdl --operation EchoService-Echo --d
 ```
 
 Run `openapi-cli protocol soap --help` for the full flag contract.
+
+### `protocol asyncapi`
+
+Discover and invoke operations from an AsyncAPI 3.x document over Kafka.
+Operation action `send` becomes a one-message `publish`; action `receive`
+becomes a bounded `consume` collect (subscribe, drain the messages retained
+when the collect began, close every subscription, return). Three
+subcommands:
+
+| Subcommand | Behavior |
+|---|---|
+| `list` | Ingest the document (file path or http(s) URL) and print each operation as a neutral JSON list |
+| `publish` | Publish ONE message for a `send` operation; the topic is the channel address with `{parameter}` expressions resolved from `--args` |
+| `consume` | Bounded collect for a `receive` operation; prints NDJSON per message then the transcript envelope |
+
+```bash
+openapi-cli protocol asyncapi list --doc ./service.yaml
+openapi-cli protocol asyncapi publish --doc ./service.yaml \
+  --operation sendUserSignedUp_v1 \
+  --args '{"userId":"u1","email":"u@x","_key":"u1"}'
+openapi-cli protocol asyncapi consume --doc ./service.yaml \
+  --operation receiveUserSignedUp_v1 --max-messages 100 --timeout 15s
+```
+
+**Options** (the 12 functional flags plus `-h, --help`; `--profile` is the
+shared global flag):
+
+| Flag | Type / default | Effect |
+|---|---|---|
+| `--doc` | string, required | AsyncAPI 3.x document (file path or http(s) URL) |
+| `--operation` | string | Operation to invoke; omit to list discovered operations |
+| `--brokers` | strings | Kafka broker addresses (default: the selected server's host) |
+| `--server` | string | AsyncAPI server to select when the document declares several |
+| `--args` | string, `{}` | Operation arguments as a JSON object (channel parameters, message headers, payload fields; `"_key"` selects the Kafka message key) |
+| `--max-messages` | int, `1000` | `consume` maximum messages to collect |
+| `--timeout` | duration, `30s` | `consume` wall-clock bound |
+| `--sasl-mechanism` | string | SASL mechanism: `plain`, `scram-sha256`, `scram-sha512` |
+| `--sasl-username` | string | SASL username |
+| `--sasl-password` | string | SASL password (prefer `--auth` to read it from the keychain) |
+| `--auth` | string | Keychain credential name whose secret is used as the SASL password (shared `pkg/auth` store) |
+| `--tls` | bool | Use TLS for the broker connections |
+| `-h, --help` | bool | Help for the subcommand |
+
+`consume` is deliberately bounded and never long-lived: it collects up to
+`--max-messages` within `--timeout`, then closes every subscription and
+returns. Defaults are 1000 messages / 30 seconds, and there is no unbounded
+mode. Output is NDJSON: one JSON object per received message (topic,
+partition, offset, key, headers, payload), then a final line carrying the
+full transcript envelope (`kind`, `status`, `items_truncated`, `trailer`).
+
+Exit codes for `consume`: `0` = drained (the collect reached the messages
+retained when it began); `3` = timed out (the max-duration bound fired);
+`4` = max-messages cap fired; `1` = broker error, cancellation or usage
+failure. The transcript is printed on every ending.
+
+**Known limit:** consumer groups, offset commits, and durable subscriptions
+are not executed. A `receive` operation whose Kafka binding declares a
+`groupId` is refused with a validation error naming the unsupported field.
+See the [AsyncAPI Adapter guide](asyncapi-adapter.md) for the full contract.
 
 ## API Interaction Commands
 

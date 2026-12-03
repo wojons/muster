@@ -366,8 +366,10 @@ run <code>openapi-cli grpc call --help</code>.</p>
 group (specs/PROTOCOLS.md §5.1; root OpenAPI verbs stay at the top level).
 The GraphQL adapter is covered in the
 <a href="graphql-adapter.md">GraphQL Adapter guide</a>; the SOAP/WSDL adapter is
-covered in the <a href="soap-adapter.md">SOAP/WSDL Adapter guide</a>; the JSON-RPC
-adapter is documented below. Implementation: <code>internal/builtin/protocol.go</code>.</p>
+covered in the <a href="soap-adapter.md">SOAP/WSDL Adapter guide</a>; the AsyncAPI
+adapter is covered in the <a href="asyncapi-adapter.md">AsyncAPI Adapter guide</a>;
+the JSON-RPC adapter is documented below. Implementation:
+<code>internal/builtin/protocol.go</code>.</p>
 <h3 id="protocol-jsonrpc"><code>protocol jsonrpc</code></h3>
 <p>Discover JSON-RPC 2.0 methods from an OpenRPC discovery document and execute
 them over HTTP POST. One command, three modes:</p>
@@ -491,6 +493,133 @@ openapi-cli protocol soap --wsdl ./service.wsdl --operation EchoService-Echo --a
 openapi-cli protocol soap --wsdl ./service.wsdl --operation EchoService-Echo --document
 </code></pre>
 <p>Run <code>openapi-cli protocol soap --help</code> for the full flag contract.</p>
+<h3 id="protocol-asyncapi"><code>protocol asyncapi</code></h3>
+<p>Discover and invoke operations from an AsyncAPI 3.x document over Kafka.
+Operation action <code>send</code> becomes a one-message <code>publish</code>; action <code>receive</code>
+becomes a bounded <code>consume</code> collect (subscribe, drain the messages retained
+when the collect began, close every subscription, return). Three
+subcommands:</p>
+<table>
+<thead>
+<tr>
+<th>Subcommand</th>
+<th>Behavior</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>list</code></td>
+<td>Ingest the document (file path or http(s) URL) and print each operation as a neutral JSON list</td>
+</tr>
+<tr>
+<td><code>publish</code></td>
+<td>Publish ONE message for a <code>send</code> operation; the topic is the channel address with <code>{parameter}</code> expressions resolved from <code>--args</code></td>
+</tr>
+<tr>
+<td><code>consume</code></td>
+<td>Bounded collect for a <code>receive</code> operation; prints NDJSON per message then the transcript envelope</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-bash">openapi-cli protocol asyncapi list --doc ./service.yaml
+openapi-cli protocol asyncapi publish --doc ./service.yaml \
+  --operation sendUserSignedUp_v1 \
+  --args '{&quot;userId&quot;:&quot;u1&quot;,&quot;email&quot;:&quot;u@x&quot;,&quot;_key&quot;:&quot;u1&quot;}'
+openapi-cli protocol asyncapi consume --doc ./service.yaml \
+  --operation receiveUserSignedUp_v1 --max-messages 100 --timeout 15s
+</code></pre>
+<p><strong>Options</strong> (the 12 functional flags plus <code>-h, --help</code>; <code>--profile</code> is the
+shared global flag):</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Type / default</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--doc</code></td>
+<td>string, required</td>
+<td>AsyncAPI 3.x document (file path or http(s) URL)</td>
+</tr>
+<tr>
+<td><code>--operation</code></td>
+<td>string</td>
+<td>Operation to invoke; omit to list discovered operations</td>
+</tr>
+<tr>
+<td><code>--brokers</code></td>
+<td>strings</td>
+<td>Kafka broker addresses (default: the selected server's host)</td>
+</tr>
+<tr>
+<td><code>--server</code></td>
+<td>string</td>
+<td>AsyncAPI server to select when the document declares several</td>
+</tr>
+<tr>
+<td><code>--args</code></td>
+<td>string, <code>{}</code></td>
+<td>Operation arguments as a JSON object (channel parameters, message headers, payload fields; <code>"_key"</code> selects the Kafka message key)</td>
+</tr>
+<tr>
+<td><code>--max-messages</code></td>
+<td>int, <code>1000</code></td>
+<td><code>consume</code> maximum messages to collect</td>
+</tr>
+<tr>
+<td><code>--timeout</code></td>
+<td>duration, <code>30s</code></td>
+<td><code>consume</code> wall-clock bound</td>
+</tr>
+<tr>
+<td><code>--sasl-mechanism</code></td>
+<td>string</td>
+<td>SASL mechanism: <code>plain</code>, <code>scram-sha256</code>, <code>scram-sha512</code></td>
+</tr>
+<tr>
+<td><code>--sasl-username</code></td>
+<td>string</td>
+<td>SASL username</td>
+</tr>
+<tr>
+<td><code>--sasl-password</code></td>
+<td>string</td>
+<td>SASL password (prefer <code>--auth</code> to read it from the keychain)</td>
+</tr>
+<tr>
+<td><code>--auth</code></td>
+<td>string</td>
+<td>Keychain credential name whose secret is used as the SASL password (shared <code>pkg/auth</code> store)</td>
+</tr>
+<tr>
+<td><code>--tls</code></td>
+<td>bool</td>
+<td>Use TLS for the broker connections</td>
+</tr>
+<tr>
+<td><code>-h, --help</code></td>
+<td>bool</td>
+<td>Help for the subcommand</td>
+</tr>
+</tbody>
+</table>
+<p><code>consume</code> is deliberately bounded and never long-lived: it collects up to
+<code>--max-messages</code> within <code>--timeout</code>, then closes every subscription and
+returns. Defaults are 1000 messages / 30 seconds, and there is no unbounded
+mode. Output is NDJSON: one JSON object per received message (topic,
+partition, offset, key, headers, payload), then a final line carrying the
+full transcript envelope (<code>kind</code>, <code>status</code>, <code>items_truncated</code>, <code>trailer</code>).</p>
+<p>Exit codes for <code>consume</code>: <code>0</code> = drained (the collect reached the messages
+retained when it began); <code>3</code> = timed out (the max-duration bound fired);
+<code>4</code> = max-messages cap fired; <code>1</code> = broker error, cancellation or usage
+failure. The transcript is printed on every ending.</p>
+<p><strong>Known limit:</strong> consumer groups, offset commits, and durable subscriptions
+are not executed. A <code>receive</code> operation whose Kafka binding declares a
+<code>groupId</code> is refused with a validation error naming the unsupported field.
+See the <a href="asyncapi-adapter.md">AsyncAPI Adapter guide</a> for the full contract.</p>
 <h2 id="api-interaction-commands">API Interaction Commands</h2>
 <h3 id="request"><code>request</code></h3>
 <p>Send HTTP requests with support for various methods, headers, and output formats.</p>
