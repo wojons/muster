@@ -118,7 +118,9 @@
 </blockquote>
 <h2 id="step-1-verify-installation">Step 1: Verify Installation</h2>
 <pre><code class="language-bash">openapi-cli --version
-# Expected: openapi-cli v0.1.0-... (version info)
+# Expected: openapi-cli v0.2.0 for a released binary. A build from this checkout
+# prints a pseudo-version (v0.2.1-0.&lt;timestamp&gt;-&lt;sha&gt;), and a source build from a
+# non-git tree prints &quot;dev (unknown)&quot; — both are normal, not a failed install.
 
 openapi-cli version
 # Prints detailed version information

@@ -19,7 +19,9 @@ This quickstart will show you how to:
 
 ```bash
 openapi-cli --version
-# Expected: openapi-cli v0.1.0-... (version info)
+# Expected: openapi-cli v0.2.0 for a released binary. A build from this checkout
+# prints a pseudo-version (v0.2.1-0.<timestamp>-<sha>), and a source build from a
+# non-git tree prints "dev (unknown)" — both are normal, not a failed install.
 
 openapi-cli version
 # Prints detailed version information
