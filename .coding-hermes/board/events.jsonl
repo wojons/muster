@@ -1309,3 +1309,9 @@
 {"id":1795164467717878352,"timestamp":"2026-12-03 00:13:40.481087","event_type":"task_created","task_id":"DOC-19-R2","actor":"foreman","detail":"{\"id\":\"DOC-19-R2\",\"status\":\"pending\"}"}
 {"id":1795164467717878353,"timestamp":"2026-12-03 01:09:59.082339","event_type":"task_completed","task_id":"DOC-24-R2","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"e1815576\"}"}
 {"id":1795164467717878354,"timestamp":"2026-12-03 01:10:10.141532","event_type":"task_completed","task_id":"DOC-30","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"1e23d7f1\"}"}
+{"id":1795164467717878355,"timestamp":"2026-12-03 02:10:41.640886","event_type":"task_completed","task_id":"INT-CI-013-R2","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"a4675a26\"}"}
+{"id":1795164467717878356,"timestamp":"2026-12-03 02:16:44.851918","event_type":"task_created","task_id":"DOC-31","actor":"foreman","detail":"{\"id\":\"DOC-31\",\"status\":\"pending\"}"}
+{"id":1795164467717878357,"timestamp":"2026-12-03 02:16:44.91169","event_type":"task_created","task_id":"DOC-5-R2","actor":"foreman","detail":"{\"id\":\"DOC-5-R2\",\"status\":\"pending\"}"}
+{"id":1795164467717878358,"timestamp":"2026-12-03 02:16:44.963378","event_type":"task_created","task_id":"DOC-33","actor":"foreman","detail":"{\"id\":\"DOC-33\",\"status\":\"pending\"}"}
+{"id":1795164467717878359,"timestamp":"2026-12-03 02:16:45.01183","event_type":"task_created","task_id":"DOC-34","actor":"foreman","detail":"{\"id\":\"DOC-34\",\"status\":\"pending\"}"}
+{"id":1795164467717878360,"timestamp":"2026-12-03 02:16:45.076602","event_type":"task_created","task_id":"DOC-35","actor":"foreman","detail":"{\"id\":\"DOC-35\",\"status\":\"pending\"}"}

@@ -1,0 +1,481 @@
+{
+  "task_id": "INT-CI-013-R2",
+  "task_title": "macOS ARM64 watcher EBADF recurrence: real fsnotify stop plus deterministic config read",
+  "task_criteria": [
+    "PROOF: go test ./pkg/config/ -run TestWatcher -count=20 exits 0 at the graded tree; pkg/config/watcher.go implements a real stop for the fsnotify watcher it creates so Watcher.Stop closes the watch and its goroutine ends; pkg/config/watcher_test.go contains a test proving no change callback fires after Stop; go vet ./pkg/config/ and GOOS=darwin go vet ./pkg/config/ both exit 0. FAILIF: the fix only skips or deletes TestWatcher_GetConfig, or Stop leaves the watch goroutine running, or the bad-file-descriptor read is silenced by removing the config read."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "477e7cd0fe06622da8799f20ea097bf7506adb6b",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "1e0e8c3cbd125e0506a25006a87983aff585323371871c1df06c48a9816870b0",
+  "working_tree_dirty_path_count": 4,
+  "items": [
+    {
+      "criterion": "PROOF: go test ./pkg/config/ -run TestWatcher -count=20 exits 0 at the graded tree; pkg/config/watcher.go implements a real stop for the fsnotify watcher it creates so Watcher.Stop closes the watch and its goroutine ends; pkg/config/watcher_test.go contains a test proving no change callback fires after Stop; go vet ./pkg/config/ and GOOS=darwin go vet ./pkg/config/ both exit 0. FAILIF: the fix only skips or deletes TestWatcher_GetConfig, or Stop leaves the watch goroutine running, or the bad-file-descriptor read is silenced by removing the config read.",
+      "status": "PASS",
+      "detail": "go test ./pkg/config/ -run TestWatcher -count=20 \u2192 'ok github.com/wojons/muster/pkg/config 16.228s' EXIT 0. watcher.go Stop() (line 126) calls f.Close() on the stored *fsnotify.Watcher; fsnotify v1.10.1 fsnotify.go:363 documents 'Close removes all watches and closes the Events channel', so the watch goroutine's `case e, ok := <-f.Events` (watcher.go:76-78) receives ok=false and returns, firing `defer close(done)` (line 70). watcher_test.go TestWatcher_StopHaltsWatch (line 249) writes the file, confirms the callback fires, calls Stop(), drains the channel, rewrites the file, and asserts no callback fires within 750ms. go vet ./pkg/config/ \u2192 EXIT 0; GOOS=darwin go vet ./pkg/config/ \u2192 EXIT 0. TestWatcher_GetConfig still present (watcher_test.go:160) and passes; the config read (w.v.ReadInConfig) remains in watch() at watcher.go:89, not removed."
+    },
+    {
+      "criterion": "Stop leaves the watch goroutine running (derived: goroutine actually terminates)",
+      "status": "PASS",
+      "detail": "Stop() waits on the done channel (watcher.go:133-141) with a 1s timeout and logs a warning if not closed. The watch goroutine has `defer close(done)` (line 70) and returns when f.Close() closes the Events channel. TestWatcher_StopHaltsWatch completes in 0.75s with no 'config watcher did not stop within 1s' warning, proving done closes promptly. go test ./pkg/config/ -run TestWatcher -count=5 -race \u2192 'ok ... 5.110s' EXIT 0, no data races or leaked-goroutine failures.",
+      "derived": true
+    },
+    {
+      "criterion": "Deterministic config read: concurrent ReadInConfig/Unmarshal serialized (derived)",
+      "status": "PASS",
+      "detail": "watcher.go adds configMu sync.RWMutex; the watch goroutine holds configMu.Lock() around w.v.ReadInConfig() (lines 88-90) and GetConfig holds configMu.RLock() around w.v.Unmarshal (lines 146-148), serializing the read/unmarshal pair that previously raced and produced EBADF. The readInConfig retry helper in watcher_test.go is test-setup only, not the production fix.",
+      "derived": true
+    }
+  ],
+  "not_reviewed": {
+    "reason": "full coverage \u2014 every changed file (pkg/config/watcher.go, pkg/config/watcher_test.go) read in full, the fsnotify Close() contract verified in the vendored dependency source, all graded criteria backed by actual command output (go test -count=20, go vet, GOOS=darwin go vet, -race run).",
+    "areas": []
+  },
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.012s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n9:11PM INF scanned ~33002514 bytes (33 MB) in 3.1s\n9:11PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.012s\nok  \tgithub.com/wojons/muster/cmd/daemon\t19.708s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t22.686s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.394s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.018s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t11.926s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.082s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.226s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.149s\nok  \tgithub.com/wojons/muster/internal/builtin\t11.796s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.326s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.063s\nok  \tgithub.com/wojons/muster/internal/version\t0.015s\nok  \tgithub.com/wojons/muster/packaging\t0.328s\nok  \tgithub.com/wojons/muster/pkg/auth\t12.820s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.320s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.444s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.019s\nok  \tgithub.com/wojons/muster/pkg/client\t5.719s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.591s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.474s\nok  \tgithub.com/wojons/muster/pkg/config\t0.917s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.605s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.030s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.032s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.485s\nok  \tgithub.com/wojons/muster/pkg/log\t0.013s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.260s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.014s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.288s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.038s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.712s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.605s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.459s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.765s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.970s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.033s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.463s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.066s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.187s\nok  \tgithub.com/wojons/muster/pkg/request\t17.753s\nok  \tgithub.com/wojons/muster/pkg/response\t0.014s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.082s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.475s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.023s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.035s\nok  \tgithub.com/wojons/muster/test/docker\t3.198s\nok  \tgithub.com/wojons/muster/test/e2e\t9.646s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.032s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.033s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.082s\nok  \tgithub.com/wojons/muster/test/production\t5.664s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.050s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: go test ./pkg/config/ -run TestWatcher -count=20 exits 0 at the graded tree; pkg/config/watcher.go implements a real stop for the fsnotify watcher it creates so Watcher.Stop closes the watch and its goroutine ends; pkg/config/watcher_test.go contains a test proving no change callback fires after Stop; go vet ./pkg/config/ and GOOS=darwin go vet ./pkg/config/ both exit 0. FAILIF: the fix only skips or deletes TestWatcher_GetConfig, or Stop leaves the watch goroutine running, or the bad-file-descriptor read is silenced by removing the config read.: go test ./pkg/config/ -run TestWatcher -count=20 \u2192 'ok github.com/wojons/muster/pkg/config 16.228s' EXIT 0. watcher.go Stop() (line 126) calls f.Close() on the stored *fsnotify.Watcher; fsnotify v1.10.1 fsnotify.go:363 documents 'Close removes all watches and closes the Events channel', so the watch goroutine's `case e, ok := <-f.Events` (watcher.go:76-78) receives ok=false and returns, firing `defer close(done)` (line 70). watcher_test.go TestWatcher_StopHaltsWatch (line 249) writes the file, confirms the callback fires, calls Stop(), drains the channel, rewrites the file, and asserts no callback fires within 750ms. go vet ./pkg/config/ \u2192 EXIT 0; GOOS=darwin go vet ./pkg/config/ \u2192 EXIT 0. TestWatcher_GetConfig still present (watcher_test.go:160) and passes; the config read (w.v.ReadInConfig) remains in watch() at watcher.go:89, not removed.\n  \u2713 Stop leaves the watch goroutine running (derived: goroutine actually terminates): Stop() waits on the done channel (watcher.go:133-141) with a 1s timeout and logs a warning if not closed. The watch goroutine has `defer close(done)` (line 70) and returns when f.Close() closes the Events channel. TestWatcher_StopHaltsWatch completes in 0.75s with no 'config watcher did not stop within 1s' warning, proving done closes promptly. go test ./pkg/config/ -run TestWatcher -count=5 -race \u2192 'ok ... 5.110s' EXIT 0, no data races or leaked-goroutine failures.\n  \u2713 Deterministic config read: concurrent ReadInConfig/Unmarshal serialized (derived): watcher.go adds configMu sync.RWMutex; the watch goroutine holds configMu.Lock() around w.v.ReadInConfig() (lines 88-90) and GetConfig holds configMu.RLock() around w.v.Unmarshal (lines 146-148), serializing the read/unmarshal pair that previously raced and produced EBADF. The readInConfig retry helper in watcher_test.go is test-setup only, not the production fix.\nThe fix delivers a real fsnotify stop (Stop closes the watcher, ending the goroutine) plus a configMu-serialized config read, with a test proving no callback fires after Stop and all required test/vet commands exiting 0.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: go test ./pkg/config/ -run TestWatcher -count=20 exits 0 at the graded tree; pkg/config/watcher.go implements a real stop for the fsnotify watcher it creates so Watcher.Stop closes the watch and its goroutine ends; pkg/config/watcher_test.go contains a test proving no change callback fires after Stop; go vet ./pkg/config/ and GOOS=darwin go vet ./pkg/config/ both exit 0. FAILIF: the fix only skips or deletes TestWatcher_GetConfig, or Stop leaves the watch goroutine running, or the bad-file-descriptor read is silenced by removing the config read.: go test ./pkg/config/ -run TestWatcher -count=20 \u2192 'ok github.com/wojons/muster/pkg/config 16.228s' EXIT 0. watcher.go Stop() (line 126) calls f.Close() on the stored *fsnotify.Watcher; fsnotify v1.10.1 fsnotify.go:363 documents 'Close removes all watches and closes the Events channel', so the watch goroutine's `case e, ok := <-f.Events` (watcher.go:76-78) receives ok=false and returns, firing `defer close(done)` (line 70). watcher_test.go TestWatcher_StopHaltsWatch (line 249) writes the file, confirms the callback fires, calls Stop(), drains the channel, rewrites the file, and asserts no callback fires within 750ms. go vet ./pkg/config/ \u2192 EXIT 0; GOOS=darwin go vet ./pkg/config/ \u2192 EXIT 0. TestWatcher_GetConfig still present (watcher_test.go:160) and passes; the config read (w.v.ReadInConfig) remains in watch() at watcher.go:89, not removed.\n  \u2713 Stop leaves the watch goroutine running (derived: goroutine actually terminates): Stop() waits on the done channel (watcher.go:133-141) with a 1s timeout and logs a warning if not closed. The watch goroutine has `defer close(done)` (line 70) and returns when f.Close() closes the Events channel. TestWatcher_StopHaltsWatch completes in 0.75s with no 'config watcher did not stop within 1s' warning, proving done closes promptly. go test ./pkg/config/ -run TestWatcher -count=5 -race \u2192 'ok ... 5.110s' EXIT 0, no data races or leaked-goroutine failures.\n  \u2713 Deterministic config read: concurrent ReadInConfig/Unmarshal serialized (derived): watcher.go adds configMu sync.RWMutex; the watch goroutine holds configMu.Lock() around w.v.ReadInConfig() (lines 88-90) and GetConfig holds configMu.RLock() around w.v.Unmarshal (lines 146-148), serializing the read/unmarshal pair that previously raced and produced EBADF. The readInConfig retry helper in watcher_test.go is test-setup only, not the production fix.\nThe fix delivers a real fsnotify stop (Stop closes the watcher, ending the goroutine) plus a configMu-serialized config read, with a test proving no callback fires after Stop and all required test/vet commands exiting 0.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: go test ./pkg/config/ -run TestWatcher -count=20 exits 0 at the graded tree; pkg/config/watcher.go implements a real stop for the fsnotify watcher it creates so Watcher.Stop closes the watch and its goroutine ends; pkg/config/watcher_test.go contains a test proving no change callback fires after Stop; go vet ./pkg/config/ and GOOS=darwin go vet ./pkg/config/ both exit 0. FAILIF: the fix only skips or deletes TestWatcher_GetConfig, or Stop leaves the watch goroutine running, or the bad-file-descriptor read is silenced by removing the config read.",
+                "status": "PASS",
+                "detail": "go test ./pkg/config/ -run TestWatcher -count=20 \u2192 'ok github.com/wojons/muster/pkg/config 16.228s' EXIT 0. watcher.go Stop() (line 126) calls f.Close() on the stored *fsnotify.Watcher; fsnotify v1.10.1 fsnotify.go:363 documents 'Close removes all watches and closes the Events channel', so the watch goroutine's `case e, ok := <-f.Events` (watcher.go:76-78) receives ok=false and returns, firing `defer close(done)` (line 70). watcher_test.go TestWatcher_StopHaltsWatch (line 249) writes the file, confirms the callback fires, calls Stop(), drains the channel, rewrites the file, and asserts no callback fires within 750ms. go vet ./pkg/config/ \u2192 EXIT 0; GOOS=darwin go vet ./pkg/config/ \u2192 EXIT 0. TestWatcher_GetConfig still present (watcher_test.go:160) and passes; the config read (w.v.ReadInConfig) remains in watch() at watcher.go:89, not removed."
+              },
+              {
+                "criterion": "Stop leaves the watch goroutine running (derived: goroutine actually terminates)",
+                "status": "PASS",
+                "detail": "Stop() waits on the done channel (watcher.go:133-141) with a 1s timeout and logs a warning if not closed. The watch goroutine has `defer close(done)` (line 70) and returns when f.Close() closes the Events channel. TestWatcher_StopHaltsWatch completes in 0.75s with no 'config watcher did not stop within 1s' warning, proving done closes promptly. go test ./pkg/config/ -run TestWatcher -count=5 -race \u2192 'ok ... 5.110s' EXIT 0, no data races or leaked-goroutine failures.",
+                "derived": true
+              },
+              {
+                "criterion": "Deterministic config read: concurrent ReadInConfig/Unmarshal serialized (derived)",
+                "status": "PASS",
+                "detail": "watcher.go adds configMu sync.RWMutex; the watch goroutine holds configMu.Lock() around w.v.ReadInConfig() (lines 88-90) and GetConfig holds configMu.RLock() around w.v.Unmarshal (lines 146-148), serializing the read/unmarshal pair that previously raced and produced EBADF. The readInConfig retry helper in watcher_test.go is test-setup only, not the production fix.",
+                "derived": true
+              }
+            ],
+            "summary": "The fix delivers a real fsnotify stop (Stop closes the watcher, ending the goroutine) plus a configMu-serialized config read, with a test proving no callback fires after Stop and all required test/vet commands exiting 0.",
+            "provenance": {
+              "model": "deepseek-v4-pro",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 7034
+            },
+            "not_reviewed": {
+              "reason": "full coverage \u2014 every changed file (pkg/config/watcher.go, pkg/config/watcher_test.go) read in full, the fsnotify Close() contract verified in the vendored dependency source, all graded criteria backed by actual command output (go test -count=20, go vet, GOOS=darwin go vet, -race run).",
+              "areas": []
+            }
+          }
+        }
+      ],
+      "model": "deepseek-v4-pro",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 7034
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"INT-CI-013-R2\"}",
+          "exit_code": 0,
+          "output_sha": "dcdedfbc9b1a01fb36ccc16ae2b3f480eaaf9bb47bf92193d04d9a76d3453704"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"pkg/config/watcher.go\"}",
+          "exit_code": 0,
+          "output_sha": "84d5ed40281857745640b7d4c44e34c2d9a4385347ef0e33056e6ed43b80ee5d"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"pkg/config/watcher_test.go\"}",
+          "exit_code": 0,
+          "output_sha": "742971c4212cd904285cc20252e26de227ddfa2dd980a4f8b8207cb373a88ff3"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && go test ./pkg/config/ -run TestWatcher -count=20 2>&1 | tail -20; echo \"EXIT: ${PIPESTATUS[0]}\"",
+          "exit_code": 2,
+          "output_sha": "c5775ecf4ead8c726b90825692ca2606e64989a93b5843fc07ed0d67a6cda636"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && go vet ./pkg/config/ 2>&1; echo \"EXIT: $?\"",
+          "exit_code": 0,
+          "output_sha": "ce073a5a2e820501375130d3a70775a4f0fa9ac347eebcd1c3dda0588dd1d0d2"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && GOOS=darwin go vet ./pkg/config/ 2>&1; echo \"EXIT: $?\"",
+          "exit_code": 0,
+          "output_sha": "8876ec78032be89f39f63624e21f794e55171a1b639f9e9579a6af118e19e00c"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && go test ./pkg/config/ -run TestWatcher -count=20; echo \"EXIT: $?\"",
+          "exit_code": 0,
+          "output_sha": "13d94b017e7fb83d382b0918e20208ec3b03ad2eef141da012df1727b9dbea49"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && grep -rn \"func (w \\*Watcher) Close\" $(go env GOMODCACHE)/github.com/fsnotify/fsnotify*/ 2>/dev/null | head; echo \"---\"; find $(go env GOMODCACHE)/github.com/fsnotify -name \"*.go\" -path \"*backend*\" 2>/dev/null | head",
+          "exit_code": 0,
+          "output_sha": "9ab5465f068d4f524048863d183bc1e5f753bc797e3d2b7cd5403b0854ad7156"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && grep \"fsnotify\" go.mod",
+          "exit_code": 0,
+          "output_sha": "e33ef82eb754b8191ebcad8dff380afbb1c8e03a312bb1dfc08f3b35c9b92c93"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n '355,380p' /mnt/ssd/caches/hermes-go-mod/github.com/fsnotify/fsnotify@v1.10.1/fsnotify.go",
+          "exit_code": 0,
+          "output_sha": "e9ec7b60ff1c01603fdbcd4a6667ec332526953e01d5cad93e34b57ccde5966f"
+        },
+        {
+          "tool": "run_command",
+          "command": "sed -n '244,290p' /mnt/ssd/caches/hermes-go-mod/github.com/fsnotify/fsnotify@v1.10.1/backend_kqueue.go",
+          "exit_code": 0,
+          "output_sha": "29d105bdff3cd0f0c38aaa4a8a9b92bb50b018bcec471135a39f627793c33b72"
+        },
+        {
+          "tool": "read_diff",
+          "command": "read_diff {}",
+          "exit_code": 0,
+          "output_sha": "9091bee05364fd848dc108626d94d8e93c13d6bdbb222e623be2ce6bc8ed135c"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && git log --oneline -15 -- pkg/config/watcher.go pkg/config/watcher_test.go",
+          "exit_code": 0,
+          "output_sha": "8af97a2a77a87b0ada931c54ae82c32c78948bfc2878420f18ebca5af8c6b410"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && git show 7e1e73ed --stat && echo \"=====DIFF=====\" && git show 7e1e73ed -- pkg/config/watcher.go pkg/config/watcher_test.go",
+          "exit_code": 0,
+          "output_sha": "737f2010e66bee73a4668798b5f2bcd99a6382bf4a2073008adfa6da2ec0e62e"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && git show 7e1e73ed -- pkg/config/watcher.go | head -120",
+          "exit_code": 0,
+          "output_sha": "7700d1eae049981344b84d3ccff97159b294953a60ff8394ea9df0a87536f107"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && git show 7e1e73ed~1:pkg/config/watcher.go",
+          "exit_code": 0,
+          "output_sha": "a2970dc629b761c169536aa973e8b88f079a5c407a0cb2d60108edb67f73ad7d"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"NewWatcher|\\\\.WatchConfig\\\\(\\\\)|\\\\.Stop\\\\(\\\\)|GetConfig\\\\(\\\\)\"}",
+          "exit_code": 0,
+          "output_sha": "7024e845a2557131f82c15521e91e0cf209b2964755361906d46b1bae206d6f4"
+        },
+        {
+          "tool": "search_pattern",
+          "command": "search_pattern {\"file_glob\": \"*.go\", \"regex\": \"config\\\\.NewWatcher|config\\\\.Watcher|NewWatcher\\\\(\"}",
+          "exit_code": 0,
+          "output_sha": "8c4481b1081efd047f0c3d150fa4ae2b384b87869302d12dd449daa140007585"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && go test ./pkg/config/ -run 'TestWatcher_StopHaltsWatch|TestWatcher_GetConfig$' -count=5 -v 2>&1 | tail -30; echo \"EXIT: $?\"",
+          "exit_code": 0,
+          "output_sha": "47cae8fbc91c47bd912240336512a057fc84ddd08da7800e1719ac5927cf4301"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && go test ./pkg/config/ -run TestWatcher -count=5 -race 2>&1 | tail -15; echo \"EXIT: $?\"",
+          "exit_code": 0,
+          "output_sha": "9fbaeb0b36028430f2eef14f4742d13db54e98c252aa29e69a44093a26b36b79"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || pwd)\" && grep -n \"stopCh\" pkg/config/watcher.go pkg/config/watcher_test.go",
+          "exit_code": 0,
+          "output_sha": "53b2319d55682bf741a714a2067e5fc48c07e72486505a5b854b3badb122e5aa"
+        },
+        {
+          "tool": "read_lsp_diagnostics",
+          "command": "read_lsp_diagnostics {}",
+          "exit_code": 0,
+          "output_sha": "ef420cbeebd549fc8c5438d6ea41a3e521fa58e29563c4cae80f491b9bfe2143"
+        },
+        {
+          "tool": "detect_dead_code",
+          "command": "detect_dead_code {}",
+          "exit_code": 0,
+          "output_sha": "930685f0c6bd04a6928000e752a95549df99f5431be91d0a77cef60c51d1f82c"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: go test ./pkg/config/ -run TestWatcher -count=20 \\u2192 \\\"ok github.com/wojons/muster/pkg/config 16.228s\\\" EXIT: 0. watcher.go Stop() calls f.Close() (line 126) which closes fsnotify Events channel (confirmed in fsnotify v1.10.1 fsnotify.go:363 \\\"Close removes all watches and closes the Events channel\\\"), causing watch goroutine to return via `case e, ok := <-f.Events` ok=false (line 76-78) and `defer close(done)` (line 70). watcher_test.go TestWatcher_StopHaltsWatch (line 249) proves no callback fires after Stop. go vet ./pkg/config/ \\u2192 EXIT 0; GOOS=darwin go vet ./pkg/config/ \\u2192 EXIT 0. TestWatcher_GetConfig still present (line 160), not skipped/deleted. Config read (ReadInConfig) still present in watch() line 89, not removed.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "5647a548060bef26ea59180502daab47b38feeb8387fd7687d23753dca0b615c"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: goroutine actually ends \\u2014 Stop() waits on done channel (line 133-141) with 1s timeout; watch goroutine has defer close(done) (line 70) and returns when f.Close() closes Events channel. TestWatcher_StopHaltsWatch completes in 0.75s with no \\\"did not stop within 1s\\\" warning, confirming done closes promptly. -race run: go test ./pkg/config/ -run TestWatcher -count=5 -race \\u2192 ok, no data races.\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "3dcbc1fbe8d3c66ff57e2fd6bc6861b7a6480a053acf46c660b6a3d48d5f1da8"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: configMu RWMutex serializes ReadInConfig (watch goroutine, line 88-90) and Unmarshal (GetConfig, line 146-148), preventing the concurrent read/unmarshal that caused EBADF. This is the \\\"deterministic config read\\\" fix. The readInConfig retry helper in the test file is test-only setup, not the production fix.\", \"key\": \"verified_derived_1\"}",
+          "exit_code": 0,
+          "output_sha": "98168caba4dd4c6caef20b6fc5af0b74cac1be0d16d212c3befb68171743f727"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"All criteria verified. Criterion 0 PASS with full evidence. Derived criteria: goroutine ends (PASS), configMu serializes read/unmarshal (PASS). No failure modes found.\", \"key\": \"final\"}",
+          "exit_code": 0,
+          "output_sha": "bbf0eb73237eee1e2e18e5dfdc5d4b427c179b84fbd580f6315b2122af71d2c7"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 7034
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [
+      {
+        "severity": "medium",
+        "file": "pkg/config/watcher.go",
+        "line": 128,
+        "detection": "timeout path leaves the watch goroutine running and the done channel unclosed, so a later Stop call can block on a stale done channel or leak the goroutine",
+        "detail": "the select returns after 1s without any cleanup or state change, so the goroutine and its done channel remain live and a subsequent Stop will wait on the same channel again.",
+        "category": "unknown",
+        "fingerprint": "1af7de10c2e96ba147d2136b0cd6ae8e49859acd3b31f21bb4ee20204b099106",
+        "state": "ACTIVE",
+        "echo": "[medium][unknown] pkg/config/watcher.go:128 \u2014 timeout path leaves the watch goroutine running and the done channel unclosed, so a later Stop call can block on a stale done channel or leak the goroutine\nthe select returns after 1s without any cleanup or state change, so the goroutine and its done channel remain live and a subsequent Stop will wait on the same channel again."
+      },
+      {
+        "severity": "observation",
+        "file": "docs/observability-spec.md",
+        "line": 0,
+        "detection": "spec doc now describes a tailnet side-door relay as the collection path, but no code change implements or references it",
+        "detail": "The relay is described as host configuration, not a code change, so the spec documents external infrastructure rather than repository behavior.",
+        "category": "unknown",
+        "fingerprint": "5fe8036c245250b218dbc7f8d0545fcb72bbf1927f4817d8dd731bd3b776aff1",
+        "state": "ACTIVE",
+        "echo": "[observation][unknown] docs/observability-spec.md:0 \u2014 spec doc now describes a tailnet side-door relay as the collection path, but no code change implements or references it\nThe relay is described as host configuration, not a code change, so the spec documents external infrastructure rather than repository behavior."
+      },
+      {
+        "severity": "medium",
+        "file": "docs/_build/guides/installation.html",
+        "line": 1,
+        "detection": "change hand-edits a file under a generated build-output directory (docs/_build/) instead of the documentation source",
+        "detail": "the entire change is made to docs/_build/guides/installation.html, a generated-artifact path (and the page itself links to a markdown source, upgrade-verification.md), so these edits risk being overwritten by the next docs build",
+        "category": "unknown",
+        "fingerprint": "87b0be4c189b2b26ec7c2df7dcad2a7191c17d08ffbdee425c0c907298db0544",
+        "state": "ACTIVE",
+        "echo": "[medium][unknown] docs/_build/guides/installation.html:1 \u2014 change hand-edits a file under a generated build-output directory (docs/_build/) instead of the documentation source\nthe entire change is made to docs/_build/guides/installation.html, a generated-artifact path (and the page itself links to a markdown source, upgrade-verification.md), so these edits risk being overwritten by the next docs build"
+      },
+      {
+        "severity": "low",
+        "file": "docs/_build/guides/installation.html",
+        "line": 254,
+        "detection": "upgrade example's comment claims 'a newer VERSION' but the literal assignment re-downloads the same v0.2.0 release",
+        "detail": "line 253 comments '# Example: v0.2.0 -> a newer VERSION, same OS/ARCH' yet line 254 sets VERSION=v0.2.0, so the worked upgrade example downloads and reinstalls the version the user already has",
+        "category": "unknown",
+        "fingerprint": "8f12db54ed35b152315d47732c2facdd960a5defbee0710f7efdf982b7962494",
+        "state": "ACTIVE",
+        "echo": "[low][unknown] docs/_build/guides/installation.html:254 \u2014 upgrade example's comment claims 'a newer VERSION' but the literal assignment re-downloads the same v0.2.0 release\nline 253 comments '# Example: v0.2.0 -> a newer VERSION, same OS/ARCH' yet line 254 sets VERSION=v0.2.0, so the worked upgrade example downloads and reinstalls the version the user already has"
+      },
+      {
+        "severity": "info",
+        "file": ".coding-hermes/evidence/obs-muster-7-20261202.md",
+        "line": 0,
+        "detection": "evidence file documents live-infra changes but no code or config diff is included in the review",
+        "detail": "The diff contains only documentation and evidence files; the actual Prometheus config, alert rule, and systemd units referenced are not present to verify.",
+        "category": "unknown",
+        "fingerprint": "d16b0384fd1f44a94b6585a8cface40117b6b521b028681b387b86241ff7b319",
+        "state": "ACTIVE",
+        "echo": "[info][unknown] .coding-hermes/evidence/obs-muster-7-20261202.md:0 \u2014 evidence file documents live-infra changes but no code or config diff is included in the review\nThe diff contains only documentation and evidence files; the actual Prometheus config, alert rule, and systemd units referenced are not present to verify."
+      }
+    ],
+    "summary": "The diff only updates board metadata (task status and evidence) with no code changes, so no correctness, wiring, test, or convention defects are evidenced.",
+    "review_state": {
+      "emitted": [
+        {
+          "severity": "medium",
+          "file": "pkg/config/watcher.go",
+          "line": 128,
+          "detection": "timeout path leaves the watch goroutine running and the done channel unclosed, so a later Stop call can block on a stale done channel or leak the goroutine",
+          "detail": "the select returns after 1s without any cleanup or state change, so the goroutine and its done channel remain live and a subsequent Stop will wait on the same channel again.",
+          "category": "unknown",
+          "fingerprint": "1af7de10c2e96ba147d2136b0cd6ae8e49859acd3b31f21bb4ee20204b099106",
+          "state": "ACTIVE",
+          "echo": "[medium][unknown] pkg/config/watcher.go:128 \u2014 timeout path leaves the watch goroutine running and the done channel unclosed, so a later Stop call can block on a stale done channel or leak the goroutine\nthe select returns after 1s without any cleanup or state change, so the goroutine and its done channel remain live and a subsequent Stop will wait on the same channel again."
+        },
+        {
+          "severity": "observation",
+          "file": "docs/observability-spec.md",
+          "line": 0,
+          "detection": "spec doc now describes a tailnet side-door relay as the collection path, but no code change implements or references it",
+          "detail": "The relay is described as host configuration, not a code change, so the spec documents external infrastructure rather than repository behavior.",
+          "category": "unknown",
+          "fingerprint": "5fe8036c245250b218dbc7f8d0545fcb72bbf1927f4817d8dd731bd3b776aff1",
+          "state": "ACTIVE",
+          "echo": "[observation][unknown] docs/observability-spec.md:0 \u2014 spec doc now describes a tailnet side-door relay as the collection path, but no code change implements or references it\nThe relay is described as host configuration, not a code change, so the spec documents external infrastructure rather than repository behavior."
+        },
+        {
+          "severity": "medium",
+          "file": "docs/_build/guides/installation.html",
+          "line": 1,
+          "detection": "change hand-edits a file under a generated build-output directory (docs/_build/) instead of the documentation source",
+          "detail": "the entire change is made to docs/_build/guides/installation.html, a generated-artifact path (and the page itself links to a markdown source, upgrade-verification.md), so these edits risk being overwritten by the next docs build",
+          "category": "unknown",
+          "fingerprint": "87b0be4c189b2b26ec7c2df7dcad2a7191c17d08ffbdee425c0c907298db0544",
+          "state": "ACTIVE",
+          "echo": "[medium][unknown] docs/_build/guides/installation.html:1 \u2014 change hand-edits a file under a generated build-output directory (docs/_build/) instead of the documentation source\nthe entire change is made to docs/_build/guides/installation.html, a generated-artifact path (and the page itself links to a markdown source, upgrade-verification.md), so these edits risk being overwritten by the next docs build"
+        },
+        {
+          "severity": "low",
+          "file": "docs/_build/guides/installation.html",
+          "line": 254,
+          "detection": "upgrade example's comment claims 'a newer VERSION' but the literal assignment re-downloads the same v0.2.0 release",
+          "detail": "line 253 comments '# Example: v0.2.0 -> a newer VERSION, same OS/ARCH' yet line 254 sets VERSION=v0.2.0, so the worked upgrade example downloads and reinstalls the version the user already has",
+          "category": "unknown",
+          "fingerprint": "8f12db54ed35b152315d47732c2facdd960a5defbee0710f7efdf982b7962494",
+          "state": "ACTIVE",
+          "echo": "[low][unknown] docs/_build/guides/installation.html:254 \u2014 upgrade example's comment claims 'a newer VERSION' but the literal assignment re-downloads the same v0.2.0 release\nline 253 comments '# Example: v0.2.0 -> a newer VERSION, same OS/ARCH' yet line 254 sets VERSION=v0.2.0, so the worked upgrade example downloads and reinstalls the version the user already has"
+        },
+        {
+          "severity": "info",
+          "file": ".coding-hermes/evidence/obs-muster-7-20261202.md",
+          "line": 0,
+          "detection": "evidence file documents live-infra changes but no code or config diff is included in the review",
+          "detail": "The diff contains only documentation and evidence files; the actual Prometheus config, alert rule, and systemd units referenced are not present to verify.",
+          "category": "unknown",
+          "fingerprint": "d16b0384fd1f44a94b6585a8cface40117b6b521b028681b387b86241ff7b319",
+          "state": "ACTIVE",
+          "echo": "[info][unknown] .coding-hermes/evidence/obs-muster-7-20261202.md:0 \u2014 evidence file documents live-infra changes but no code or config diff is included in the review\nThe diff contains only documentation and evidence files; the actual Prometheus config, alert rule, and systemd units referenced are not present to verify."
+        }
+      ],
+      "carried": [
+        "1af7de10c2e96ba147d2136b0cd6ae8e49859acd3b31f21bb4ee20204b099106",
+        "5fe8036c245250b218dbc7f8d0545fcb72bbf1927f4817d8dd731bd3b776aff1",
+        "87b0be4c189b2b26ec7c2df7dcad2a7191c17d08ffbdee425c0c907298db0544",
+        "8f12db54ed35b152315d47732c2facdd960a5defbee0710f7efdf982b7962494",
+        "d16b0384fd1f44a94b6585a8cface40117b6b521b028681b387b86241ff7b319"
+      ],
+      "summary": {
+        "new": 0,
+        "carried": 5,
+        "resolved": 13
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.012s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task+derived",
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.012s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: go test ./pkg/config/ -run TestWatcher -count=20 exits 0 at the graded tree; pkg/config/watcher.go implements a real stop for the fsnotify watcher it creates so Watcher.Stop closes the watch and its goroutine ends; pkg/config/watcher_test.go contains a test proving no change callback fires after Stop; go vet ./pkg/config/ and GOOS=darwin go vet ./pkg/config/ both exit 0. FAILIF: the fix only skips or deletes TestWatcher_GetConfig, or Stop leaves the watch goroutine running, or the bad-file-descriptor read is silenced by removing the config read.: go test ./pkg/config/ -run TestWatcher -count=20 \u2192 'ok github.com/wojons/muster/pkg/config 16.228s' EXIT 0. watcher.go Stop() (line 126) calls f.Close() on the stored *fsnotify.Watcher; fsnotify v1.10.1 fsnotify.go:363 documents 'Close removes all watches and closes the Events channel', so the watch goroutine's `case e, ok := <-f.Events` (watcher.go:76-78) receives ok=false and returns, firing `defer close(done)` (line 70). watcher_test.go TestWatcher_StopHaltsWatch (line 249) writes the file, confirms the callback fires, calls Stop(), drains the channel, rewrites the file, and asserts no callback fires within 750ms. go vet ./pkg/config/ \u2192 EXIT 0; GOOS=darwin go vet ./pkg/config/ \u2192 EXIT 0. TestWatcher_GetConfig still present (watcher_test.go:160) and passes; the config read (w.v.ReadInConfig) remains in watch() at watcher.go:89, not removed.\n  \u2713 Stop leaves the watch goroutine running (derived: goroutine actually terminates): Stop() waits on the done channel (watcher.go:133-141) with a 1s timeout and logs a warning if not closed. The watch goroutine has `defer close(done)` (line 70) and returns when f.Close() closes the Events channel. TestWatcher_StopHaltsWatch completes in 0.75s with no 'config watcher did not stop within 1s' warning, proving done closes promptly. go test ./pkg/config/ -run TestWatcher -count=5 -race \u2192 'ok ... 5.110s' EXIT 0, no data races or leaked-goroutine failures.\n  \u2713 Deterministic config read: concurrent ReadInConfig/Unmarshal serialized (derived): watcher.go adds configMu sync.RWMutex; the watch goroutine holds configMu.Lock() around w.v.ReadInConfig() (lines 88-90) and GetConfig holds configMu.RLock() around w.v.Unmarshal (lines 146-148), serializing the read/unmarshal pair that previously raced and produced EBADF. The readInConfig retry helper in watcher_test.go is test-setup only, not the production fix.\nThe fix delivers a real fsnotify stop (Stop closes the watcher, ending the goroutine) plus a configMu-serialized config read, with a test proving no callback fires after Stop and all required test/vet commands exiting 0.\n\nReview scope: repo-read (whole worktree; criteria source: task+derived)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-03T02:15:17.130883",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-03T02:15:17.253604+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 262176,
+        "truncated": true,
+        "source": "git show 477e7cd0fe06"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 34093,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "INT-CI-013-R2"
+  }
+}
