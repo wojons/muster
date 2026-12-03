@@ -1,0 +1,415 @@
+commit 99b659d673dcb2ec5e9919b4d50df231c5725c40
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Wed Dec 2 19:52:30 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Wed Dec 2 19:52:30 2026 -0500
+
+    docs(guides): document the AsyncAPI protocol adapter
+    
+    Add the missing reader-facing documentation for `protocol asyncapi`:
+    
+    - new docs/guides/asyncapi-adapter.md, modelled on the SOAP adapter guide
+    - link it from the adapter list in docs/guides/commands.md
+    - add a `### protocol asyncapi` section beside `### protocol soap`
+    - regenerate the tracked commands.html and index.html build pages
+    
+    Verified against bin/openapi-cli at this tree:
+    
+      $ openapi-cli protocol asyncapi consume --help
+      Flags: --args --auth --brokers --doc --max-messages --operation
+             --sasl-mechanism --sasl-password --sasl-username --server
+             --timeout --tls; plus -h, --help
+      Exit codes: 0 = drained; 3 = timed out; 4 = max-messages cap;
+                  1 = broker error, cancellation or usage failure
+      Bounds default to 1000 messages / 30 seconds; there is no unbounded mode
+      A receive operation whose Kafka binding declares groupId is refused
+    
+    The guide documents the three subcommands (list / publish / consume), all
+    thirteen flags, the NDJSON output shape, the bounded-collect contract, and
+    the consumer-group/offset-commit/durable-subscription limitation without
+    promising unsupported behavior.
+    
+    Acceptance: grep -rn 'protocol asyncapi' docs/guides/ returns 10 hits
+    (was 0). Every named flag is present in the consume --help output.
+    
+    ch:trace row=DOC-24-R2 spec=specs/PROTOCOLS.md#45 wave=muster-2026-12-03-00-22-26 test=openapi-cli-help-flags doc=docs/guides/asyncapi-adapter.md evidence=.coding-hermes/evidence/doc-24-r2-asyncapi-docs-20261202.txt witness=none:doc-claim-verified-against-binary verdict=none:open commit=none:open memory=none:record-written-after-close
+    
+    Co-authored-by: Alexis Okuwa <wojonstech@gmail.com>
+---
+ docs/_build/guides/commands.html | 133 ++++++++++++++++++++++++++++++++++++++-
+ docs/_build/index.html           |   1 +
+ docs/guides/asyncapi-adapter.md  | 119 +++++++++++++++++++++++++++++++++++
+ docs/guides/commands.md          |  65 ++++++++++++++++++-
+ 4 files changed, 314 insertions(+), 4 deletions(-)
+
+diff --git a/docs/_build/guides/commands.html b/docs/_build/guides/commands.html
+index bf6011cd..c0bf8bd6 100644
+--- a/docs/_build/guides/commands.html
++++ b/docs/_build/guides/commands.html
+@@ -366,8 +366,10 @@ run <code>openapi-cli grpc call --help</code>.</p>
+ group (specs/PROTOCOLS.md §5.1; root OpenAPI verbs stay at the top level).
+ The GraphQL adapter is covered in the
+ <a href="graphql-adapter.md">GraphQL Adapter guide</a>; the SOAP/WSDL adapter is
+-covered in the <a href="soap-adapter.md">SOAP/WSDL Adapter guide</a>; the JSON-RPC
+-adapter is documented below. Implementation: <code>internal/builtin/protocol.go</code>.</p>
++covered in the <a href="soap-adapter.md">SOAP/WSDL Adapter guide</a>; the AsyncAPI
++adapter is covered in the <a href="asyncapi-adapter.md">AsyncAPI Adapter guide</a>;
++the JSON-RPC adapter is documented below. Implementation:
++<code>internal/builtin/protocol.go</code>.</p>
+ <h3 id="protocol-jsonrpc"><code>protocol jsonrpc</code></h3>
+ <p>Discover JSON-RPC 2.0 methods from an OpenRPC discovery document and execute
+ them over HTTP POST. One command, three modes:</p>
+@@ -491,6 +493,133 @@ openapi-cli protocol soap --wsdl ./service.wsdl --operation EchoService-Echo --a
+ openapi-cli protocol soap --wsdl ./service.wsdl --operation EchoService-Echo --document
+ </code></pre>
+ <p>Run <code>openapi-cli protocol soap --help</code> for the full flag contract.</p>
++<h3 id="protocol-asyncapi"><code>protocol asyncapi</code></h3>
++<p>Discover and invoke operations from an AsyncAPI 3.x document over Kafka.
++Operation action <code>send</code> becomes a one-message <code>publish</code>; action <code>receive</code>
++becomes a bounded <code>consume</code> collect (subscribe, drain the messages retained
++when the collect began, close every subscription, return). Three
++subcommands:</p>
++<table>
++<thead>
++<tr>
++<th>Subcommand</th>
++<th>Behavior</th>
++</tr>
++</thead>
++<tbody>
++<tr>
++<td><code>list</code></td>
++<td>Ingest the document (file path or http(s) URL) and print each operation as a neutral JSON list</td>
++</tr>
++<tr>
++<td><code>publish</code></td>
++<td>Publish ONE message for a <code>send</code> operation; the topic is the channel address with <code>{parameter}</code> expressions resolved from <code>--args</code></td>
++</tr>
++<tr>
++<td><code>consume</code></td>
++<td>Bounded collect for a <code>receive</code> operation; prints NDJSON per message then the transcript envelope</td>
++</tr>
++</tbody>
++</table>
++<pre><code class="language-bash">openapi-cli protocol asyncapi list --doc ./service.yaml
++openapi-cli protocol asyncapi publish --doc ./service.yaml \
++  --operation sendUserSignedUp_v1 \
++  --args '{&quot;userId&quot;:&quot;u1&quot;,&quot;email&quot;:&quot;u@x&quot;,&quot;_key&quot;:&quot;u1&quot;}'
++openapi-cli protocol asyncapi consume --doc ./service.yaml \
++  --operation receiveUserSignedUp_v1 --max-messages 100 --timeout 15s
++</code></pre>
++<p><strong>Options</strong> (the 12 functional flags plus <code>-h, --help</code>; <code>--profile</code> is the
++shared global flag):</p>
++<table>
++<thead>
++<tr>
++<th>Flag</th>
++<th>Type / default</th>
++<th>Effect</th>
++</tr>
++</thead>
++<tbody>
++<tr>
++<td><code>--doc</code></td>
++<td>string, required</td>
++<td>AsyncAPI 3.x document (file path or http(s) URL)</td>
++</tr>
++<tr>
++<td><code>--operation</code></td>
++<td>string</td>
++<td>Operation to invoke; omit to list discovered operations</td>
++</tr>
++<tr>
++<td><code>--brokers</code></td>
++<td>strings</td>
++<td>Kafka broker addresses (default: the selected server's host)</td>
++</tr>
++<tr>
++<td><code>--server</code></td>
++<td>string</td>
++<td>AsyncAPI server to select when the document declares several</td>
++</tr>
++<tr>
++<td><code>--args</code></td>
++<td>string, <code>{}</code></td>
++<td>Operation arguments as a JSON object (channel parameters, message headers, payload fields; <code>"_key"</code> selects the Kafka message key)</td>
++</tr>
++<tr>
++<td><code>--max-messages</code></td>
++<td>int, <code>1000</code></td>
++<td><code>consume</code> maximum messages to collect</td>
++</tr>
++<tr>
++<td><code>--timeout</code></td>
++<td>duration, <code>30s</code></td>
++<td><code>consume</code> wall-clock bound</td>
++</tr>
++<tr>
++<td><code>--sasl-mechanism</code></td>
++<td>string</td>
++<td>SASL mechanism: <code>plain</code>, <code>scram-sha256</code>, <code>scram-sha512</code></td>
++</tr>
++<tr>
++<td><code>--sasl-username</code></td>
++<td>string</td>
++<td>SASL username</td>
++</tr>
++<tr>
++<td><code>--sasl-password</code></td>
++<td>string</td>
++<td>SASL password (prefer <code>--auth</code> to read it from the keychain)</td>
++</tr>
++<tr>
++<td><code>--auth</code></td>
++<td>string</td>
++<td>Keychain credential name whose secret is used as the SASL password (shared <code>pkg/auth</code> store)</td>
++</tr>
++<tr>
++<td><code>--tls</code></td>
++<td>bool</td>
++<td>Use TLS for the broker connections</td>
++</tr>
++<tr>
++<td><code>-h, --help</code></td>
++<td>bool</td>
++<td>Help for the subcommand</td>
++</tr>
++</tbody>
++</table>
++<p><code>consume</code> is deliberately bounded and never long-lived: it collects up to
++<code>--max-messages</code> within <code>--timeout</code>, then closes every subscription and
++returns. Defaults are 1000 messages / 30 seconds, and there is no unbounded
++mode. Output is NDJSON: one JSON object per received message (topic,
++partition, offset, key, headers, payload), then a final line carrying the
++full transcript envelope (<code>kind</code>, <code>status</code>, <code>items_truncated</code>, <code>trailer</code>).</p>
++<p>Exit codes for <code>consume</code>: <code>0</code> = drained (the collect reached the messages
++retained when it began); <code>3</code> = timed out (the max-duration bound fired);
++<code>4</code> = max-messages cap fired; <code>1</code> = broker error, cancellation or usage
++failure. The transcript is printed on every ending.</p>
++<p><strong>Known limit:</strong> consumer groups, offset commits, and durable subscriptions
++are not executed. A <code>receive</code> operation whose Kafka binding declares a
++<code>groupId</code> is refused with a validation error naming the unsupported field.
++See the <a href="asyncapi-adapter.md">AsyncAPI Adapter guide</a> for the full contract.</p>
+ <h2 id="api-interaction-commands">API Interaction Commands</h2>
+ <h3 id="request"><code>request</code></h3>
+ <p>Send HTTP requests with support for various methods, headers, and output formats.</p>
+diff --git a/docs/_build/index.html b/docs/_build/index.html
+index 8fc29b80..aa53502e 100644
+--- a/docs/_build/index.html
++++ b/docs/_build/index.html
+@@ -48,6 +48,7 @@
+         <li class="level-1"><a href="guides/configuration.html">Configuration Guide</a></li>
+         <li class="level-1"><a href="guides/installation.html">Installation Guide</a></li>
+         <li class="level-1"><a href="guides/cli-completion-record.html">CLI Completion Record (openapi-cli)</a></li>
++        <li class="level-1"><a href="guides/asyncapi-adapter.html">AsyncAPI Adapter (PROTO-021)</a></li>
+         <li class="level-1"><a href="guides/starlark-dsl.html">Starlark DSL Guide</a></li>
+         <li class="level-1"><a href="guides/upgrade-verification.html">Tagged-Release Upgrade Verification</a></li>
+         <li class="level-1"><a href="guides/troubleshooting.html">Troubleshooting Guide</a></li>
+diff --git a/docs/guides/asyncapi-adapter.md b/docs/guides/asyncapi-adapter.md
+new file mode 100644
+index 00000000..1d35839a
+--- /dev/null
++++ b/docs/guides/asyncapi-adapter.md
+@@ -0,0 +1,119 @@
++# AsyncAPI Adapter (PROTO-021)
++
++Muster can ingest an AsyncAPI 3.x document, list the operations it exposes,
++publish one message for a `send` operation, and run a bounded collect for a
++`receive` operation over Kafka. The adapter implements the protocol seam
++described in [specs/PROTOCOLS.md](../../specs/PROTOCOLS.md) §4.5(4): the
++document is reduced to protocol-neutral operations, and each operation is a
++single bounded network exchange.
++
++```bash
++openapi-cli protocol asyncapi [command]
++```
++
++## Commands
++
++The adapter has three subcommands. `list` performs discovery only; `publish`
++and `consume` require `--operation`.
++
++```bash
++# Discover the operations in a local AsyncAPI 3.x document (no broker contact):
++openapi-cli protocol asyncapi list --doc service.yaml
++
++# Discover from an http(s)-served document:
++openapi-cli protocol asyncapi list --doc https://api.example.com/asyncapi.yaml
++
++# Publish one message for a send operation. The topic is the channel address
++# with {parameter} expressions resolved from --args; "_key" selects the Kafka
++# message key:
++openapi-cli protocol asyncapi publish --doc service.yaml \
++  --operation sendUserSignedUp_v1 \
++  --args '{"userId":"u1","email":"u@x","_key":"u1"}'
++
++# Run a bounded collect for a receive operation: subscribe, collect up to
++# --max-messages within --timeout, close every subscription, return:
++openapi-cli protocol asyncapi consume --doc service.yaml \
++  --operation receiveUserSignedUp_v1 --max-messages 100 --timeout 15s
++
++# Select a declared server and use TLS/SASL when the broker requires them:
++openapi-cli protocol asyncapi consume --doc service.yaml \
++  --operation receiveUserSignedUp_v1 --server production \
++  --sasl-mechanism scram-sha256 --sasl-username muster \
++  --auth kafka-password --tls
++```
++
++`publish` and `consume` print machine-readable output: publish returns the
++broker acknowledgement as JSON (topic, partition, offset); consume prints
++NDJSON, one JSON object per received message (topic, partition, offset, key,
++headers, payload), followed by a final line carrying the full transcript
++envelope (`kind`, `status`, `items_truncated`, `trailer`).
++
++## Flags
++
++All thirteen flags of the command, as `--help` reports them (twelve
++functional flags plus the help flag). The root-level `--profile` flag is
++shared with every command.
++
++| Flag | Type / default | Effect |
++|---|---|---|
++| `--doc` | string, required | AsyncAPI 3.x document (file path or http(s) URL) |
++| `--operation` | string | Operation to invoke; omit to list discovered operations |
++| `--brokers` | strings | Kafka broker addresses (default: the selected server's host) |
++| `--server` | string | AsyncAPI server to select when the document declares several |
++| `--args` | string, default `{}` | Operation arguments as a JSON object (channel parameters, message headers, payload fields; `"_key"` selects the Kafka message key) |
++| `--max-messages` | int, default `1000` | `consume` maximum messages to collect |
++| `--timeout` | duration, default `30s` | `consume` wall-clock bound |
++| `--sasl-mechanism` | string | SASL mechanism: `plain`, `scram-sha256`, `scram-sha512` |
++| `--sasl-username` | string | SASL username |
++| `--sasl-password` | string | SASL password (prefer `--auth` to read it from the keychain) |
++| `--auth` | string | Keychain credential name whose secret is used as the SASL password (shared `pkg/auth` store) |
++| `--tls` | bool | Use TLS for the broker connections |
++| `-h, --help` | bool | Help for the subcommand |
++
++Authentication values are mapped into the Kafka dialer and are never
++serialized into operations, logs, or transcripts.
++
++## Bounded-collect contract
++
++`consume` is deliberately bounded. It subscribes, collects every message
++retained when the collect began (or until a bound fires), closes every
++subscription, and returns. There is no unbounded mode and no long-lived
++consume.
++
++| Property | Contract |
++|---|---|
++| Message bound | `--max-messages`, default 1000 |
++| Time bound | `--timeout`, default 30s |
++| Output | NDJSON per message, then the transcript envelope |
++| Exit `0` | Drained — the collect reached the messages retained when it began |
++| Exit `3` | Timed out — the max-duration bound fired |
++| Exit `4` | Max-messages cap fired |
++| Exit `1` | Broker error, cancellation, or usage failure |
++
++The transcript is printed on every ending, including the truncated and
++timed-out cases.
++
++## What ingestion produces
++
++An AsyncAPI 3.x operation's action decides the command shape:
++
++| Operation action | Adapter shape | Behavior |
++|---|---|---|
++| `send` | unary | Publish one message to the channel address |
++| `receive` | event-source | Bounded collect; subscribe, drain, close, return |
++
++The topic is the channel address with `{parameter}` expressions resolved from
++the `--args` channel parameters. There is no long-lived consume mode, per
++`specs/PROTOCOLS.md` §4.5(4).
++
++## Known limits
++
++* **Consumer groups, offset commits, and durable subscriptions are not
++  executed.** A `receive` operation whose Kafka binding declares `groupId` is
++  refused with a validation error naming the unsupported field. The adapter
++  does not silently ignore the field.
++* **One bounded exchange per invocation.** `publish` sends exactly one
++  message; `consume` returns after its bounds fire. There is no session,
++  chaining, or multi-operation transaction.
++* **The document is the discovery source.** Listing reads the AsyncAPI
++  document you pass to `--doc`; it does not contact the broker.
+diff --git a/docs/guides/commands.md b/docs/guides/commands.md
+index 11e86f8a..da337026 100644
+--- a/docs/guides/commands.md
++++ b/docs/guides/commands.md
+@@ -291,8 +291,10 @@ Protocol families other than OpenAPI and gRPC mount under the `protocol`
+ group (specs/PROTOCOLS.md §5.1; root OpenAPI verbs stay at the top level).
+ The GraphQL adapter is covered in the
+ [GraphQL Adapter guide](graphql-adapter.md); the SOAP/WSDL adapter is
+-covered in the [SOAP/WSDL Adapter guide](soap-adapter.md); the JSON-RPC
+-adapter is documented below. Implementation: `internal/builtin/protocol.go`.
++covered in the [SOAP/WSDL Adapter guide](soap-adapter.md); the AsyncAPI
++adapter is covered in the [AsyncAPI Adapter guide](asyncapi-adapter.md);
++the JSON-RPC adapter is documented below. Implementation:
++`internal/builtin/protocol.go`.
+ 
+ ### `protocol jsonrpc`
+ 
+@@ -401,6 +403,65 @@ openapi-cli protocol soap --wsdl ./service.wsdl --operation EchoService-Echo --d
+ 
+ Run `openapi-cli protocol soap --help` for the full flag contract.
+ 
++### `protocol asyncapi`
++
++Discover and invoke operations from an AsyncAPI 3.x document over Kafka.
++Operation action `send` becomes a one-message `publish`; action `receive`
++becomes a bounded `consume` collect (subscribe, drain the messages retained
++when the collect began, close every subscription, return). Three
++subcommands:
++
++| Subcommand | Behavior |
++|---|---|
++| `list` | Ingest the document (file path or http(s) URL) and print each operation as a neutral JSON list |
++| `publish` | Publish ONE message for a `send` operation; the topic is the channel address with `{parameter}` expressions resolved from `--args` |
++| `consume` | Bounded collect for a `receive` operation; prints NDJSON per message then the transcript envelope |
++
++```bash
++openapi-cli protocol asyncapi list --doc ./service.yaml
++openapi-cli protocol asyncapi publish --doc ./service.yaml \
++  --operation sendUserSignedUp_v1 \
++  --args '{"userId":"u1","email":"u@x","_key":"u1"}'
++openapi-cli protocol asyncapi consume --doc ./service.yaml \
++  --operation receiveUserSignedUp_v1 --max-messages 100 --timeout 15s
++```
++
++**Options** (the 12 functional flags plus `-h, --help`; `--profile` is the
++shared global flag):
++
++| Flag | Type / default | Effect |
++|---|---|---|
++| `--doc` | string, required | AsyncAPI 3.x document (file path or http(s) URL) |
++| `--operation` | string | Operation to invoke; omit to list discovered operations |
++| `--brokers` | strings | Kafka broker addresses (default: the selected server's host) |
++| `--server` | string | AsyncAPI server to select when the document declares several |
++| `--args` | string, `{}` | Operation arguments as a JSON object (channel parameters, message headers, payload fields; `"_key"` selects the Kafka message key) |
++| `--max-messages` | int, `1000` | `consume` maximum messages to collect |
++| `--timeout` | duration, `30s` | `consume` wall-clock bound |
++| `--sasl-mechanism` | string | SASL mechanism: `plain`, `scram-sha256`, `scram-sha512` |
++| `--sasl-username` | string | SASL username |
++| `--sasl-password` | string | SASL password (prefer `--auth` to read it from the keychain) |
++| `--auth` | string | Keychain credential name whose secret is used as the SASL password (shared `pkg/auth` store) |
++| `--tls` | bool | Use TLS for the broker connections |
++| `-h, --help` | bool | Help for the subcommand |
++
++`consume` is deliberately bounded and never long-lived: it collects up to
++`--max-messages` within `--timeout`, then closes every subscription and
++returns. Defaults are 1000 messages / 30 seconds, and there is no unbounded
++mode. Output is NDJSON: one JSON object per received message (topic,
++partition, offset, key, headers, payload), then a final line carrying the
++full transcript envelope (`kind`, `status`, `items_truncated`, `trailer`).
++
++Exit codes for `consume`: `0` = drained (the collect reached the messages
++retained when it began); `3` = timed out (the max-duration bound fired);
++`4` = max-messages cap fired; `1` = broker error, cancellation or usage
++failure. The transcript is printed on every ending.
++
++**Known limit:** consumer groups, offset commits, and durable subscriptions
++are not executed. A `receive` operation whose Kafka binding declares a
++`groupId` is refused with a validation error naming the unsupported field.
++See the [AsyncAPI Adapter guide](asyncapi-adapter.md) for the full contract.
++
+ ## API Interaction Commands
+ 
+ ### `request`

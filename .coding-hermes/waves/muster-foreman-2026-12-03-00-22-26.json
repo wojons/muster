@@ -1,0 +1,56 @@
+{
+  "wave_id": "muster-foreman-2026-12-03-00-22-26",
+  "project": "muster",
+  "repo": "/home/kara/wojons/muster",
+  "scheduler_tick": "muster-foreman-2026-12-03-00-22-26",
+  "session_id": "037b5d9b-dfbd-46a0-8caf-8330cee94370",
+  "base_ref": "origin/main",
+  "base_sha": "0affad3972c4e8362b7c963d3d60892c7c5dd79b",
+  "execution_mode": "foreman-direct-docs",
+  "execution_note": "The project foreman-ops skill makes documentation rows foreman-direct work; both rows are independent docs seams and were implemented in separate worktrees, then merged serially.",
+  "rows": [
+    {
+      "row": "DOC-24-R2",
+      "title": "Document the AsyncAPI protocol adapter",
+      "worktree": "/home/kara/worktrees/muster-DOC-24-R2",
+      "branch": "wt/DOC-24-R2",
+      "status": "complete",
+      "product_commit": "99b659d673dcb2ec5e9919b4d50df231c5725c40",
+      "integrated_commit": "3dd7b51ae3872aa2bb6fbd8095f4fb5fd308ebbd",
+      "judge_run": "e1815576",
+      "judge_verdict": "PASS",
+      "judge_pass_class": "judged",
+      "supporting_runs": ["0fd1a9ce", "8088f981"],
+      "task_complete_run": "a9621a64",
+      "board_evidence_run_id": "e1815576",
+      "files": [
+        "docs/guides/asyncapi-adapter.md",
+        "docs/guides/commands.md",
+        "docs/_build/guides/commands.html",
+        "docs/_build/index.html"
+      ],
+      "acceptance": "protocol asyncapi hits in docs/guides = 10 (was 0); all 13 flags present in consume --help; bounded collect and exit ladder documented; no consumer-group promises."
+    },
+    {
+      "row": "DOC-30",
+      "title": "Correct the WASM module invocation",
+      "worktree": "/home/kara/worktrees/muster-DOC-30",
+      "branch": "wt/DOC-30",
+      "status": "complete",
+      "product_commit": "3dd7b51ae3872aa2bb6fbd8095f4fb5fd308ebbd",
+      "integrated_commit": "3dd7b51ae3872aa2bb6fbd8095f4fb5fd308ebbd",
+      "judge_run": "1e23d7f1",
+      "judge_verdict": "PASS",
+      "judge_pass_class": "judged",
+      "task_complete_run": "77909b1e",
+      "board_evidence_run_id": "1e23d7f1",
+      "files": [
+        "docs/architecture/overview.md",
+        "docs/_build/architecture/overview.html"
+      ],
+      "acceptance": "openapi-cli wasm absent from docs/ and README.md; modules run --fn process present in source and tracked generated page."
+    }
+  ],
+  "still_stranded": [],
+  "finished_at": "2026-12-03T01:12:00Z"
+}

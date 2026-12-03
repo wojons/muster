@@ -1,0 +1,70 @@
+commit 3dd7b51ae3872aa2bb6fbd8095f4fb5fd308ebbd
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Wed Dec 2 19:52:48 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Wed Dec 2 19:53:33 2026 -0500
+
+    docs(architecture): correct the WASM module invocation
+    
+    Replace the non-existent `openapi-cli wasm run ... --function` example with
+    the shipped command and flag, and note the argument type:
+    
+      openapi-cli modules run module.wasm --fn process
+    
+    Verified against bin/openapi-cli at this tree:
+    
+      $ openapi-cli modules run --help
+      Usage: openapi-cli modules run <file.wasm> [args...] [flags]
+        --fn string   Function to call (default _start) (default "_start")
+      Positional arguments after the module path are parsed as signed 64-bit
+      integers.
+    
+      $ openapi-cli wasm run --help
+      Error: unknown command "wasm" for "openapi-cli"   (exit 1)
+    
+    Regenerated the tracked docs/_build/architecture/overview.html from the
+    corrected source. `grep -rn 'openapi-cli wasm' docs/ README.md` now returns
+    zero hits (was 1 in the markdown).
+    
+    ch:trace row=DOC-30 spec=none:doc-rot-no-authoritative-spec wave=muster-2026-12-03-00-22-26 test=openapi-cli-modules-run-help doc=docs/architecture/overview.md evidence=.coding-hermes/evidence/doc-30-wasm-verb-rot-20261202.txt witness=none:doc-claim-verified-against-binary verdict=none:open commit=none:open memory=none:record-written-after-close
+    
+    Co-authored-by: Alexis Okuwa <wojonstech@gmail.com>
+---
+ docs/_build/architecture/overview.html | 4 +++-
+ docs/architecture/overview.md          | 5 ++++-
+ 2 files changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/docs/_build/architecture/overview.html b/docs/_build/architecture/overview.html
+index f750257f..c6662683 100644
+--- a/docs/_build/architecture/overview.html
++++ b/docs/_build/architecture/overview.html
+@@ -372,8 +372,10 @@ Appropriate Exit Code
+ </code></pre>
+ <h3 id="wasm-modules">WASM Modules</h3>
+ <p>Load and execute custom WASM modules:</p>
+-<pre><code class="language-bash">openapi-cli wasm run module.wasm --function process
++<pre><code class="language-bash">openapi-cli modules run module.wasm --fn process
+ </code></pre>
++<p><code>--fn</code> defaults to <code>_start</code>; positional arguments after the module path are
++parsed as signed 64-bit integers.</p>
+ <h2 id="configuration-architecture">Configuration Architecture</h2>
+ <h3 id="configuration-hierarchy">Configuration Hierarchy</h3>
+ <ol>
+diff --git a/docs/architecture/overview.md b/docs/architecture/overview.md
+index 8ba3fcc7..c796766b 100644
+--- a/docs/architecture/overview.md
++++ b/docs/architecture/overview.md
+@@ -348,9 +348,12 @@ type AuthProvider interface {
+ Load and execute custom WASM modules:
+ 
+ ```bash
+-openapi-cli wasm run module.wasm --function process
++openapi-cli modules run module.wasm --fn process
+ ```
+ 
++`--fn` defaults to `_start`; positional arguments after the module path are
++parsed as signed 64-bit integers.
++
+ ## Configuration Architecture
+ 
+ ### Configuration Hierarchy
