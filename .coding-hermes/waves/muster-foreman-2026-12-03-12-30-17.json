@@ -1,0 +1,53 @@
+{
+  "wave": "muster-foreman-2026-12-03-12-30-17",
+  "created_at": "2026-12-03T17:40:00Z",
+  "project": "muster",
+  "base_sha": "d84d60f8",
+  "base_ref": "origin/main",
+  "budget": 12,
+  "execution_mode": "foreman-direct (docs rows; both are single-page documentation edits with a tracked build regeneration, which the project foreman-ops skill classifies as foreman-direct work)",
+  "rows": [
+    {
+      "id": "DOC-29",
+      "title": "commands.md Exit Codes table documents codes the binary cannot emit",
+      "worktree": "/home/kara/worktrees/muster-DOC-29",
+      "branch": "wt/DOC-29",
+      "seam": "docs/guides/commands.md + docs/_build/guides/commands.html",
+      "worker_commit": "4f5c59dff7a133c2b448a96345cdbd59f16ac1c6",
+      "integrated_commit": "35b7ede17025eff3da4bcc9f9f00924690a9d464",
+      "verdict": {
+        "run_id": "7a1292ec",
+        "task_complete_run_id": "e07d7ead",
+        "passed": true,
+        "pass_class": "degraded",
+        "note": "tier1 PASS (secrets/lint/tests); tier2 criteria ungraded because the provider returned 429/402; same criteria re-graded at task complete"
+      },
+      "outcome": "merged"
+    },
+    {
+      "id": "DOC-19-R2",
+      "title": "retire every `config validate` instruction and phrase in docs",
+      "worktree": "/home/kara/worktrees/muster-DOC-19-R2",
+      "branch": "wt/DOC-19-R2",
+      "seam": "docs/LINUX-INSTALLATION-GUIDE.md, docs/guides/configuration.md, docs/dogfood/2026-09-25-management-plane.md + docs/_build/guides/configuration.html",
+      "worker_commit": "35b7ede17025eff3da4bcc9f9f00924690a9d464",
+      "integrated_commit": "35b7ede17025eff3da4bcc9f9f00924690a9d464",
+      "verdict": {
+        "run_id": "1949337c",
+        "task_complete_run_id": "3fe926e0",
+        "passed": true,
+        "pass_class": "degraded",
+        "note": "tier1 PASS (secrets/lint/tests); tier2 criteria ungraded because the provider returned 402; same criteria re-graded at task complete"
+      },
+      "outcome": "merged"
+    }
+  ],
+  "independence": "Different source pages: DOC-29 edits docs/guides/commands.md; DOC-19-R2 edits docs/LINUX-INSTALLATION-GUIDE.md, docs/guides/configuration.md and docs/dogfood/2026-09-25-management-plane.md. Their regenerated build pages (commands.html vs configuration.html) are disjoint, so the serial merges do not conflict.",
+  "verification": {
+    "config_validate_hits": 0,
+    "forbidden_exit_codes_in_table": 0,
+    "docs_regeneration_tracked_diff": "none",
+    "ci_at_35b7ede1": "CI, Build, Cross-Platform Tests, Docker Build all success"
+  },
+  "finished_at": "2026-12-04T05:49:45Z"
+}
