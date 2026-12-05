@@ -1,0 +1,51 @@
+{
+  "tick_id": "muster-foreman-2026-12-05-19-37-29",
+  "project": "muster",
+  "created_at": "2026-12-05T19:37:29Z",
+  "base_sha": "9043dfc1149c35d7a43f91e1e885839df9130286",
+  "board_source": "origin/main:9043dfc1149c35d7a43f91e1e885839df9130286 (local HEAD == ls-remote origin refs/heads/main; parity 0 0)",
+  "worker_model_requested": "glm-5.3-flash",
+  "worker_provider_requested": "opencode-go",
+  "execution_mode": "foreman-direct in per-row worktrees. Both dispatch paths were dead at 19:45-19:52: `hermes chat --query-file ... -Q` exited 1 with 'Gateway did not answer session.create' (both rows), and a `hermes -z` oneshot answered OK at 19:44 but the same oneshot against each brief exited 1 with 'Gateway connection failed; no local fallback'. Per the muster foreman skill, a docs row and a single-file test-helper row are foreman-direct work when the CLI dispatch paths are down; the substitution is disclosed here instead of stalling the tick or switching worker models.",
+  "ownership": "canonical checkout service-owned by muster-daemon.service (expected per project skill); porcelain showed only untracked regenerable docs/_build generator output; no .git operation markers; local HEAD == published origin/main 9043dfc1 at open; product work in per-row worktrees from 9043dfc1",
+  "rows": [
+    {
+      "id": "INT-DOCS-071",
+      "priority": "P3",
+      "mode": "foreman-direct",
+      "seam": "docs/README.md docs/guides/quickstart.md docs/api/README.md docs/contributing/setup.md + tracked docs/_build twins (README.html, guides/quickstart.html, api/README.html, contributing/setup.html)",
+      "worktree": "/home/kara/worktrees/muster-INT-DOCS-071",
+      "branch": "wt/INT-DOCS-071",
+      "base_sha": "9043dfc1149c35d7a43f91e1e885839df9130286",
+      "worker_commit": null,
+      "product_commit": "d84922c11b0136f18b499312e40267506da751cb",
+      "integrated_commit": "897898df55d04a41b19326b9325e6ccebc459233",
+      "verdict": "judge run 8eff94e9 (pass_class=judged, zai lane, tree 897898df); task-complete re-grade run 3c45870e (PASS)",
+      "gates": "grep -rn 'wojons/muster/discussions' docs/ -> empty (sources); the same grep over the four tracked build pages -> 0 each; replace target https://github.com/wojons/muster/issues -> 200; generator rerun stable; docs/_build/index.html not rewritten",
+      "state": "closed"
+    },
+    {
+      "id": "INT-CI-020",
+      "priority": "P2",
+      "mode": "foreman-direct",
+      "seam": "pkg/client/negotiated_protocol_test.go + new pkg/client/dual_stack_bind_test.go",
+      "worktree": "/home/kara/worktrees/muster-INT-CI-020",
+      "branch": "wt/INT-CI-020",
+      "base_sha": "9043dfc1149c35d7a43f91e1e885839df9130286",
+      "worker_commit": "9cc2c97de03d876d25c7a03130e58b4623e56e7d (pre-rebase)",
+      "product_commit": "897898df55d04a41b19326b9325e6ccebc459233 (rebased tip, merged ff)",
+      "integrated_commit": "897898df55d04a41b19326b9325e6ccebc459233",
+      "verdict": "judge run 9f992ebc (pass_class=judged, zai lane, tree 897898df)",
+      "gates": "gofmt clean; go vet ./pkg/client/ clean; go test -short -count=1 ./pkg/client/ ok (5.2s); env GOOS=windows go vet ./pkg/client/ clean; TestBindDualStackLoopback_{RetriesPastForbiddenUDPPorts,ExhaustsAttempts,BindsRealPair} PASS",
+      "ci_arm": "Cross-Platform Tests run 47563437411 at 897898df completed success; a same-sha rerun was dispatched via `gh run rerun 47563437411` to produce the second consecutive green observation the acceptance criteria demand. Row stays in_progress until that second run is green.",
+      "state": "judged-pending-ci"
+    }
+  ],
+  "independence": "disjoint write seams: INT-CI-020 touches pkg/client Go tests only; INT-DOCS-071 touches docs/**/*.md and their four tracked generated pages. No depends_on edge between the rows. docs/_build/index.html was not regenerated, so the shared generated-index seam never collided.",
+  "non_rows": {
+    "tools_lane_owed": ["QA-MUSTER-025", "QA-MUSTER-026", "QA-MUSTER-027", "QA-MUSTER-025-R2-R2", "QA-MUSTER-033", "QA-MUSTER-047", "QA-MUSTER-048", "QA-MUSTER-049", "QA-MUSTER-050", "QA-MUSTER-051", "QA-MUSTER-056", "QA-MUSTER-057", "QA-MUSTER-058", "QA-MUSTER-060"],
+    "dogfood_lane_owed": ["DF-063-R2"],
+    "ci_health_at_open": "origin/main 9043dfc1: CI success, Cross-Platform Tests success, Build success, Docker Build in_progress (pending, not a failure)"
+  },
+  "finished_at": null
+}
