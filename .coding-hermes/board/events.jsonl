@@ -1336,3 +1336,4 @@
 {"id":1795164467717878379,"timestamp":"2026-12-05 14:56:26.912598","event_type":"task_completed","task_id":"RELEASE-033","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"8a2e742a\"}"}
 {"id":1795164467717878380,"timestamp":"2026-12-05 14:56:26.997773","event_type":"task_completed","task_id":"RELEASE-034","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"02412573\"}"}
 {"id":1795164467717878381,"timestamp":"2026-12-05 15:02:04.451277","event_type":"task_completed","task_id":"RELEASE-035","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"be522d10\"}"}
+{"id":1795164467717878382,"timestamp":"2026-12-05 15:06:07.801067","event_type":"task_created","task_id":"INT-DOCS-070","actor":"foreman","detail":"{\"id\":\"INT-DOCS-070\",\"status\":\"pending\"}"}
