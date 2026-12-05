@@ -403,6 +403,5 @@ openapi-cli --version
 
 ## Support
 
-- **GitHub Issues**: [Report bugs](https://github.com/wojons/muster/issues)
-- **Discussions**: [Ask questions](https://github.com/wojons/muster/discussions)
+- **GitHub Issues**: [Report bugs or ask questions](https://github.com/wojons/muster/issues) — search open and closed issues first
 - **Documentation**: [Full docs](https://github.com/wojons/muster/tree/main/docs)

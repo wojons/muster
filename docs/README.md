@@ -88,8 +88,7 @@ Documentation is always available for the latest stable release:
 
 ## Getting Help
 
-- **Issues**: [GitHub Issues](https://github.com/wojons/muster/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/wojons/muster/discussions)
+- **Issues**: [GitHub Issues](https://github.com/wojons/muster/issues) — search open and closed issues before opening a new one
 - **CLI Help**: Run `openapi-cli --help` or `openapi-cli <command> --help`
 
 ## Contributing

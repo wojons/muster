@@ -471,5 +471,4 @@ go test -race -timeout 5m ./...
 - [Effective Go](https://golang.org/doc/effective_go.html)
 - [Go Code Review Comments](https://github.com/golang/go/wiki/CodeReviewComments)
 - [Go Wiki](https://github.com/golang/go/wiki)
-- [Project Issues](https://github.com/wojons/muster/issues)
-- [Project Discussions](https://github.com/wojons/muster/discussions)
+- [Project Issues](https://github.com/wojons/muster/issues) — bug reports and questions
