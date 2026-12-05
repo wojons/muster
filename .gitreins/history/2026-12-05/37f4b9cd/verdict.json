@@ -1,0 +1,549 @@
+{
+  "task_id": "RELEASE-035",
+  "task_title": "P2 rebuild the local daemon from current main, single socket owner, ghost documented",
+  "task_criteria": [
+    "PROOF: /home/kara/wojons/muster/bin/openapi-daemon version prints a version naming commit 6d865d6d with no +dirty suffix; ss -xlpn attributes /tmp/muster.sock to exactly one host process whose executable is /home/kara/wojons/muster/bin/openapi-daemon; curl --unix-socket /tmp/muster.sock http://localhost/health returns healthy; the pre-fix evidence (old version v0.2.1-0.20261202001802-806fbfc42e8a+dirty, old binary 14727743 bytes mtime 2026-12-01 19:34:51, five newer Go files) is recorded in the board row note and wave manifest; the container ghost PID 2744096 is documented as the musterops-regen-muster-1 retained proof-stack daemon whose executable exists inside the container namespace (docker exec openapi-daemon version answers vsnap-aca03c0a) and whose teardown is the OPS-MUSTER-001 owner command. FAILIF: the daemon answering /tmp/muster.sock reports a +dirty version, or the socket has no live owner, or no pre-fix evidence exists in the row note and manifest."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/wojons/muster",
+  "branch": "main",
+  "commit": "ff9842b02956afec0e7dcb5cbe054506c3b55590",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "bbc207489f5787b12f72c5f7386d722512177750c3380ebd46ce5e798ce81e2c",
+  "working_tree_dirty_path_count": 3,
+  "items": [
+    {
+      "criterion": "PROOF: /home/kara/wojons/muster/bin/openapi-daemon version prints a version naming commit 6d865d6d with no +dirty suffix; ss -xlpn attributes /tmp/muster.sock to exactly one host process whose executable is /home/kara/wojons/muster/bin/openapi-daemon; curl --unix-socket /tmp/muster.sock http://localhost/health returns healthy; the pre-fix evidence (old version v0.2.1-0.20261202001802-806fbfc42e8a+dirty, old binary 14727743 bytes mtime 2026-12-01 19:34:51, five newer Go files) is recorded in the board row note and wave manifest; the container ghost PID 2744096 is documented as the musterops-regen-muster-1 retained proof-stack daemon whose executable exists inside the container namespace (docker exec openapi-daemon version answers vsnap-aca03c0a) and whose teardown is the OPS-MUSTER-001 owner command. FAILIF: the daemon answering /tmp/muster.sock reports a +dirty version, or the socket has no live owner, or no pre-fix evidence exists in the row note and manifest.",
+      "status": "PASS",
+      "detail": "Runtime verified: ./bin/openapi-daemon version -> 'Muster Daemon v0.1.0-verify-80-g6d865d6d (6d865d6d)' (names 6d865d6d, no +dirty). ss -xlpn -> 'u_str LISTEN ... /tmp/muster.sock ... users:((\"openapi-daemon\",pid=2504132,fd=7))' (exactly 1 owner; ps shows pid 2504132 = /home/kara/wojons/muster/bin/openapi-daemon). curl --unix-socket /tmp/muster.sock http://localhost/health -> {\"status\":\"healthy\"}. Pre-fix evidence present in board row foreman_note (tasks.jsonl RELEASE-035: old version v0.2.1-0.20261202001802-806fbfc42e8a+dirty, binary 14727743 bytes mtime 2026-12-01 19:34:51 -0500, five newer Go files) AND wave manifest .coding-hermes/waves/muster-foreman-2026-12-05-14-29-13.json prefit_evidence (old_version, old_binary, newer_go_files[5]). Ghost PID 2744096 documented as musterops-regen-muster-1 retained proof-stack daemon; docker exec musterops-regen-muster-1 /usr/local/bin/openapi-daemon version -> 'Muster Daemon vsnap-aca03c0a (aca03c0a)'; cgroup /proc/2744096/cgroup = docker-fc3cdb925d08... matching container fc3cdb925d08; teardown = OPS-MUSTER-001 owner command (task exists in tasks.jsonl, status blocked)."
+    },
+    {
+      "criterion": "The ghost PID 2744096 must NOT own /tmp/muster.sock \u2014 the socket must be attributed to exactly one process (the rebuilt daemon), with the ghost excluded from socket ownership.",
+      "status": "PASS",
+      "detail": "ss -xlpn | grep muster.sock returns exactly 1 line owned by pid 2504132 (openapi-daemon, fd=7); ss -xlpn | grep muster.sock | grep 2744096 returns 0 matches, confirming the ghost PID does not own the socket.",
+      "derived": true
+    }
+  ],
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.008s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n10:02AM INF scanned ~33147049 bytes (33.15 MB) in 1.78s\n10:02AM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.008s\nok  \tgithub.com/wojons/muster/cmd/daemon\t13.536s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t15.741s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.441s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.007s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t9.056s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.031s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.250s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.155s\nok  \tgithub.com/wojons/muster/internal/builtin\t10.674s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.210s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.007s\nok  \tgithub.com/wojons/muster/internal/version\t0.016s\nok  \tgithub.com/wojons/muster/packaging\t0.211s\nok  \tgithub.com/wojons/muster/pkg/auth\t8.845s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.264s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.404s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.005s\nok  \tgithub.com/wojons/muster/pkg/client\t5.364s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.582s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.451s\nok  \tgithub.com/wojons/muster/pkg/config\t0.873s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.496s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.014s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.003s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.379s\nok  \tgithub.com/wojons/muster/pkg/log\t0.006s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.071s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.015s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.253s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.011s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.528s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.307s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.372s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.581s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t0.951s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.055s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.469s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.077s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.127s\nok  \tgithub.com/wojons/muster/pkg/request\t17.786s\nok  \tgithub.com/wojons/muster/pkg/response\t0.005s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.073s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.320s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.028s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.014s\nok  \tgithub.com/wojons/muster/test/docker\t1.938s\nok  \tgithub.com/wojons/muster/test/e2e\t7.455s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.018s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.008s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.048s\nok  \tgithub.com/wojons/muster/test/production\t3.663s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.026s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: /home/kara/wojons/muster/bin/openapi-daemon version prints a version naming commit 6d865d6d with no +dirty suffix; ss -xlpn attributes /tmp/muster.sock to exactly one host process whose executable is /home/kara/wojons/muster/bin/openapi-daemon; curl --unix-socket /tmp/muster.sock http://localhost/health returns healthy; the pre-fix evidence (old version v0.2.1-0.20261202001802-806fbfc42e8a+dirty, old binary 14727743 bytes mtime 2026-12-01 19:34:51, five newer Go files) is recorded in the board row note and wave manifest; the container ghost PID 2744096 is documented as the musterops-regen-muster-1 retained proof-stack daemon whose executable exists inside the container namespace (docker exec openapi-daemon version answers vsnap-aca03c0a) and whose teardown is the OPS-MUSTER-001 owner command. FAILIF: the daemon answering /tmp/muster.sock reports a +dirty version, or the socket has no live owner, or no pre-fix evidence exists in the row note and manifest.: Runtime verified: ./bin/openapi-daemon version -> 'Muster Daemon v0.1.0-verify-80-g6d865d6d (6d865d6d)' (names 6d865d6d, no +dirty). ss -xlpn -> 'u_str LISTEN ... /tmp/muster.sock ... users:((\"openapi-daemon\",pid=2504132,fd=7))' (exactly 1 owner; ps shows pid 2504132 = /home/kara/wojons/muster/bin/openapi-daemon). curl --unix-socket /tmp/muster.sock http://localhost/health -> {\"status\":\"healthy\"}. Pre-fix evidence present in board row foreman_note (tasks.jsonl RELEASE-035: old version v0.2.1-0.20261202001802-806fbfc42e8a+dirty, binary 14727743 bytes mtime 2026-12-01 19:34:51 -0500, five newer Go files) AND wave manifest .coding-hermes/waves/muster-foreman-2026-12-05-14-29-13.json prefit_evidence (old_version, old_binary, newer_go_files[5]). Ghost PID 2744096 documented as musterops-regen-muster-1 retained proof-stack daemon; docker exec musterops-regen-muster-1 /usr/local/bin/openapi-daemon version -> 'Muster Daemon vsnap-aca03c0a (aca03c0a)'; cgroup /proc/2744096/cgroup = docker-fc3cdb925d08... matching container fc3cdb925d08; teardown = OPS-MUSTER-001 owner command (task exists in tasks.jsonl, status blocked).\n  \u2713 The ghost PID 2744096 must NOT own /tmp/muster.sock \u2014 the socket must be attributed to exactly one process (the rebuilt daemon), with the ghost excluded from socket ownership.: ss -xlpn | grep muster.sock returns exactly 1 line owned by pid 2504132 (openapi-daemon, fd=7); ss -xlpn | grep muster.sock | grep 2744096 returns 0 matches, confirming the ghost PID does not own the socket.\nThe local daemon was rebuilt from origin/main 6d865d6d (version v0.1.0-verify-80-g6d865d6d, no +dirty), /tmp/muster.sock is owned by exactly one process (pid 2504132), health returns healthy, pre-fix evidence is recorded in both the board row note and wave manifest, and the ghost PID 2744096 is documented as the musterops-regen-muster-1 container daemon (vsnap-aca03c0a) with OPS-MUSTER-001 as its teardown owner.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: /home/kara/wojons/muster/bin/openapi-daemon version prints a version naming commit 6d865d6d with no +dirty suffix; ss -xlpn attributes /tmp/muster.sock to exactly one host process whose executable is /home/kara/wojons/muster/bin/openapi-daemon; curl --unix-socket /tmp/muster.sock http://localhost/health returns healthy; the pre-fix evidence (old version v0.2.1-0.20261202001802-806fbfc42e8a+dirty, old binary 14727743 bytes mtime 2026-12-01 19:34:51, five newer Go files) is recorded in the board row note and wave manifest; the container ghost PID 2744096 is documented as the musterops-regen-muster-1 retained proof-stack daemon whose executable exists inside the container namespace (docker exec openapi-daemon version answers vsnap-aca03c0a) and whose teardown is the OPS-MUSTER-001 owner command. FAILIF: the daemon answering /tmp/muster.sock reports a +dirty version, or the socket has no live owner, or no pre-fix evidence exists in the row note and manifest.: Runtime verified: ./bin/openapi-daemon version -> 'Muster Daemon v0.1.0-verify-80-g6d865d6d (6d865d6d)' (names 6d865d6d, no +dirty). ss -xlpn -> 'u_str LISTEN ... /tmp/muster.sock ... users:((\"openapi-daemon\",pid=2504132,fd=7))' (exactly 1 owner; ps shows pid 2504132 = /home/kara/wojons/muster/bin/openapi-daemon). curl --unix-socket /tmp/muster.sock http://localhost/health -> {\"status\":\"healthy\"}. Pre-fix evidence present in board row foreman_note (tasks.jsonl RELEASE-035: old version v0.2.1-0.20261202001802-806fbfc42e8a+dirty, binary 14727743 bytes mtime 2026-12-01 19:34:51 -0500, five newer Go files) AND wave manifest .coding-hermes/waves/muster-foreman-2026-12-05-14-29-13.json prefit_evidence (old_version, old_binary, newer_go_files[5]). Ghost PID 2744096 documented as musterops-regen-muster-1 retained proof-stack daemon; docker exec musterops-regen-muster-1 /usr/local/bin/openapi-daemon version -> 'Muster Daemon vsnap-aca03c0a (aca03c0a)'; cgroup /proc/2744096/cgroup = docker-fc3cdb925d08... matching container fc3cdb925d08; teardown = OPS-MUSTER-001 owner command (task exists in tasks.jsonl, status blocked).\n  \u2713 The ghost PID 2744096 must NOT own /tmp/muster.sock \u2014 the socket must be attributed to exactly one process (the rebuilt daemon), with the ghost excluded from socket ownership.: ss -xlpn | grep muster.sock returns exactly 1 line owned by pid 2504132 (openapi-daemon, fd=7); ss -xlpn | grep muster.sock | grep 2744096 returns 0 matches, confirming the ghost PID does not own the socket.\nThe local daemon was rebuilt from origin/main 6d865d6d (version v0.1.0-verify-80-g6d865d6d, no +dirty), /tmp/muster.sock is owned by exactly one process (pid 2504132), health returns healthy, pre-fix evidence is recorded in both the board row note and wave manifest, and the ghost PID 2744096 is documented as the musterops-regen-muster-1 container daemon (vsnap-aca03c0a) with OPS-MUSTER-001 as its teardown owner.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: /home/kara/wojons/muster/bin/openapi-daemon version prints a version naming commit 6d865d6d with no +dirty suffix; ss -xlpn attributes /tmp/muster.sock to exactly one host process whose executable is /home/kara/wojons/muster/bin/openapi-daemon; curl --unix-socket /tmp/muster.sock http://localhost/health returns healthy; the pre-fix evidence (old version v0.2.1-0.20261202001802-806fbfc42e8a+dirty, old binary 14727743 bytes mtime 2026-12-01 19:34:51, five newer Go files) is recorded in the board row note and wave manifest; the container ghost PID 2744096 is documented as the musterops-regen-muster-1 retained proof-stack daemon whose executable exists inside the container namespace (docker exec openapi-daemon version answers vsnap-aca03c0a) and whose teardown is the OPS-MUSTER-001 owner command. FAILIF: the daemon answering /tmp/muster.sock reports a +dirty version, or the socket has no live owner, or no pre-fix evidence exists in the row note and manifest.",
+                "status": "PASS",
+                "detail": "Runtime verified: ./bin/openapi-daemon version -> 'Muster Daemon v0.1.0-verify-80-g6d865d6d (6d865d6d)' (names 6d865d6d, no +dirty). ss -xlpn -> 'u_str LISTEN ... /tmp/muster.sock ... users:((\"openapi-daemon\",pid=2504132,fd=7))' (exactly 1 owner; ps shows pid 2504132 = /home/kara/wojons/muster/bin/openapi-daemon). curl --unix-socket /tmp/muster.sock http://localhost/health -> {\"status\":\"healthy\"}. Pre-fix evidence present in board row foreman_note (tasks.jsonl RELEASE-035: old version v0.2.1-0.20261202001802-806fbfc42e8a+dirty, binary 14727743 bytes mtime 2026-12-01 19:34:51 -0500, five newer Go files) AND wave manifest .coding-hermes/waves/muster-foreman-2026-12-05-14-29-13.json prefit_evidence (old_version, old_binary, newer_go_files[5]). Ghost PID 2744096 documented as musterops-regen-muster-1 retained proof-stack daemon; docker exec musterops-regen-muster-1 /usr/local/bin/openapi-daemon version -> 'Muster Daemon vsnap-aca03c0a (aca03c0a)'; cgroup /proc/2744096/cgroup = docker-fc3cdb925d08... matching container fc3cdb925d08; teardown = OPS-MUSTER-001 owner command (task exists in tasks.jsonl, status blocked).",
+                "resolution_probability": 0.14
+              },
+              {
+                "criterion": "The ghost PID 2744096 must NOT own /tmp/muster.sock \u2014 the socket must be attributed to exactly one process (the rebuilt daemon), with the ghost excluded from socket ownership.",
+                "status": "PASS",
+                "detail": "ss -xlpn | grep muster.sock returns exactly 1 line owned by pid 2504132 (openapi-daemon, fd=7); ss -xlpn | grep muster.sock | grep 2744096 returns 0 matches, confirming the ghost PID does not own the socket.",
+                "derived": true
+              }
+            ],
+            "summary": "The local daemon was rebuilt from origin/main 6d865d6d (version v0.1.0-verify-80-g6d865d6d, no +dirty), /tmp/muster.sock is owned by exactly one process (pid 2504132), health returns healthy, pre-fix evidence is recorded in both the board row note and wave manifest, and the ghost PID 2744096 is documented as the musterops-regen-muster-1 container daemon (vsnap-aca03c0a) with OPS-MUSTER-001 as its teardown owner.",
+            "provenance": {
+              "model": "deepseek-v4-pro",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 8252
+            }
+          }
+        }
+      ],
+      "model": "deepseek-v4-pro",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 8252
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"RELEASE-035\"}",
+          "exit_code": 0,
+          "output_sha": "78c2faeabaa1b2263fa72ffa76b2ab3e4ab26048fc3aeecca64ffa1e2f6b64fb"
+        },
+        {
+          "tool": "read_diff",
+          "command": "read_diff {}",
+          "exit_code": 0,
+          "output_sha": "9091bee05364fd848dc108626d94d8e93c13d6bdbb222e623be2ce6bc8ed135c"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && git log --oneline -5 && echo \"---STATUS---\" && git status --short && echo \"---HEAD---\" && git rev-parse HEAD",
+          "exit_code": 0,
+          "output_sha": "346efcf0ad52076b352aaee382e38284b23a5f31fb5e820501eb0340cb5206b4"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && cat .coding-hermes/board/tasks.jsonl | grep -i \"RELEASE-035\" | head -20",
+          "exit_code": 0,
+          "output_sha": "9f4ebe4d26908840ee53a0eec7983850e2c0433abe1c90b4db88c5bfb8796f74"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && ls -la bin/ 2>/dev/null; echo \"---\"; ls -la /tmp/muster.sock 2>/dev/null; echo \"---version---\"; ./bin/openapi-daemon version 2>&1 | head -20",
+          "exit_code": 0,
+          "output_sha": "0e5fd8fed79ee910dc8a306f47157c8c4d8ada9a03cd2f6cd09e58256ea7c70b"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && echo \"---ss---\"; ss -xlpn 2>/dev/null | grep muster.sock; echo \"---health---\"; curl --unix-socket /tmp/muster.sock http://localhost/health 2>&1; echo; echo \"---status---\"; curl --unix-socket /tmp/muster.sock http://localhost/status 2>&1; echo",
+          "exit_code": 0,
+          "output_sha": "24e355d5da91f389e2edb001289af49cbe66949716c2bfcaed9e6e2751555148"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && echo \"---ps---\"; ps -eo pid,lstart,args | grep '[o]penapi-daemon'; echo \"---ghost 2744096---\"; ps -p 2744096 -o pid,lstart,args 2>&1; echo \"---exe---\"; ls -la /proc/2744096/exe 2>&1",
+          "exit_code": 1,
+          "output_sha": "c8c4d106443c8b2bbe142d1f14596f54d61f14d13d4f84f96f19ea3c4582d3a5"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && echo \"---docker exec---\"; docker exec openapi-daemon version 2>&1 | head -5; echo \"---container ps---\"; docker ps --format '{{.Names}} {{.ID}}' 2>&1 | grep -i muster; echo \"---cgroup---\"; cat /proc/2744096/cgroup 2>&1",
+          "exit_code": 0,
+          "output_sha": "3eb26550a2641b62d168f7e635e62f2fdf23963583736b6f48ecebfb7198b4d3"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && ls -la .coding-hermes/board/waves/ 2>/dev/null | tail -20; echo \"---manifest---\"; cat .coding-hermes/board/waves/muster-foreman-2026-12-05-14-29-13.json 2>/dev/null",
+          "exit_code": 1,
+          "output_sha": "f29c51d9e97989e17ab2424dee6cc21f4e10868f7b6c73931609b4ca4ee2b6cd"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && echo \"---docker exec version---\"; docker exec musterops-regen-muster-1 openapi-daemon version 2>&1 | head -5; echo \"---docker exec which---\"; docker exec musterops-regen-muster-1 sh -c 'ls -la /usr/local/bin/openapi-daemon 2>&1; which openapi-daemon 2>&1' 2>&1",
+          "exit_code": 127,
+          "output_sha": "9325adb1e68cdc23ef01b0394c2f14f91c15680fbbd60bef016674b6a9b0eb6e"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && find . -path ./node_modules -prune -o -name '*.json' -path '*waves*' -print 2>/dev/null; echo \"---find manifest---\"; find . -name 'muster-foreman-2026-12-05-14-29-13.json' 2>/dev/null; echo \"---waves dir---\"; ls -la .coding-hermes/board/ 2>/dev/null",
+          "exit_code": 0,
+          "output_sha": "f8e0489b54d2b91088c78964744c7cb0d8fcd381b4ea30610a08ddebe29ea877"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && cat .coding-hermes/waves/muster-foreman-2026-12-05-14-29-13.json",
+          "exit_code": 0,
+          "output_sha": "7bc9a3b7faedad8ab01b4752cab13b1f40570994efa6ef0e849e7994dfaadd79"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && python3 -c \"\nimport json\nd = json.load(open('.coding-hermes/waves/muster-foreman-2026-12-05-14-29-13.json'))\nfor r in d['rows']:\n    if r['id'] == 'RELEASE-035':\n        print(json.dumps(r, indent=2))\n\"",
+          "exit_code": 0,
+          "output_sha": "1f6631777cf16eb1dc373b6baa11ba5f143ebd9a97a780d4cc084baeb0a18f9f"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && grep -rl \"OPS-MUSTER-001\" .coding-hermes/ 2>/dev/null | head; echo \"---search OPS-MUSTER-001---\"; grep -rn \"OPS-MUSTER-001\" .coding-hermes/board/tasks.jsonl 2>/dev/null | head -3",
+          "exit_code": 0,
+          "output_sha": "baf3d442a1cd0feee31ddda3ec9280c94ee706ffda88fa30a1ec3e3bee87c0d4"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && python3 -c \"\nimport json\nfor line in open('.coding-hermes/board/tasks.jsonl'):\n    if 'RELEASE-035' in line:\n        d = json.loads(line)\n        print('=== foreman_note ===')\n        print(d.get('foreman_note',''))\n        print('=== acceptance_criteria ===')\n        print(d.get('acceptance_criteria',''))\n        break\n\"",
+          "exit_code": 0,
+          "output_sha": "b26c737d95b2fa2430f4461d02e2ff92c2a9c65dab7048fc15b8865b8982f0cc"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && python3 -c \"\nimport json\nfor line in open('.coding-hermes/board/tasks.jsonl'):\n    if '\\\"id\\\":\\\"OPS-MUSTER-001\\\"' in line:\n        d = json.loads(line)\n        print('id:', d.get('id'))\n        print('title:', d.get('title'))\n        print('status:', d.get('status'))\n        break\n\"",
+          "exit_code": 0,
+          "output_sha": "1db62dde836e2fc356675cc5d5a084c38475c74caf14cfa0367c5c1119d763e8"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && echo \"---container exe---\"; docker exec musterops-regen-muster-1 ls -la /usr/local/bin/openapi-daemon 2>&1; echo \"---container version full---\"; docker exec musterops-regen-muster-1 /usr/local/bin/openapi-daemon version 2>&1 | head -3",
+          "exit_code": 0,
+          "output_sha": "81544f918e84560af8a23e19cafa004b40bf1c889f342d3867147368ad091f8d"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: ./bin/openapi-daemon version prints \\\"Muster Daemon v0.1.0-verify-80-g6d865d6d (6d865d6d)\\\" \\u2014 names commit 6d865d6d, no +dirty. ss -xlpn shows /tmp/muster.sock owned by exactly one process: users:((\\\"openapi-daemon\\\",pid=2504132,fd=7)), whose ps args = /home/kara/wojons/muster/bin/openapi-daemon. curl --unix-socket /tmp/muster.sock http://localhost/health returns {\\\"status\\\":\\\"healthy\\\"}. Pre-fix evidence (old version v0.2.1-0.20261202001802-806fbfc42e8a+dirty, old binary 14727743 bytes mtime 2026-12-01 19:34:51, five newer Go files) recorded in board row foreman_note AND wave manifest muster-foreman-2026-12-05-14-29-13.json prefit_evidence. Ghost PID 2744096 documented as musterops-regen-muster-1 retained proof-stack daemon; docker exec musterops-regen-muster-1 /usr/local/bin/openapi-daemon version -> \\\"Muster Daemon vsnap-aca03c0a (aca03c0a)\\\"; teardown = OPS-MUSTER-001 owner command (task exists, status blocked).\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "ad13d88bb174fd084729b0371230403ea76ce5f93b8917b744ef3f13bff82c37"
+        },
+        {
+          "tool": "read_lsp_diagnostics",
+          "command": "read_lsp_diagnostics {}",
+          "exit_code": 0,
+          "output_sha": "ef420cbeebd549fc8c5438d6ea41a3e521fa58e29563c4cae80f491b9bfe2143"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd /home/kara/wojons/muster && echo \"---socket owners (count)---\"; ss -xlpn 2>/dev/null | grep -c muster.sock; echo \"---full ss line---\"; ss -xlpn 2>/dev/null | grep muster.sock; echo \"---ghost owns socket?---\"; ss -xlpn 2>/dev/null | grep muster.sock | grep -c 2744096",
+          "exit_code": 1,
+          "output_sha": "f8359fa7db17910b1e0a046065611d38555a8895b4a24755726f8d3bf406de4c"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (derived: single-socket-owner exclusivity): ss -xlpn shows exactly 1 line for /tmp/muster.sock, owned solely by pid 2504132 (openapi-daemon, fd=7); ghost pid 2744096 matches 0 socket lines, confirming the ghost does not own the socket.\", \"key\": \"verified_derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "105f3601366da1174d78b253d3a9876ee58a398b573b4c420c743c6096e39511"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"The ghost PID 2744096 must NOT own /tmp/muster.sock \\u2014 the socket must be attributed to exactly one process (the rebuilt daemon), with the ghost excluded from socket ownership.\", \"key\": \"derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "8f675b0473533febf9a09d06329622d5136c42814f5c072c446fbed47f054547"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"COMPLETE \\u2014 all evidence verified against live runtime and board/wave docs\", \"key\": \"final\"}",
+          "exit_code": 0,
+          "output_sha": "259d6f36d1ff22613ff019cf7485535ee25e0abd1b940d3ed5f75513215df06a"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 8252
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [
+      {
+        "severity": "medium",
+        "file": ".coding-hermes/board/tasks.jsonl",
+        "line": 451,
+        "detection": "RELEASE-035 status is set to complete but worker_status remains pending",
+        "detail": "The task record flips status to complete while worker_status stays pending, leaving the board in an inconsistent state.",
+        "category": "unknown",
+        "fingerprint": "0d2f53a61d1003517f6c2d48db48dfd2f40af0ed112b94ddb237f798b5342e35",
+        "state": "ACTIVE",
+        "echo": "[medium][unknown] .coding-hermes/board/tasks.jsonl:451 \u2014 RELEASE-035 status is set to complete but worker_status remains pending\nThe task record flips status to complete while worker_status stays pending, leaving the board in an inconsistent state."
+      },
+      {
+        "severity": "medium",
+        "file": ".coding-hermes/board/tasks.jsonl",
+        "line": 451,
+        "detection": "RELEASE-035 commit_hash changed from null to ff9842b0 but no product files changed per foreman_note",
+        "detail": "foreman_note states 'No product files changed' yet commit_hash is now ff9842b02956afec0e7dcb5cbe054506c3b55590, an unexplained non-null commit reference.",
+        "category": "unknown",
+        "fingerprint": "0530478ed31f505c4ea9ad27af831f442c0d68f7cbad3c199d9b1b4f59c29e27",
+        "state": "ACTIVE",
+        "echo": "[medium][unknown] .coding-hermes/board/tasks.jsonl:451 \u2014 RELEASE-035 commit_hash changed from null to ff9842b0 but no product files changed per foreman_note\nforeman_note states 'No product files changed' yet commit_hash is now ff9842b02956afec0e7dcb5cbe054506c3b55590, an unexplained non-null commit reference."
+      },
+      {
+        "severity": "low",
+        "file": ".coding-hermes/board/tasks.jsonl",
+        "line": 451,
+        "detection": "RELEASE-035 evidence run_id be522d10 is added but no corresponding evidence artifact path is recorded",
+        "detail": "The evidence array gains run_id be522d10 with a timestamp but omits the artifacts field present in other completed task records.",
+        "category": "unknown",
+        "fingerprint": "fd95869833c11362c4dd2b84afd70fedbf37b49a6931dc6c79512432b83adb16",
+        "state": "ACTIVE",
+        "echo": "[low][unknown] .coding-hermes/board/tasks.jsonl:451 \u2014 RELEASE-035 evidence run_id be522d10 is added but no corresponding evidence artifact path is recorded\nThe evidence array gains run_id be522d10 with a timestamp but omits the artifacts field present in other completed task records."
+      },
+      {
+        "severity": "low",
+        "file": ".coding-hermes/board/tasks.jsonl",
+        "line": 451,
+        "detection": "RELEASE-035 updated_at is 15:02:04Z but foreman_note describes a 09:37:16 -05 host operation",
+        "detail": "The task's updated_at timestamp does not align with the foreman_note's stated 09:37:16 -05 daemon restart time, suggesting the record was updated later without a corresponding note change.",
+        "category": "unknown",
+        "fingerprint": "bc85f272ecafdeb87d20a276e7119a43bd40c9f6e9277c9b97eb4daf3a97889f",
+        "state": "ACTIVE",
+        "echo": "[low][unknown] .coding-hermes/board/tasks.jsonl:451 \u2014 RELEASE-035 updated_at is 15:02:04Z but foreman_note describes a 09:37:16 -05 host operation\nThe task's updated_at timestamp does not align with the foreman_note's stated 09:37:16 -05 daemon restart time, suggesting the record was updated later without a corresponding note change."
+      },
+      {
+        "severity": "low",
+        "file": "scripts/install.sh",
+        "line": 211,
+        "detection": "The `main \"$@\"` call is indented as part of the function body, indicating a structural error.",
+        "detail": "The indentation of `main \"$@\"` matches the function body, not a top-level statement.",
+        "category": "unknown",
+        "fingerprint": "198b6b387961260a2025cf509c6d6dc2ee87eb47c9cb122502d3c23ad59ad451",
+        "state": "ACTIVE",
+        "echo": "[low][unknown] scripts/install.sh:211 \u2014 The `main \"$@\"` call is indented as part of the function body, indicating a structural error.\nThe indentation of `main \"$@\"` matches the function body, not a top-level statement."
+      },
+      {
+        "severity": "medium",
+        "file": "pkg/config/watcher.go",
+        "line": 128,
+        "detection": "timeout path leaves the watch goroutine running and the done channel unclosed, so a later Stop call can block on a stale done channel or leak the goroutine",
+        "detail": "the select returns after 1s without any cleanup or state change, so the goroutine and its done channel remain live and a subsequent Stop will wait on the same channel again.",
+        "category": "unknown",
+        "fingerprint": "1af7de10c2e96ba147d2136b0cd6ae8e49859acd3b31f21bb4ee20204b099106",
+        "state": "ACTIVE",
+        "echo": "[medium][unknown] pkg/config/watcher.go:128 \u2014 timeout path leaves the watch goroutine running and the done channel unclosed, so a later Stop call can block on a stale done channel or leak the goroutine\nthe select returns after 1s without any cleanup or state change, so the goroutine and its done channel remain live and a subsequent Stop will wait on the same channel again."
+      },
+      {
+        "severity": "medium",
+        "file": "docs/SYSTEMD-CONFIGURATION-GUIDE.md",
+        "line": 68,
+        "detection": "ExecStart changed from `openapi-cli daemon` to `openapi-daemon start` but the diff provides no evidence that `openapi-daemon` binary or its `start`/`-foreground`/`-socket-path`/`-pid-file` flags exist in the repo",
+        "detail": "The unit file now invokes a different binary and flag set than the surrounding docs reference, with no code change in the diff to support it.",
+        "category": "unknown",
+        "fingerprint": "225bcb71717e6ab7e3762aafa760e01488756c39214641378f77602bf80a19c1",
+        "state": "ACTIVE",
+        "echo": "[medium][unknown] docs/SYSTEMD-CONFIGURATION-GUIDE.md:68 \u2014 ExecStart changed from `openapi-cli daemon` to `openapi-daemon start` but the diff provides no evidence that `openapi-daemon` binary or its `start`/`-foreground`/`-socket-path`/`-pid-file` flags exist in the repo\nThe unit file now invokes a different binary and flag set than the surrounding docs reference, with no code change in the diff to support it."
+      },
+      {
+        "severity": "low",
+        "file": "docs/_build/api/reference-card.html",
+        "line": 340,
+        "detection": "Config file locations table lists five sources with priorities but the diff does not show the `pkg/config/types.go` code that declares these paths and order",
+        "detail": "The documentation asserts specific loader behavior without the corresponding code change being present in the diff.",
+        "category": "unknown",
+        "fingerprint": "2aa2ce0a4d2cd12e5ba7ea9b17ca8daeeb0328cdc9c40aeb1129ac422672ad7b",
+        "state": "ACTIVE",
+        "echo": "[low][unknown] docs/_build/api/reference-card.html:340 \u2014 Config file locations table lists five sources with priorities but the diff does not show the `pkg/config/types.go` code that declares these paths and order\nThe documentation asserts specific loader behavior without the corresponding code change being present in the diff."
+      },
+      {
+        "severity": "medium",
+        "file": "scripts/install.sh",
+        "line": 211,
+        "detection": "The script's entry point is missing; no top-level invocation of main() exists.",
+        "detail": "The diff shows the function definition ending with `main \"$@\"` but no separate top-level call, so the script exits without doing anything.",
+        "category": "unknown",
+        "fingerprint": "328f56f6b622605b44a53e9c7caa87b136b1316eaedbaa51c63196216bc65b1f",
+        "state": "ACTIVE",
+        "echo": "[medium][unknown] scripts/install.sh:211 \u2014 The script's entry point is missing; no top-level invocation of main() exists.\nThe diff shows the function definition ending with `main \"$@\"` but no separate top-level call, so the script exits without doing anything."
+      },
+      {
+        "severity": "low",
+        "file": "docs/SYSTEMD-CONFIGURATION-GUIDE.md",
+        "line": 68,
+        "detection": "Comment claims `openapi-cli daemon has no --config/--instance flag` but the diff does not show the actual CLI flag definitions to verify this claim",
+        "detail": "The assertion about missing flags is unsupported by any code change in the diff.",
+        "category": "unknown",
+        "fingerprint": "459bf7ea398895025d5ffd644ab9701e13a1774a1dee540cd93d8225c678135e",
+        "state": "ACTIVE",
+        "echo": "[low][unknown] docs/SYSTEMD-CONFIGURATION-GUIDE.md:68 \u2014 Comment claims `openapi-cli daemon has no --config/--instance flag` but the diff does not show the actual CLI flag definitions to verify this claim\nThe assertion about missing flags is unsupported by any code change in the diff."
+      }
+    ],
+    "summary": "",
+    "review_state": {
+      "emitted": [
+        {
+          "severity": "medium",
+          "file": ".coding-hermes/board/tasks.jsonl",
+          "line": 451,
+          "detection": "RELEASE-035 status is set to complete but worker_status remains pending",
+          "detail": "The task record flips status to complete while worker_status stays pending, leaving the board in an inconsistent state.",
+          "category": "unknown",
+          "fingerprint": "0d2f53a61d1003517f6c2d48db48dfd2f40af0ed112b94ddb237f798b5342e35",
+          "state": "ACTIVE",
+          "echo": "[medium][unknown] .coding-hermes/board/tasks.jsonl:451 \u2014 RELEASE-035 status is set to complete but worker_status remains pending\nThe task record flips status to complete while worker_status stays pending, leaving the board in an inconsistent state."
+        },
+        {
+          "severity": "medium",
+          "file": ".coding-hermes/board/tasks.jsonl",
+          "line": 451,
+          "detection": "RELEASE-035 commit_hash changed from null to ff9842b0 but no product files changed per foreman_note",
+          "detail": "foreman_note states 'No product files changed' yet commit_hash is now ff9842b02956afec0e7dcb5cbe054506c3b55590, an unexplained non-null commit reference.",
+          "category": "unknown",
+          "fingerprint": "0530478ed31f505c4ea9ad27af831f442c0d68f7cbad3c199d9b1b4f59c29e27",
+          "state": "ACTIVE",
+          "echo": "[medium][unknown] .coding-hermes/board/tasks.jsonl:451 \u2014 RELEASE-035 commit_hash changed from null to ff9842b0 but no product files changed per foreman_note\nforeman_note states 'No product files changed' yet commit_hash is now ff9842b02956afec0e7dcb5cbe054506c3b55590, an unexplained non-null commit reference."
+        },
+        {
+          "severity": "low",
+          "file": ".coding-hermes/board/tasks.jsonl",
+          "line": 451,
+          "detection": "RELEASE-035 evidence run_id be522d10 is added but no corresponding evidence artifact path is recorded",
+          "detail": "The evidence array gains run_id be522d10 with a timestamp but omits the artifacts field present in other completed task records.",
+          "category": "unknown",
+          "fingerprint": "fd95869833c11362c4dd2b84afd70fedbf37b49a6931dc6c79512432b83adb16",
+          "state": "ACTIVE",
+          "echo": "[low][unknown] .coding-hermes/board/tasks.jsonl:451 \u2014 RELEASE-035 evidence run_id be522d10 is added but no corresponding evidence artifact path is recorded\nThe evidence array gains run_id be522d10 with a timestamp but omits the artifacts field present in other completed task records."
+        },
+        {
+          "severity": "low",
+          "file": ".coding-hermes/board/tasks.jsonl",
+          "line": 451,
+          "detection": "RELEASE-035 updated_at is 15:02:04Z but foreman_note describes a 09:37:16 -05 host operation",
+          "detail": "The task's updated_at timestamp does not align with the foreman_note's stated 09:37:16 -05 daemon restart time, suggesting the record was updated later without a corresponding note change.",
+          "category": "unknown",
+          "fingerprint": "bc85f272ecafdeb87d20a276e7119a43bd40c9f6e9277c9b97eb4daf3a97889f",
+          "state": "ACTIVE",
+          "echo": "[low][unknown] .coding-hermes/board/tasks.jsonl:451 \u2014 RELEASE-035 updated_at is 15:02:04Z but foreman_note describes a 09:37:16 -05 host operation\nThe task's updated_at timestamp does not align with the foreman_note's stated 09:37:16 -05 daemon restart time, suggesting the record was updated later without a corresponding note change."
+        },
+        {
+          "severity": "low",
+          "file": "scripts/install.sh",
+          "line": 211,
+          "detection": "The `main \"$@\"` call is indented as part of the function body, indicating a structural error.",
+          "detail": "The indentation of `main \"$@\"` matches the function body, not a top-level statement.",
+          "category": "unknown",
+          "fingerprint": "198b6b387961260a2025cf509c6d6dc2ee87eb47c9cb122502d3c23ad59ad451",
+          "state": "ACTIVE",
+          "echo": "[low][unknown] scripts/install.sh:211 \u2014 The `main \"$@\"` call is indented as part of the function body, indicating a structural error.\nThe indentation of `main \"$@\"` matches the function body, not a top-level statement."
+        },
+        {
+          "severity": "medium",
+          "file": "pkg/config/watcher.go",
+          "line": 128,
+          "detection": "timeout path leaves the watch goroutine running and the done channel unclosed, so a later Stop call can block on a stale done channel or leak the goroutine",
+          "detail": "the select returns after 1s without any cleanup or state change, so the goroutine and its done channel remain live and a subsequent Stop will wait on the same channel again.",
+          "category": "unknown",
+          "fingerprint": "1af7de10c2e96ba147d2136b0cd6ae8e49859acd3b31f21bb4ee20204b099106",
+          "state": "ACTIVE",
+          "echo": "[medium][unknown] pkg/config/watcher.go:128 \u2014 timeout path leaves the watch goroutine running and the done channel unclosed, so a later Stop call can block on a stale done channel or leak the goroutine\nthe select returns after 1s without any cleanup or state change, so the goroutine and its done channel remain live and a subsequent Stop will wait on the same channel again."
+        },
+        {
+          "severity": "medium",
+          "file": "docs/SYSTEMD-CONFIGURATION-GUIDE.md",
+          "line": 68,
+          "detection": "ExecStart changed from `openapi-cli daemon` to `openapi-daemon start` but the diff provides no evidence that `openapi-daemon` binary or its `start`/`-foreground`/`-socket-path`/`-pid-file` flags exist in the repo",
+          "detail": "The unit file now invokes a different binary and flag set than the surrounding docs reference, with no code change in the diff to support it.",
+          "category": "unknown",
+          "fingerprint": "225bcb71717e6ab7e3762aafa760e01488756c39214641378f77602bf80a19c1",
+          "state": "ACTIVE",
+          "echo": "[medium][unknown] docs/SYSTEMD-CONFIGURATION-GUIDE.md:68 \u2014 ExecStart changed from `openapi-cli daemon` to `openapi-daemon start` but the diff provides no evidence that `openapi-daemon` binary or its `start`/`-foreground`/`-socket-path`/`-pid-file` flags exist in the repo\nThe unit file now invokes a different binary and flag set than the surrounding docs reference, with no code change in the diff to support it."
+        },
+        {
+          "severity": "low",
+          "file": "docs/_build/api/reference-card.html",
+          "line": 340,
+          "detection": "Config file locations table lists five sources with priorities but the diff does not show the `pkg/config/types.go` code that declares these paths and order",
+          "detail": "The documentation asserts specific loader behavior without the corresponding code change being present in the diff.",
+          "category": "unknown",
+          "fingerprint": "2aa2ce0a4d2cd12e5ba7ea9b17ca8daeeb0328cdc9c40aeb1129ac422672ad7b",
+          "state": "ACTIVE",
+          "echo": "[low][unknown] docs/_build/api/reference-card.html:340 \u2014 Config file locations table lists five sources with priorities but the diff does not show the `pkg/config/types.go` code that declares these paths and order\nThe documentation asserts specific loader behavior without the corresponding code change being present in the diff."
+        },
+        {
+          "severity": "medium",
+          "file": "scripts/install.sh",
+          "line": 211,
+          "detection": "The script's entry point is missing; no top-level invocation of main() exists.",
+          "detail": "The diff shows the function definition ending with `main \"$@\"` but no separate top-level call, so the script exits without doing anything.",
+          "category": "unknown",
+          "fingerprint": "328f56f6b622605b44a53e9c7caa87b136b1316eaedbaa51c63196216bc65b1f",
+          "state": "ACTIVE",
+          "echo": "[medium][unknown] scripts/install.sh:211 \u2014 The script's entry point is missing; no top-level invocation of main() exists.\nThe diff shows the function definition ending with `main \"$@\"` but no separate top-level call, so the script exits without doing anything."
+        },
+        {
+          "severity": "low",
+          "file": "docs/SYSTEMD-CONFIGURATION-GUIDE.md",
+          "line": 68,
+          "detection": "Comment claims `openapi-cli daemon has no --config/--instance flag` but the diff does not show the actual CLI flag definitions to verify this claim",
+          "detail": "The assertion about missing flags is unsupported by any code change in the diff.",
+          "category": "unknown",
+          "fingerprint": "459bf7ea398895025d5ffd644ab9701e13a1774a1dee540cd93d8225c678135e",
+          "state": "ACTIVE",
+          "echo": "[low][unknown] docs/SYSTEMD-CONFIGURATION-GUIDE.md:68 \u2014 Comment claims `openapi-cli daemon has no --config/--instance flag` but the diff does not show the actual CLI flag definitions to verify this claim\nThe assertion about missing flags is unsupported by any code change in the diff."
+        }
+      ],
+      "carried": [
+        "198b6b387961260a2025cf509c6d6dc2ee87eb47c9cb122502d3c23ad59ad451",
+        "1af7de10c2e96ba147d2136b0cd6ae8e49859acd3b31f21bb4ee20204b099106",
+        "225bcb71717e6ab7e3762aafa760e01488756c39214641378f77602bf80a19c1",
+        "2aa2ce0a4d2cd12e5ba7ea9b17ca8daeeb0328cdc9c40aeb1129ac422672ad7b",
+        "328f56f6b622605b44a53e9c7caa87b136b1316eaedbaa51c63196216bc65b1f",
+        "459bf7ea398895025d5ffd644ab9701e13a1774a1dee540cd93d8225c678135e"
+      ],
+      "summary": {
+        "new": 4,
+        "carried": 19,
+        "resolved": 32
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.008s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task+derived",
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.008s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: /home/kara/wojons/muster/bin/openapi-daemon version prints a version naming commit 6d865d6d with no +dirty suffix; ss -xlpn attributes /tmp/muster.sock to exactly one host process whose executable is /home/kara/wojons/muster/bin/openapi-daemon; curl --unix-socket /tmp/muster.sock http://localhost/health returns healthy; the pre-fix evidence (old version v0.2.1-0.20261202001802-806fbfc42e8a+dirty, old binary 14727743 bytes mtime 2026-12-01 19:34:51, five newer Go files) is recorded in the board row note and wave manifest; the container ghost PID 2744096 is documented as the musterops-regen-muster-1 retained proof-stack daemon whose executable exists inside the container namespace (docker exec openapi-daemon version answers vsnap-aca03c0a) and whose teardown is the OPS-MUSTER-001 owner command. FAILIF: the daemon answering /tmp/muster.sock reports a +dirty version, or the socket has no live owner, or no pre-fix evidence exists in the row note and manifest.: Runtime verified: ./bin/openapi-daemon version -> 'Muster Daemon v0.1.0-verify-80-g6d865d6d (6d865d6d)' (names 6d865d6d, no +dirty). ss -xlpn -> 'u_str LISTEN ... /tmp/muster.sock ... users:((\"openapi-daemon\",pid=2504132,fd=7))' (exactly 1 owner; ps shows pid 2504132 = /home/kara/wojons/muster/bin/openapi-daemon). curl --unix-socket /tmp/muster.sock http://localhost/health -> {\"status\":\"healthy\"}. Pre-fix evidence present in board row foreman_note (tasks.jsonl RELEASE-035: old version v0.2.1-0.20261202001802-806fbfc42e8a+dirty, binary 14727743 bytes mtime 2026-12-01 19:34:51 -0500, five newer Go files) AND wave manifest .coding-hermes/waves/muster-foreman-2026-12-05-14-29-13.json prefit_evidence (old_version, old_binary, newer_go_files[5]). Ghost PID 2744096 documented as musterops-regen-muster-1 retained proof-stack daemon; docker exec musterops-regen-muster-1 /usr/local/bin/openapi-daemon version -> 'Muster Daemon vsnap-aca03c0a (aca03c0a)'; cgroup /proc/2744096/cgroup = docker-fc3cdb925d08... matching container fc3cdb925d08; teardown = OPS-MUSTER-001 owner command (task exists in tasks.jsonl, status blocked).\n  \u2713 The ghost PID 2744096 must NOT own /tmp/muster.sock \u2014 the socket must be attributed to exactly one process (the rebuilt daemon), with the ghost excluded from socket ownership.: ss -xlpn | grep muster.sock returns exactly 1 line owned by pid 2504132 (openapi-daemon, fd=7); ss -xlpn | grep muster.sock | grep 2744096 returns 0 matches, confirming the ghost PID does not own the socket.\nThe local daemon was rebuilt from origin/main 6d865d6d (version v0.1.0-verify-80-g6d865d6d, no +dirty), /tmp/muster.sock is owned by exactly one process (pid 2504132), health returns healthy, pre-fix evidence is recorded in both the board row note and wave manifest, and the ghost PID 2744096 is documented as the musterops-regen-muster-1 container daemon (vsnap-aca03c0a) with OPS-MUSTER-001 as its teardown owner.\n\nReview scope: repo-read (whole worktree; criteria source: task+derived)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-05T15:03:40.245458",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-05T15:03:40.329559+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 262176,
+        "truncated": true,
+        "source": "git show ff9842b02956"
+      },
+      {
+        "name": "worktree",
+        "label": "Working-tree diff (graded)",
+        "file": "worktree.patch",
+        "bytes": 21434,
+        "truncated": false,
+        "source": "git diff HEAD (working tree)"
+      }
+    ],
+    "task_id": "RELEASE-035"
+  }
+}

@@ -51,9 +51,9 @@
         "ghost_disposition": "pid 2744096 = product daemon inside container musterops-regen-muster-1 (retained proof stack; cgroup system.slice/docker-fc3cdb92...); executable exists INSIDE the container namespace (docker exec musterops-regen-muster-1 /usr/local/bin/openapi-daemon version -> vsnap-aca03c0a); only the HOST copy of /usr/local/bin is deleted; teardown is the OPS-MUSTER-001 owner command — documented, not killed, per AC2 'or' arm"
       },
       "worker_commit": null,
-      "integrated_commit": null,
-      "verdict": null,
-      "state": "host-ops-done-awaiting-judge"
+      "integrated_commit": "ff9842b02956afec0e7dcb5cbe054506c3b55590 (bookkeeping tip; no product commit — host-ops row)",
+      "verdict": "be522d10 (pass_class=judged, deepseek lane); task-complete re-grade 37f4b9cd",
+      "state": "closed"
     }
   ],
   "non_rows": {
@@ -61,5 +61,5 @@
     "dogfood_lane_owed": ["DF-063-R2"],
     "deferred": ["RELEASE-028"]
   },
-  "finished_at": null
+  "finished_at": "2026-12-05T15:05:00Z"
 }
