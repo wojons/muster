@@ -2,25 +2,43 @@
 
 ## [Unreleased]
 
+Census since v0.2.0: 117 non-merge commits (feat=1, fix=15, other=101). Rendered
+notes for the next release candidate: `scripts/release-notes.sh v0.2.0..HEAD`.
+
+Note: the two items previously listed in this section (MCP zero-tool surface
+refusal, Docker version stamping) landed before the v0.2.0 tag and ship in the
+v0.2.0 release.
+
+### Added
+
+- **Auth**: client-credentials OAuth2 grant wired to the CLI execution path
+  (a7e480bb); the `request` command transport wraps itself in OAuth2Transport
+  and self-heals 401 responses with a refreshed token (dc65c6a2).
+
 ### Fixed
-- **MCP server**: `openapi-mcp` started bare (no `-spec`) used to answer the
-  `initialize` handshake and then return JSON-RPC `Method not found` on
-  `tools/list` — a broken tools surface with no hint why nothing was served.
-  The server now counts the tools registered at startup (OpenAPI operations and
-  OpenRPC methods) and refuses to serve a zero-tool surface: exit 1 with
-  `no MCP tools registered: ... Pass -spec ...` on stderr, before any JSON-RPC
-  response. Startup with a spec (the initialized wire protocol) is unchanged.
-- **Build**: Docker release images are now stamped with the real version,
-  commit and build date. The Dockerfile's single-quoted `-ldflags` never let
-  the shell expand `${VERSION}`, so images reported the literal token
-  `${VERSION} (unknown)` (or ` ()` when the build args were unset);
-  `docker-build.yml` also never passed build args at all. Empty stamps are
-  additionally normalized in `internal/version.Get`, so `version` output can
-  never be blank. Bare `go build` binaries still report `dev (unknown)` by
-  design; `make` builds stamp via the Makefile as before. Also re-included
-  `pkg/auth/credential.go` and `pkg/auth/credential_meta.go` in the Docker
-  build context — `.dockerignore`'s `**/*credential*` rule had silently
-  stripped them, breaking Docker builds at HEAD.
+
+- **Board**: `tasks.jsonl` truncated by the fb2d156a harvest restored
+  (5e44fdd3).
+- **Config**: the config watcher stop wait is bounded so `Stop` cannot
+  deadlock (7ae44696); config watcher shutdown is deterministic (7e1e73ed).
+- **Generate**: the registered command total is reported in `generate` output
+  (2b360b04); the command store is namespaced per profile and reports its real
+  location (804a24c4); a mismatch between a spec's declared `servers[]` and
+  the fetch origin is disclosed instead of silently proxied (1205f3c0).
+- **CLI**: the usage block is silenced on protocol/inventory failures
+  (4f951d8a); the shell-completion record is opt-in instead of written on
+  every invocation (b0703186).
+- **Docker**: `pkg/auth` oauth2 source files re-included — `.dockerignore`'s
+  secret patterns stripped them and broke Docker builds (d9192db2).
+- **DSL**: the shipped `workflow.star` demo workflow repaired and all demo
+  scripts guarded against regression (91c9ce65).
+- **Daemon**: the `"@"` unix-socket pseudo-host is never emitted in
+  `X-Forwarded-For` (e9d45337).
+- **Monitoring**: completion-record textfiles published mode 0644 so
+  node_exporter can read them (50025e64).
+- **Tests**: wave test additions made Windows-safe (6ec5502c); POSIX-mode
+  assertions skipped on Windows and demo-leg failures surfaced in the CI
+  summary (39a6c804).
 
 ## [v0.2.0] - 2026-11-30
 

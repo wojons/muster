@@ -188,8 +188,37 @@ jobs:
         run: |
           VERSION=${GITHUB_REF#refs/tags/}
           ./scripts/release.sh "$VERSION"
-      
+
+      - name: Render release notes
+        # scripts/release-notes.sh is fail-closed: it exits nonzero and writes
+        # nothing when the range is invalid, empty, or has no feat/fix commits.
+        # The previous tag is the nearest tag reachable from the tag commit's
+        # parent; with no previous tag the range is the tag commit itself.
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/}
+          PREV=$(git describe --abbrev=0 --tags "${VERSION}^" 2>/dev/null || true)
+          if [ -n "$PREV" ]; then RANGE="$PREV..$VERSION"; else RANGE="$VERSION"; fi
+          echo "Rendering release notes for $RANGE"
+          ./scripts/release-notes.sh "$RANGE" > dist/release-notes.md
+
+      - name: Fail closed on empty or placeholder release notes
+        # Belt-and-braces guard alongside the renderer's own exit codes: the
+        # release must never publish with an empty body again (v0.2.0 shipped
+        # with body length 0). Requires at least one sha-prefixed commit
+        # bullet, so boilerplate-only output cannot pass.
+        run: |
+          f=dist/release-notes.md
+          if [ ! -s "$f" ]; then
+            echo "::error::release notes file missing or empty — refusing to publish"
+            exit 1
+          fi
+          if ! grep -qE '^- [0-9a-f]{7,} ' "$f"; then
+            echo "::error::release notes contain no commit bullets (placeholder-only) — refusing to publish"
+            exit 1
+          fi
+
       - name: Upload artifacts
         uses: softprops/action-gh-release@v1
         with:
           files: dist/*
+          body_path: dist/release-notes.md

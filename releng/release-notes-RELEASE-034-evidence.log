@@ -1,0 +1,35 @@
+RELEASE-034 evidence — deterministic release-notes source wired into the tag job
+Captured: 2026-12-05T14:41:47Z at HEAD 6d865d6db7f584a1333976e717c484504c0d19db
+
+=== GATE 1: workflow YAML parses + release-job wiring asserted ===
+YAML_OK: parses; release job has render + guard steps; body_path wired; files untouched
+
+=== GATE 2: determinism — release-notes.sh v0.2.0..HEAD run twice, byte-identical ===
+fa414a4dace41a45b29a260e000fd1797eb1aadc924cf485a0a044c61d85fa82  /tmp/rel034-run1.md
+fa414a4dace41a45b29a260e000fd1797eb1aadc924cf485a0a044c61d85fa82  /tmp/rel034-run2.md
+cmp: identical
+
+=== GATE 3: v0.2.0 backfill artifact non-empty (v0.1.1..v0.2.0) ===
+16457 releng/release-notes-v0.2.0.md
+section headers: 6
+199:## Install
+212:None known at publication time.
+
+=== GATE 4: body_path present in the release job ===
+224:          body_path: dist/release-notes.md
+
+=== Fail-closed probes (must exit nonzero, write no output) ===
+release-notes: fail-closed validation refused (exit 5) — no output written
+empty range exit=5
+release-notes: fail-closed validation refused (exit 5) — no output written
+feat/fix-less range exit=5
+
+=== Renderer range derivation used by the workflow (git describe on tag parent) ===
+previous tag for v0.2.0: v0.1.1
+
+=== Range census (ground truth) ===
+v0.2.0..HEAD total commits (incl merges): 122
+v0.2.0..HEAD non-merge commits: 117
+feat: 1
+fix:  15
+
