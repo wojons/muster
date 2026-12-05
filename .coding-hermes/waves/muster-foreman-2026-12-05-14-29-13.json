@@ -1,0 +1,65 @@
+{
+  "tick_id": "muster-foreman-2026-12-05-14-29-13",
+  "project": "muster",
+  "created_at": "2026-12-05T14:29:13Z",
+  "base_sha": "6d865d6db7f584a1333976e717c484504c0d19db",
+  "board_source": "origin/main:6d865d6db7f584a1333976e717c484504c0d19db",
+  "worker_model": "glm-5.3-flash",
+  "worker_provider": "opencode-go",
+  "ownership": "canonical service-owned by muster-daemon.service pid 4024312 (expected per project skill); full worktree census clean; local ff to 6d865d6d before work",
+  "rows": [
+    {
+      "id": "RELEASE-033",
+      "priority": "P1",
+      "mode": "worker",
+      "worktree": "/home/kara/worktrees/muster-RELEASE-033",
+      "branch": "wt/RELEASE-033",
+      "base_sha": "6d865d6db7f584a1333976e717c484504c0d19db",
+      "brief_path": "/home/kara/.hermes/cache/scratch/muster-brief-RELEASE-033.md",
+      "foreman_direct_legs": ["gh release edit v0.2.0 --latest (AC1 pointer fix, applied by foreman with readback)"],
+      "worker_commit": "7179acec73ca3f91973f9fa07d006970a75b80e8",
+      "integrated_commit": "7179acec73ca3f91973f9fa07d006970a75b80e8",
+      "verdict": "8a2e742a (pass_class=judged, deepseek lane; zai 429 degraded run kept as history); task-complete re-grade ecbcfbde",
+      "state": "closed"
+    },
+    {
+      "id": "RELEASE-034",
+      "priority": "P2",
+      "mode": "worker",
+      "worktree": "/home/kara/worktrees/muster-RELEASE-034",
+      "branch": "wt/RELEASE-034",
+      "base_sha": "6d865d6db7f584a1333976e717c484504c0d19db",
+      "brief_path": "/home/kara/.hermes/cache/scratch/muster-brief-RELEASE-034.md",
+      "foreman_direct_legs": ["gh release edit v0.2.0 --notes-file releng/release-notes-v0.2.0.md (AC2 backfill, applied by foreman after content review)"],
+      "worker_commit": "1d9af047366f198722818e7f0c30e6f5a1358cfe (original worker sha; rebased to 46986cc1)",
+      "integrated_commit": "46986cc1f7be45f4ee8d09fd37420ed72d6d693b",
+      "verdict": "02412573 (pass_class=judged, deepseek lane; zai 429 degraded run 68d54e12 kept as history); task-complete re-grade 4b8fcd93",
+      "state": "closed"
+    },
+    {
+      "id": "RELEASE-035",
+      "priority": "P2",
+      "mode": "foreman-direct-host-ops",
+      "scope": "rebuild openapi-daemon from origin/main 6d865d6d, replace stale bin/openapi-daemon, restart muster-daemon.service, retire ghost pid 2744096 (deleted /usr/local/bin binary), single socket owner",
+      "prefit_evidence": {
+        "old_version": "Muster Daemon v0.2.1-0.20261202001802-806fbfc42e8a+dirty (806fbfc42e8a-dirty)",
+        "old_binary": "14727743 bytes, mtime 2026-12-01 19:34:51 -0500, path /home/kara/wojons/muster/bin/openapi-daemon (backup: bin/openapi-daemon.bak-806fbfc4-dirty-20261205)",
+        "newer_go_files": ["internal/builtin/generate.go", "internal/builtin/generate_summary_test.go", "internal/builtin/discoverable_df061_test.go", "pkg/config/watcher.go", "pkg/config/watcher_test.go"],
+        "postfix_version": "Muster Daemon v0.1.0-verify-80-g6d865d6d (6d865d6d) — HEAD commit, no +dirty",
+        "postfix_socket_owner": "pid 2504132 (systemd --user muster-daemon.service, restarted 2026-12-05 09:37:16 -05)",
+        "health": "unix-socket /health -> healthy; /status -> ok",
+        "ghost_disposition": "pid 2744096 = product daemon inside container musterops-regen-muster-1 (retained proof stack; cgroup system.slice/docker-fc3cdb92...); executable exists INSIDE the container namespace (docker exec musterops-regen-muster-1 /usr/local/bin/openapi-daemon version -> vsnap-aca03c0a); only the HOST copy of /usr/local/bin is deleted; teardown is the OPS-MUSTER-001 owner command — documented, not killed, per AC2 'or' arm"
+      },
+      "worker_commit": null,
+      "integrated_commit": null,
+      "verdict": null,
+      "state": "host-ops-done-awaiting-judge"
+    }
+  ],
+  "non_rows": {
+    "tools_lane_owed": ["QA-MUSTER-025", "QA-MUSTER-026", "QA-MUSTER-027", "QA-MUSTER-025-R2-R2", "QA-MUSTER-033", "QA-MUSTER-047", "QA-MUSTER-048", "QA-MUSTER-049", "QA-MUSTER-050", "QA-MUSTER-051", "QA-MUSTER-056", "QA-MUSTER-057", "QA-MUSTER-058", "QA-MUSTER-060"],
+    "dogfood_lane_owed": ["DF-063-R2"],
+    "deferred": ["RELEASE-028"]
+  },
+  "finished_at": null
+}

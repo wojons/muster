@@ -1,0 +1,489 @@
+{
+  "task_id": "RELEASE-034",
+  "task_title": "P2 give the tag release job a deterministic notes source and backfill v0.2.0 notes",
+  "task_criteria": [
+    "PROOF: the release job in .github/workflows/build.yml supplies non-empty release notes from a deterministic source (body_path pointing at a rendered notes file or generate_release_notes) and fails closed when the rendered notes are empty or placeholder-only; a renderer script in the repo, when run, produces a categorized notes file covering the feat and fix commits since v0.2.0; CHANGELOG.md Unreleased contains categorized entries or links the notes artifact; gh release view v0.2.0 --json body --jq '.body|length' is greater than 0. FAILIF: a tag would publish an empty body because the release job has no notes source, or the v0.2.0 body remains length 0."
+  ],
+  "passed": true,
+  "worktree": "/home/kara/worktrees/muster-RELEASE-034",
+  "branch": "wt/RELEASE-034",
+  "commit": "46986cc1f7be45f4ee8d09fd37420ed72d6d693b",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "a627c69510430b45f32657f844cdcb10fc6742f63f2f8220cd86be78771124b6",
+  "working_tree_dirty_path_count": 0,
+  "items": [
+    {
+      "criterion": "PROOF: the release job in .github/workflows/build.yml supplies non-empty release notes from a deterministic source (body_path pointing at a rendered notes file or generate_release_notes) and fails closed when the rendered notes are empty or placeholder-only; a renderer script in the repo, when run, produces a categorized notes file covering the feat and fix commits since v0.2.0; CHANGELOG.md Unreleased contains categorized entries or links the notes artifact; gh release view v0.2.0 --json body --jq '.body|length' is greater than 0. FAILIF: a tag would publish an empty body because the release job has no notes source, or the v0.2.0 body remains length 0.",
+      "status": "PASS",
+      "detail": "(1) Deterministic source + body_path: .github/workflows/build.yml release job renders notes via `./scripts/release-notes.sh \"$RANGE\" > dist/release-notes.md` (lines 190-199) and passes `body_path: dist/release-notes.md` to softprops/action-gh-release (line 224). (2) Fail-closed: a guard step (lines 201-213) exits 1 when the file is missing/empty (`[ ! -s \"$f\" ]`) or placeholder-only (`! grep -qE '^- [0-9a-f]{7,} '`), and the renderer itself exits nonzero (5) with zero stdout when the range is empty or has no feat/fix commits \u2014 verified by running `bash scripts/release-notes.sh v0.2.0..v0.2.0` \u2192 exit=5, 0 bytes. (3) Renderer produces categorized notes: ran `bash scripts/release-notes.sh v0.2.0..HEAD` \u2192 exit=0, 2513 bytes, sections Highlights/Fixes/Breaking/Other/Install/Known issues, feat=2 fix=16; deterministic (two runs byte-identical via cmp). (4) CHANGELOG.md Unreleased has categorized `### Added` and `### Fixed` entries plus a renderer link (`scripts/release-notes.sh v0.2.0..HEAD`). (5) Backfill: `gh release view v0.2.0 --json body --jq '.body|length'` returned 16421 (>0), and the published body matches releng/release-notes-v0.2.0.md (16457 bytes, 26 feat + 151 fix bullets; only a trailing-newline diff)."
+    }
+  ],
+  "not_reviewed": {
+    "reason": "full coverage \u2014 every changed file read in full (.github/workflows/build.yml, scripts/release-notes.sh, scripts/release.sh, CHANGELOG.md, releng/release-notes-v0.2.0.md, releng/release-notes-unreleased.md, releng/release-notes-RELEASE-034-evidence.log), the renderer was executed fresh, fail-closed probes run, and the live GitHub release body was queried via gh",
+    "areas": []
+  },
+  "merge_recommendation": "no_concerns_found",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": true,
+      "any_failed": false,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.013s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n9:52AM INF scanned ~12048318 bytes (12.05 MB) in 1.45s\n9:52AM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": true,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.013s\nok  \tgithub.com/wojons/muster/cmd/daemon\t19.510s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t21.419s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t0.502s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.014s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nok  \tgithub.com/wojons/muster/demo/test-suites\t13.826s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.067s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.345s\n?   \tgithub.com/wojons/muster/exploits/auth\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/network\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/ratelimit\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/symlink\t[no test files]\n?   \tgithub.com/wojons/muster/exploits/wasm\t[no test files]\nok  \tgithub.com/wojons/muster/internal/audit\t0.138s\nok  \tgithub.com/wojons/muster/internal/builtin\t11.796s\nok  \tgithub.com/wojons/muster/internal/monitoring\t0.265s\n?   \tgithub.com/wojons/muster/internal/platform/linux\t[no test files]\nok  \tgithub.com/wojons/muster/internal/telemetry\t0.019s\nok  \tgithub.com/wojons/muster/internal/version\t0.016s\nok  \tgithub.com/wojons/muster/packaging\t0.461s\nok  \tgithub.com/wojons/muster/pkg/auth\t11.730s\nok  \tgithub.com/wojons/muster/pkg/auth/ratelimit\t0.324s\nok  \tgithub.com/wojons/muster/pkg/cache\t0.402s\nok  \tgithub.com/wojons/muster/pkg/cli\t0.021s\nok  \tgithub.com/wojons/muster/pkg/client\t5.710s\nok  \tgithub.com/wojons/muster/pkg/cmdstore\t0.578s\nok  \tgithub.com/wojons/muster/pkg/completion\t0.511s\nok  \tgithub.com/wojons/muster/pkg/config\t0.908s\nok  \tgithub.com/wojons/muster/pkg/daemon\t0.793s\nok  \tgithub.com/wojons/muster/pkg/dsl\t0.041s\nok  \tgithub.com/wojons/muster/pkg/errors\t0.013s\nok  \tgithub.com/wojons/muster/pkg/generator\t0.463s\nok  \tgithub.com/wojons/muster/pkg/log\t0.024s\nok  \tgithub.com/wojons/muster/pkg/mcp\t4.138s\nok  \tgithub.com/wojons/muster/pkg/mcp/handlers\t0.009s\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.330s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.042s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.693s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.365s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.385s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.690s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t1.038s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.039s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.472s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.121s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.135s\nok  \tgithub.com/wojons/muster/pkg/request\t17.898s\nok  \tgithub.com/wojons/muster/pkg/response\t0.011s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.075s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.323s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.006s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.012s\nok  \tgithub.com/wojons/muster/test/docker\t2.392s\nok  \tgithub.com/wojons/muster/test/e2e\t9.600s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.026s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.011s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.089s\nok  \tgithub.com/wojons/muster/test/production\t5.238s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.011s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": true,
+      "any_failed": false,
+      "summary": "COMPLETE\n  \u2713 PROOF: the release job in .github/workflows/build.yml supplies non-empty release notes from a deterministic source (body_path pointing at a rendered notes file or generate_release_notes) and fails closed when the rendered notes are empty or placeholder-only; a renderer script in the repo, when run, produces a categorized notes file covering the feat and fix commits since v0.2.0; CHANGELOG.md Unreleased contains categorized entries or links the notes artifact; gh release view v0.2.0 --json body --jq '.body|length' is greater than 0. FAILIF: a tag would publish an empty body because the release job has no notes source, or the v0.2.0 body remains length 0.: (1) Deterministic source + body_path: .github/workflows/build.yml release job renders notes via `./scripts/release-notes.sh \"$RANGE\" > dist/release-notes.md` (lines 190-199) and passes `body_path: dist/release-notes.md` to softprops/action-gh-release (line 224). (2) Fail-closed: a guard step (lines 201-213) exits 1 when the file is missing/empty (`[ ! -s \"$f\" ]`) or placeholder-only (`! grep -qE '^- [0-9a-f]{7,} '`), and the renderer itself exits nonzero (5) with zero stdout when the range is empty or has no feat/fix commits \u2014 verified by running `bash scripts/release-notes.sh v0.2.0..v0.2.0` \u2192 exit=5, 0 bytes. (3) Renderer produces categorized notes: ran `bash scripts/release-notes.sh v0.2.0..HEAD` \u2192 exit=0, 2513 bytes, sections Highlights/Fixes/Breaking/Other/Install/Known issues, feat=2 fix=16; deterministic (two runs byte-identical via cmp). (4) CHANGELOG.md Unreleased has categorized `### Added` and `### Fixed` entries plus a renderer link (`scripts/release-notes.sh v0.2.0..HEAD`). (5) Backfill: `gh release view v0.2.0 --json body --jq '.body|length'` returned 16421 (>0), and the published body matches releng/release-notes-v0.2.0.md (16457 bytes, 26 feat + 151 fix bullets; only a trailing-newline diff).\nThe tag release job now sources deterministic, fail-closed release notes via body_path, the renderer produces categorized feat/fix notes since v0.2.0, CHANGELOG Unreleased is categorized, and the v0.2.0 GitHub release body is backfilled to length 16421.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": true,
+          "output": "COMPLETE\n  \u2713 PROOF: the release job in .github/workflows/build.yml supplies non-empty release notes from a deterministic source (body_path pointing at a rendered notes file or generate_release_notes) and fails closed when the rendered notes are empty or placeholder-only; a renderer script in the repo, when run, produces a categorized notes file covering the feat and fix commits since v0.2.0; CHANGELOG.md Unreleased contains categorized entries or links the notes artifact; gh release view v0.2.0 --json body --jq '.body|length' is greater than 0. FAILIF: a tag would publish an empty body because the release job has no notes source, or the v0.2.0 body remains length 0.: (1) Deterministic source + body_path: .github/workflows/build.yml release job renders notes via `./scripts/release-notes.sh \"$RANGE\" > dist/release-notes.md` (lines 190-199) and passes `body_path: dist/release-notes.md` to softprops/action-gh-release (line 224). (2) Fail-closed: a guard step (lines 201-213) exits 1 when the file is missing/empty (`[ ! -s \"$f\" ]`) or placeholder-only (`! grep -qE '^- [0-9a-f]{7,} '`), and the renderer itself exits nonzero (5) with zero stdout when the range is empty or has no feat/fix commits \u2014 verified by running `bash scripts/release-notes.sh v0.2.0..v0.2.0` \u2192 exit=5, 0 bytes. (3) Renderer produces categorized notes: ran `bash scripts/release-notes.sh v0.2.0..HEAD` \u2192 exit=0, 2513 bytes, sections Highlights/Fixes/Breaking/Other/Install/Known issues, feat=2 fix=16; deterministic (two runs byte-identical via cmp). (4) CHANGELOG.md Unreleased has categorized `### Added` and `### Fixed` entries plus a renderer link (`scripts/release-notes.sh v0.2.0..HEAD`). (5) Backfill: `gh release view v0.2.0 --json body --jq '.body|length'` returned 16421 (>0), and the published body matches releng/release-notes-v0.2.0.md (16457 bytes, 26 feat + 151 fix bullets; only a trailing-newline diff).\nThe tag release job now sources deterministic, fail-closed release notes via body_path, the renderer produces categorized feat/fix notes since v0.2.0, CHANGELOG Unreleased is categorized, and the v0.2.0 GitHub release body is backfilled to length 16421.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: the release job in .github/workflows/build.yml supplies non-empty release notes from a deterministic source (body_path pointing at a rendered notes file or generate_release_notes) and fails closed when the rendered notes are empty or placeholder-only; a renderer script in the repo, when run, produces a categorized notes file covering the feat and fix commits since v0.2.0; CHANGELOG.md Unreleased contains categorized entries or links the notes artifact; gh release view v0.2.0 --json body --jq '.body|length' is greater than 0. FAILIF: a tag would publish an empty body because the release job has no notes source, or the v0.2.0 body remains length 0.",
+                "status": "PASS",
+                "detail": "(1) Deterministic source + body_path: .github/workflows/build.yml release job renders notes via `./scripts/release-notes.sh \"$RANGE\" > dist/release-notes.md` (lines 190-199) and passes `body_path: dist/release-notes.md` to softprops/action-gh-release (line 224). (2) Fail-closed: a guard step (lines 201-213) exits 1 when the file is missing/empty (`[ ! -s \"$f\" ]`) or placeholder-only (`! grep -qE '^- [0-9a-f]{7,} '`), and the renderer itself exits nonzero (5) with zero stdout when the range is empty or has no feat/fix commits \u2014 verified by running `bash scripts/release-notes.sh v0.2.0..v0.2.0` \u2192 exit=5, 0 bytes. (3) Renderer produces categorized notes: ran `bash scripts/release-notes.sh v0.2.0..HEAD` \u2192 exit=0, 2513 bytes, sections Highlights/Fixes/Breaking/Other/Install/Known issues, feat=2 fix=16; deterministic (two runs byte-identical via cmp). (4) CHANGELOG.md Unreleased has categorized `### Added` and `### Fixed` entries plus a renderer link (`scripts/release-notes.sh v0.2.0..HEAD`). (5) Backfill: `gh release view v0.2.0 --json body --jq '.body|length'` returned 16421 (>0), and the published body matches releng/release-notes-v0.2.0.md (16457 bytes, 26 feat + 151 fix bullets; only a trailing-newline diff)."
+              }
+            ],
+            "summary": "The tag release job now sources deterministic, fail-closed release notes via body_path, the renderer produces categorized feat/fix notes since v0.2.0, CHANGELOG Unreleased is categorized, and the v0.2.0 GitHub release body is backfilled to length 16421.",
+            "provenance": {
+              "model": "deepseek-v4-pro",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "prompt_bytes": 6019
+            },
+            "not_reviewed": {
+              "reason": "full coverage \u2014 every changed file read in full (.github/workflows/build.yml, scripts/release-notes.sh, scripts/release.sh, CHANGELOG.md, releng/release-notes-v0.2.0.md, releng/release-notes-unreleased.md, releng/release-notes-RELEASE-034-evidence.log), the renderer was executed fresh, fail-closed probes run, and the live GitHub release body was queried via gh",
+              "areas": []
+            }
+          }
+        }
+      ],
+      "model": "deepseek-v4-pro",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "prompt_bytes": 6019
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"RELEASE-034\"}",
+          "exit_code": 0,
+          "output_sha": "6a694d71b33e15f7f440ea992cc6d01a7330ef0ea31b3ddc8a2a265c1ded0bce"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \".github/workflows/build.yml\"}",
+          "exit_code": 0,
+          "output_sha": "9c0cd71873ca9d1614327c3ba7799cb6b993a01cd133959e25368349dc1318c8"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"scripts/release-notes.sh\"}",
+          "exit_code": 0,
+          "output_sha": "91a12d7444260f748367226ff95c8bceca4f624001fca06558576decd9681582"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"CHANGELOG.md\"}",
+          "exit_code": 0,
+          "output_sha": "18483cac966236700d45cf65a23f6c28171475e52031f81b4c6fd21afaee518c"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"releng/release-notes-v0.2.0.md\"}",
+          "exit_code": 0,
+          "output_sha": "f9258d691d2621109485d97f1abc7ed3d62cbbfe0ce4f544e0b53a64dda0ab32"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"releng/release-notes-unreleased.md\"}",
+          "exit_code": 0,
+          "output_sha": "043bba68ff10350498b9fa41bc1ece677c05d353bee222e8e9d6c9bf3ebe64fc"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"releng/release-notes-RELEASE-034-evidence.log\"}",
+          "exit_code": 0,
+          "output_sha": "8f5b8edaf704cf17e831f244dfcc3a6536854ff8002d13284a0fe60e7fa0f455"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \"scripts/release.sh\"}",
+          "exit_code": 0,
+          "output_sha": "b3379cef14c09d9ba8a0e9a87a26df9ff54a6862f79b0d4f8cd1ed6c1da6aba3"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && git tag --list && echo \"---HEAD---\" && git rev-parse --short HEAD && echo \"---describe---\" && git describe --abbrev=0 --tags 'v0.2.0^' 2>/dev/null || echo \"no prev tag\"",
+          "exit_code": 0,
+          "output_sha": "eb73de80ee834fc87ecdfcb799ec3693470cc219a32173c9190568f6c3abff05"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && bash scripts/release-notes.sh v0.2.0..HEAD > /tmp/rn1.md 2>/tmp/rn1.err; echo \"exit=$?\"; echo \"---stderr---\"; cat /tmp/rn1.err; echo \"---head---\"; head -20 /tmp/rn1.md; echo \"---bytes---\"; wc -c /tmp/rn1.md",
+          "exit_code": 0,
+          "output_sha": "c1d4e7eea7b340a905c1b3d2936dbdb0e70340137a418b54f033ef9367a693d5"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && echo \"=== determinism ===\" && bash scripts/release-notes.sh v0.2.0..HEAD > /tmp/rn2.md 2>/dev/null && cmp /tmp/rn1.md /tmp/rn2.md && echo \"IDENTICAL\" && echo \"=== fail-closed empty range ===\" && bash scripts/release-notes.sh 'v0.2.0..v0.2.0' > /tmp/empty.md 2>/tmp/empty.err; echo \"exit=$?\"; cat /tmp/empty.err; echo \"bytes=$(wc -c < /tmp/empty.md)\"",
+          "exit_code": 0,
+          "output_sha": "cbfdc869900b8ce8e31f60e20e02003369cbee8956f1e69be55d58bf13cc4cb0"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && echo \"=== v0.2.0 backfill body length ===\" && wc -c releng/release-notes-v0.2.0.md && echo \"=== feat/fix coverage check ===\" && grep -cE '^- [0-9a-f]{7,} ' releng/release-notes-v0.2.0.md && echo \"=== feat count ===\" && grep -cE '^- [0-9a-f]{7,} feat' releng/release-notes-v0.2.0.md && echo \"=== fix count ===\" && grep -cE '^- [0-9a-f]{7,} fix' releng/release-notes-v0.2.0.md",
+          "exit_code": 0,
+          "output_sha": "b2bc154d8b3229e6332db52738b52f6d78fc31751798db74ad4be0f41365abae"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && which gh 2>/dev/null && gh release view v0.2.0 --json body --jq '.body|length' 2>&1 | head -20 || echo \"gh not available or not authenticated\"",
+          "exit_code": 0,
+          "output_sha": "42b03764f5c2ff8bbb6989e96357397ef14a62ff4cde655fa506eb61fc6375f3"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && echo \"=== check if there's a script/step that backfills v0.2.0 body ===\" && grep -rn \"v0.2.0\" .github/workflows/ scripts/ 2>/dev/null | grep -iE \"release|body|backfill|edit\" | head -30",
+          "exit_code": 0,
+          "output_sha": "c23292e89b72e3d77f349834ba2c62a7834261c05467d32c66655c2402dce25b"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && echo \"=== gh release body head ===\" && gh release view v0.2.0 --json body --jq '.body' 2>/dev/null | head -8 && echo \"=== compare to artifact ===\" && gh release view v0.2.0 --json body --jq '.body' 2>/dev/null > /tmp/ghbody.md && wc -c /tmp/ghbody.md && diff <(cat releng/release-notes-v0.2.0.md) /tmp/ghbody.md > /dev/null && echo \"BODY MATCHES ARTIFACT\" || echo \"body differs from artifact (may have trailing newline)\"",
+          "exit_code": 2,
+          "output_sha": "f98b69fd4362584f063a28ac371b36db4ac7731dfa2739c125b7273dbf50d655"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && gh release view v0.2.0 --json body --jq '.body' 2>/dev/null > /tmp/ghbody.md; echo \"ghbody bytes:\"; wc -c /tmp/ghbody.md; echo \"=== head ===\"; head -8 /tmp/ghbody.md; echo \"=== diff vs artifact ===\"; diff releng/release-notes-v0.2.0.md /tmp/ghbody.md && echo \"BODY MATCHES ARTIFACT\" || echo \"differs\"",
+          "exit_code": 0,
+          "output_sha": "2a8864c4cb1a51f0e125a0c1d63ded7a187264825174134493946a9a2418d319"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && echo \"=== verify guard regex matches renderer output ===\" && grep -E '^- [0-9a-f]{7,} ' /tmp/rn1.md | head -3 && echo \"=== verify placeholder-only would fail ===\" && printf '# Release notes\\n\\n## Highlights\\n\\nNo feature-level commits in this range.\\n' > /tmp/placeholder.md && if grep -qE '^- [0-9a-f]{7,} ' /tmp/placeholder.md; then echo \"WOULD PASS (bad)\"; else echo \"WOULD FAIL (correct - no sha bullets)\"; fi",
+          "exit_code": 0,
+          "output_sha": "af8ccbc83d4e9b38473df750fc99802220daa44784f479382632bd5106496e6c"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: release job in .github/workflows/build.yml supplies deterministic notes via body_path: dist/release-notes.md (line 224), renders via scripts/release-notes.sh (lines 190-199), and fails closed via guard step (lines 201-213) requiring sha-prefixed bullets. Renderer script scripts/release-notes.sh produces categorized notes (Highlights/Fixes/Breaking/Other) covering feat+fix commits since v0.2.0 \\u2014 verified by running it: exit=0, output 2513 bytes with feat=2, fix=16. Fail-closed verified: empty range exits 5 with 0 bytes output. CHANGELOG.md Unreleased has ### Added and ### Fixed categorized entries. gh release view v0.2.0 --json body --jq '.body|length' = 16421 > 0.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "aa7cf702f04790c5ca654deded98496c9e253d4b3f49b348487e15b80db2d049"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"1. build.yml release job: render step (lines 190-199) runs scripts/release-notes.sh \\\"$RANGE\\\" > dist/release-notes.md; guard step (201-213) fails closed on empty/placeholder; body_path: dist/release-notes.md (line 224). 2. Renderer run: exit=0, deterministic (cmp identical across two runs), output has feat+fix bullets. 3. Fail-closed: empty range v0.2.0..v0.2.0 exits 5, 0 bytes. 4. v0.2.0 backfill: releng/release-notes-v0.2.0.md 16457 bytes, 26 feat + 151 fix bullets. 5. gh release view v0.2.0 body length = 16421 > 0, matches artifact (only trailing newline diff). 6. CHANGELOG.md Unreleased has ### Added and ### Fixed categorized entries + renderer link.\", \"key\": \"evidence_summary\"}",
+          "exit_code": 0,
+          "output_sha": "62adcc0266be0e64c13f038f3ba6c4e647ac427ed36a4ad24ece0cddfcafdc62"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"No derived criteria needed \\u2014 the single given criterion is comprehensive and every sub-requirement was verified with tool evidence (renderer run, fail-closed probe, gh release view, CHANGELOG inspection).\", \"key\": \"derived_note\"}",
+          "exit_code": 0,
+          "output_sha": "cff823ef1cc4e6f0abeba7e84d8af204311e97c588a9943a77cce1a6fef47114"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "prompt_bytes": 6019
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [
+      {
+        "severity": "high",
+        "file": ".github/workflows/build.yml",
+        "line": 201,
+        "detection": "`PREV` is derived from `git describe --abbrev=0 --tags \"${VERSION}^\"` but the tag commit's parent is not necessarily the previous release tag; for a tag created on a merge commit or a commit whose parent is not the previous tag, the range will be wrong or empty.",
+        "detail": "The comment claims 'previous tag is the nearest tag reachable from the tag commit's parent', but `git describe` on the parent only finds the nearest tag reachable from that parent, which may skip intermediate tags or fail entirely if the parent is not an ancestor of any tag.",
+        "category": "unknown",
+        "fingerprint": "677f103d3a54d5e216050264824e12c0dbd8170e0fa0d28db6d770de1f2e3b04",
+        "state": "ACTIVE",
+        "echo": "[high][unknown] .github/workflows/build.yml:201 \u2014 `PREV` is derived from `git describe --abbrev=0 --tags \"${VERSION}^\"` but the tag commit's parent is not necessarily the previous release tag; for a tag created on a merge commit or a commit whose parent is not the previous tag, the range will be wrong or empty.\nThe comment claims 'previous tag is the nearest tag reachable from the tag commit's parent', but `git describe` on the parent only finds the nearest tag reachable from that parent, which may skip intermediate tags or fail entirely if the parent is not an ancestor of any tag."
+      },
+      {
+        "severity": "high",
+        "file": ".github/workflows/build.yml",
+        "line": 201,
+        "detection": "`git describe --abbrev=0 --tags \"${VERSION}^\"` fails when the tag commit has no parent (root commit) or when the tag is not an annotated tag; the `|| true` silently falls back to `RANGE=\"$VERSION\"`, which renders notes for the entire history reachable from the tag, not just the changes since the previous release.",
+        "detail": "The fallback `RANGE=\"$VERSION\"` is used when `PREV` is empty, but this includes all commits reachable from the tag, not just those since the previous release, producing incorrect release notes.",
+        "category": "unknown",
+        "fingerprint": "9db121fc5de45ac74580e2fb3caf882a2db1f6ae2bc1431999eeb5f6b4a471d4",
+        "state": "ACTIVE",
+        "echo": "[high][unknown] .github/workflows/build.yml:201 \u2014 `git describe --abbrev=0 --tags \"${VERSION}^\"` fails when the tag commit has no parent (root commit) or when the tag is not an annotated tag; the `|| true` silently falls back to `RANGE=\"$VERSION\"`, which renders notes for the entire history reachable from the tag, not just the changes since the previous release.\nThe fallback `RANGE=\"$VERSION\"` is used when `PREV` is empty, but this includes all commits reachable from the tag, not just those since the previous release, producing incorrect release notes."
+      },
+      {
+        "severity": "medium",
+        "file": "scripts/release-notes.sh",
+        "line": 24,
+        "detection": "`TO_REF=${RANGE##*..}` assumes the range always contains `..`; when `RANGE` is a single ref (as documented in the usage), `TO_REF` becomes the entire ref, and `git rev-parse --short` on it may fail or produce unexpected output.",
+        "detail": "The script's own usage says a single ref is accepted, but the `TO_REF` extraction only handles the `A..B` form, so a single-ref invocation will set `TO_REF` to the whole ref string and likely fail at `git rev-parse --short`.",
+        "category": "unknown",
+        "fingerprint": "51645b5a7f467b0b8f180ac4615f73b2cde41fcbdb00ca77886559cb1ff12146",
+        "state": "ACTIVE",
+        "echo": "[medium][unknown] scripts/release-notes.sh:24 \u2014 `TO_REF=${RANGE##*..}` assumes the range always contains `..`; when `RANGE` is a single ref (as documented in the usage), `TO_REF` becomes the entire ref, and `git rev-parse --short` on it may fail or produce unexpected output.\nThe script's own usage says a single ref is accepted, but the `TO_REF` extraction only handles the `A..B` form, so a single-ref invocation will set `TO_REF` to the whole ref string and likely fail at `git rev-parse --short`."
+      },
+      {
+        "severity": "medium",
+        "file": "scripts/release-notes.sh",
+        "line": 31,
+        "detection": "The tag detection `git show-ref --tags --dereference | awk '{print $1}' | grep -qx \"$TO_COMMIT\"` matches the full commit hash against the dereferenced tag object hash, but `TO_COMMIT` is the commit hash, and `git show-ref --tags --dereference` outputs both the tag object hash and the dereferenced commit hash; the grep may match the tag object hash instead of the commit hash, causing the label to be set to the short sha even for a version tag.",
+        "detail": "The pipeline does not distinguish between the tag object hash and the dereferenced commit hash, so a version tag may not be recognized as such, and the install URL will use the short sha instead of the tag name.",
+        "category": "unknown",
+        "fingerprint": "fe21a47db8621403b192f12e5dd2cb5c180a6812574fb81641b7b60a25ef1692",
+        "state": "ACTIVE",
+        "echo": "[medium][unknown] scripts/release-notes.sh:31 \u2014 The tag detection `git show-ref --tags --dereference | awk '{print $1}' | grep -qx \"$TO_COMMIT\"` matches the full commit hash against the dereferenced tag object hash, but `TO_COMMIT` is the commit hash, and `git show-ref --tags --dereference` outputs both the tag object hash and the dereferenced commit hash; the grep may match the tag object hash instead of the commit hash, causing the label to be set to the short sha even for a version tag.\nThe pipeline does not distinguish between the tag object hash and the dereferenced commit hash, so a version tag may not be recognized as such, and the install URL will use the short sha instead of the tag name."
+      },
+      {
+        "severity": "low",
+        "file": "scripts/release-notes.sh",
+        "line": 63,
+        "detection": "The `BREAKING_BODY_RE` regex `BREAKING[ -]CHANGE` is applied to the body, but the body is constructed by concatenating `parts[2]` and `body` with a newline; if the body contains the phrase 'BREAKING CHANGE' in a context that is not a breaking change (e.g., a commit message describing a fix for a breaking change), it will be misclassified.",
+        "detail": "The regex is case-insensitive and matches any occurrence of 'BREAKING CHANGE' or 'BREAKING-CHANGE' in the body, which may produce false positives for commits that mention the phrase without introducing a breaking change.",
+        "category": "unknown",
+        "fingerprint": "b98408f2d728d49bfbb20783db417d6f59d111a4626e9bd64d6f029a0f0a7c9f",
+        "state": "ACTIVE",
+        "echo": "[low][unknown] scripts/release-notes.sh:63 \u2014 The `BREAKING_BODY_RE` regex `BREAKING[ -]CHANGE` is applied to the body, but the body is constructed by concatenating `parts[2]` and `body` with a newline; if the body contains the phrase 'BREAKING CHANGE' in a context that is not a breaking change (e.g., a commit message describing a fix for a breaking change), it will be misclassified.\nThe regex is case-insensitive and matches any occurrence of 'BREAKING CHANGE' or 'BREAKING-CHANGE' in the body, which may produce false positives for commits that mention the phrase without introducing a breaking change."
+      },
+      {
+        "severity": "low",
+        "file": "scripts/release-notes.sh",
+        "line": 67,
+        "detection": "The colon-less subject fallback `re.match(r\"^[Ff]ix\\b\", subject)` only matches subjects starting with 'Fix' or 'fix', but the commit message examples in the diff include 'Fix config watcher shutdown determinism' (capital F) and 'fix(config): ...' (lowercase with colon); the fallback does not handle subjects like 'Fixes' or 'Fixed', which are common in commit messages.",
+        "detail": "The fallback only matches the exact word 'Fix' or 'fix' at the start, missing variations like 'Fixes' or 'Fixed' that are also common in commit subjects, causing those commits to be filed under Other.",
+        "category": "unknown",
+        "fingerprint": "71b3b79b17581eb72e6490e465b210c6f5cd38b48dab90edd867255d6a6ee19e",
+        "state": "ACTIVE",
+        "echo": "[low][unknown] scripts/release-notes.sh:67 \u2014 The colon-less subject fallback `re.match(r\"^[Ff]ix\\b\", subject)` only matches subjects starting with 'Fix' or 'fix', but the commit message examples in the diff include 'Fix config watcher shutdown determinism' (capital F) and 'fix(config): ...' (lowercase with colon); the fallback does not handle subjects like 'Fixes' or 'Fixed', which are common in commit messages.\nThe fallback only matches the exact word 'Fix' or 'fix' at the start, missing variations like 'Fixes' or 'Fixed' that are also common in commit subjects, causing those commits to be filed under Other."
+      },
+      {
+        "severity": "low",
+        "file": "scripts/release-notes.sh",
+        "line": 104,
+        "detection": "The fail-closed validation `if not [l for l in out if re.match(r\"^- [0-9a-f]{7,} \", l)]` checks for any bullet line starting with a 7+ hex sha, but the 'Highlights' section may contain no feat commits and the 'Fixes' section may contain no fix commits, yet the validation passes because the 'Other changes' section contains a bullet with a sha? No, 'Other changes' does not contain sha bullets; the validation will fail if there are no feat or fix commits, which is the intended behavior, but the check is redundant with the earlier `if not feat and not fix: sys.exit(5)`.",
+        "detail": "The final validation is redundant with the earlier check and does not add new protection; it may also fail if the only feat/fix commits have subjects that do not start with a 7+ hex sha (unlikely but possible with custom git log format).",
+        "category": "unknown",
+        "fingerprint": "07ac127c12904c2faad1e301650090cd9c33fd9740d3b3be8d6fe07d00600307",
+        "state": "ACTIVE",
+        "echo": "[low][unknown] scripts/release-notes.sh:104 \u2014 The fail-closed validation `if not [l for l in out if re.match(r\"^- [0-9a-f]{7,} \", l)]` checks for any bullet line starting with a 7+ hex sha, but the 'Highlights' section may contain no feat commits and the 'Fixes' section may contain no fix commits, yet the validation passes because the 'Other changes' section contains a bullet with a sha? No, 'Other changes' does not contain sha bullets; the validation will fail if there are no feat or fix commits, which is the intended behavior, but the check is redundant with the earlier `if not feat and not fix: sys.exit(5)`.\nThe final validation is redundant with the earlier check and does not add new protection; it may also fail if the only feat/fix commits have subjects that do not start with a 7+ hex sha (unlikely but possible with custom git log format)."
+      },
+      {
+        "severity": "info",
+        "file": "CHANGELOG.md",
+        "line": 5,
+        "detection": "The changelog entry 'Census since v0.2.0: 117 non-merge commits (feat=1, fix=15, other=101)' is manually maintained and may drift from the actual commit counts; the release-notes script computes these dynamically, but the changelog is a static file.",
+        "detail": "The changelog's census numbers are hardcoded and will become stale as new commits are added, unlike the release-notes script which computes them at render time.",
+        "category": "unknown",
+        "fingerprint": "bdea21f5094f022e114003d4833068bfd192507586c1a2679bfae73325e4dbe2",
+        "state": "ACTIVE",
+        "echo": "[info][unknown] CHANGELOG.md:5 \u2014 The changelog entry 'Census since v0.2.0: 117 non-merge commits (feat=1, fix=15, other=101)' is manually maintained and may drift from the actual commit counts; the release-notes script computes these dynamically, but the changelog is a static file.\nThe changelog's census numbers are hardcoded and will become stale as new commits are added, unlike the release-notes script which computes them at render time."
+      },
+      {
+        "severity": "info",
+        "file": "releng/release-notes-RELEASE-034-evidence.log",
+        "line": 1,
+        "detection": "The evidence log is committed to the repository but contains a timestamp and a specific HEAD sha, making it non-reproducible and potentially misleading for future readers.",
+        "detail": "The log file includes a capture timestamp and a specific commit hash, which will not match the repository state when the file is viewed later, reducing its value as evidence.",
+        "category": "unknown",
+        "fingerprint": "3a7bd0f1acfbcc514be530786981516401e83c0d6c1870bd390705bda7bc8c3c",
+        "state": "ACTIVE",
+        "echo": "[info][unknown] releng/release-notes-RELEASE-034-evidence.log:1 \u2014 The evidence log is committed to the repository but contains a timestamp and a specific HEAD sha, making it non-reproducible and potentially misleading for future readers.\nThe log file includes a capture timestamp and a specific commit hash, which will not match the repository state when the file is viewed later, reducing its value as evidence."
+      }
+    ],
+    "summary": "The release-notes workflow has a high-severity range-derivation flaw and several medium/low issues in the renderer script, plus minor drift in static files.",
+    "review_state": {
+      "emitted": [
+        {
+          "severity": "high",
+          "file": ".github/workflows/build.yml",
+          "line": 201,
+          "detection": "`PREV` is derived from `git describe --abbrev=0 --tags \"${VERSION}^\"` but the tag commit's parent is not necessarily the previous release tag; for a tag created on a merge commit or a commit whose parent is not the previous tag, the range will be wrong or empty.",
+          "detail": "The comment claims 'previous tag is the nearest tag reachable from the tag commit's parent', but `git describe` on the parent only finds the nearest tag reachable from that parent, which may skip intermediate tags or fail entirely if the parent is not an ancestor of any tag.",
+          "category": "unknown",
+          "fingerprint": "677f103d3a54d5e216050264824e12c0dbd8170e0fa0d28db6d770de1f2e3b04",
+          "state": "ACTIVE",
+          "echo": "[high][unknown] .github/workflows/build.yml:201 \u2014 `PREV` is derived from `git describe --abbrev=0 --tags \"${VERSION}^\"` but the tag commit's parent is not necessarily the previous release tag; for a tag created on a merge commit or a commit whose parent is not the previous tag, the range will be wrong or empty.\nThe comment claims 'previous tag is the nearest tag reachable from the tag commit's parent', but `git describe` on the parent only finds the nearest tag reachable from that parent, which may skip intermediate tags or fail entirely if the parent is not an ancestor of any tag."
+        },
+        {
+          "severity": "high",
+          "file": ".github/workflows/build.yml",
+          "line": 201,
+          "detection": "`git describe --abbrev=0 --tags \"${VERSION}^\"` fails when the tag commit has no parent (root commit) or when the tag is not an annotated tag; the `|| true` silently falls back to `RANGE=\"$VERSION\"`, which renders notes for the entire history reachable from the tag, not just the changes since the previous release.",
+          "detail": "The fallback `RANGE=\"$VERSION\"` is used when `PREV` is empty, but this includes all commits reachable from the tag, not just those since the previous release, producing incorrect release notes.",
+          "category": "unknown",
+          "fingerprint": "9db121fc5de45ac74580e2fb3caf882a2db1f6ae2bc1431999eeb5f6b4a471d4",
+          "state": "ACTIVE",
+          "echo": "[high][unknown] .github/workflows/build.yml:201 \u2014 `git describe --abbrev=0 --tags \"${VERSION}^\"` fails when the tag commit has no parent (root commit) or when the tag is not an annotated tag; the `|| true` silently falls back to `RANGE=\"$VERSION\"`, which renders notes for the entire history reachable from the tag, not just the changes since the previous release.\nThe fallback `RANGE=\"$VERSION\"` is used when `PREV` is empty, but this includes all commits reachable from the tag, not just those since the previous release, producing incorrect release notes."
+        },
+        {
+          "severity": "medium",
+          "file": "scripts/release-notes.sh",
+          "line": 24,
+          "detection": "`TO_REF=${RANGE##*..}` assumes the range always contains `..`; when `RANGE` is a single ref (as documented in the usage), `TO_REF` becomes the entire ref, and `git rev-parse --short` on it may fail or produce unexpected output.",
+          "detail": "The script's own usage says a single ref is accepted, but the `TO_REF` extraction only handles the `A..B` form, so a single-ref invocation will set `TO_REF` to the whole ref string and likely fail at `git rev-parse --short`.",
+          "category": "unknown",
+          "fingerprint": "51645b5a7f467b0b8f180ac4615f73b2cde41fcbdb00ca77886559cb1ff12146",
+          "state": "ACTIVE",
+          "echo": "[medium][unknown] scripts/release-notes.sh:24 \u2014 `TO_REF=${RANGE##*..}` assumes the range always contains `..`; when `RANGE` is a single ref (as documented in the usage), `TO_REF` becomes the entire ref, and `git rev-parse --short` on it may fail or produce unexpected output.\nThe script's own usage says a single ref is accepted, but the `TO_REF` extraction only handles the `A..B` form, so a single-ref invocation will set `TO_REF` to the whole ref string and likely fail at `git rev-parse --short`."
+        },
+        {
+          "severity": "medium",
+          "file": "scripts/release-notes.sh",
+          "line": 31,
+          "detection": "The tag detection `git show-ref --tags --dereference | awk '{print $1}' | grep -qx \"$TO_COMMIT\"` matches the full commit hash against the dereferenced tag object hash, but `TO_COMMIT` is the commit hash, and `git show-ref --tags --dereference` outputs both the tag object hash and the dereferenced commit hash; the grep may match the tag object hash instead of the commit hash, causing the label to be set to the short sha even for a version tag.",
+          "detail": "The pipeline does not distinguish between the tag object hash and the dereferenced commit hash, so a version tag may not be recognized as such, and the install URL will use the short sha instead of the tag name.",
+          "category": "unknown",
+          "fingerprint": "fe21a47db8621403b192f12e5dd2cb5c180a6812574fb81641b7b60a25ef1692",
+          "state": "ACTIVE",
+          "echo": "[medium][unknown] scripts/release-notes.sh:31 \u2014 The tag detection `git show-ref --tags --dereference | awk '{print $1}' | grep -qx \"$TO_COMMIT\"` matches the full commit hash against the dereferenced tag object hash, but `TO_COMMIT` is the commit hash, and `git show-ref --tags --dereference` outputs both the tag object hash and the dereferenced commit hash; the grep may match the tag object hash instead of the commit hash, causing the label to be set to the short sha even for a version tag.\nThe pipeline does not distinguish between the tag object hash and the dereferenced commit hash, so a version tag may not be recognized as such, and the install URL will use the short sha instead of the tag name."
+        },
+        {
+          "severity": "low",
+          "file": "scripts/release-notes.sh",
+          "line": 63,
+          "detection": "The `BREAKING_BODY_RE` regex `BREAKING[ -]CHANGE` is applied to the body, but the body is constructed by concatenating `parts[2]` and `body` with a newline; if the body contains the phrase 'BREAKING CHANGE' in a context that is not a breaking change (e.g., a commit message describing a fix for a breaking change), it will be misclassified.",
+          "detail": "The regex is case-insensitive and matches any occurrence of 'BREAKING CHANGE' or 'BREAKING-CHANGE' in the body, which may produce false positives for commits that mention the phrase without introducing a breaking change.",
+          "category": "unknown",
+          "fingerprint": "b98408f2d728d49bfbb20783db417d6f59d111a4626e9bd64d6f029a0f0a7c9f",
+          "state": "ACTIVE",
+          "echo": "[low][unknown] scripts/release-notes.sh:63 \u2014 The `BREAKING_BODY_RE` regex `BREAKING[ -]CHANGE` is applied to the body, but the body is constructed by concatenating `parts[2]` and `body` with a newline; if the body contains the phrase 'BREAKING CHANGE' in a context that is not a breaking change (e.g., a commit message describing a fix for a breaking change), it will be misclassified.\nThe regex is case-insensitive and matches any occurrence of 'BREAKING CHANGE' or 'BREAKING-CHANGE' in the body, which may produce false positives for commits that mention the phrase without introducing a breaking change."
+        },
+        {
+          "severity": "low",
+          "file": "scripts/release-notes.sh",
+          "line": 67,
+          "detection": "The colon-less subject fallback `re.match(r\"^[Ff]ix\\b\", subject)` only matches subjects starting with 'Fix' or 'fix', but the commit message examples in the diff include 'Fix config watcher shutdown determinism' (capital F) and 'fix(config): ...' (lowercase with colon); the fallback does not handle subjects like 'Fixes' or 'Fixed', which are common in commit messages.",
+          "detail": "The fallback only matches the exact word 'Fix' or 'fix' at the start, missing variations like 'Fixes' or 'Fixed' that are also common in commit subjects, causing those commits to be filed under Other.",
+          "category": "unknown",
+          "fingerprint": "71b3b79b17581eb72e6490e465b210c6f5cd38b48dab90edd867255d6a6ee19e",
+          "state": "ACTIVE",
+          "echo": "[low][unknown] scripts/release-notes.sh:67 \u2014 The colon-less subject fallback `re.match(r\"^[Ff]ix\\b\", subject)` only matches subjects starting with 'Fix' or 'fix', but the commit message examples in the diff include 'Fix config watcher shutdown determinism' (capital F) and 'fix(config): ...' (lowercase with colon); the fallback does not handle subjects like 'Fixes' or 'Fixed', which are common in commit messages.\nThe fallback only matches the exact word 'Fix' or 'fix' at the start, missing variations like 'Fixes' or 'Fixed' that are also common in commit subjects, causing those commits to be filed under Other."
+        },
+        {
+          "severity": "low",
+          "file": "scripts/release-notes.sh",
+          "line": 104,
+          "detection": "The fail-closed validation `if not [l for l in out if re.match(r\"^- [0-9a-f]{7,} \", l)]` checks for any bullet line starting with a 7+ hex sha, but the 'Highlights' section may contain no feat commits and the 'Fixes' section may contain no fix commits, yet the validation passes because the 'Other changes' section contains a bullet with a sha? No, 'Other changes' does not contain sha bullets; the validation will fail if there are no feat or fix commits, which is the intended behavior, but the check is redundant with the earlier `if not feat and not fix: sys.exit(5)`.",
+          "detail": "The final validation is redundant with the earlier check and does not add new protection; it may also fail if the only feat/fix commits have subjects that do not start with a 7+ hex sha (unlikely but possible with custom git log format).",
+          "category": "unknown",
+          "fingerprint": "07ac127c12904c2faad1e301650090cd9c33fd9740d3b3be8d6fe07d00600307",
+          "state": "ACTIVE",
+          "echo": "[low][unknown] scripts/release-notes.sh:104 \u2014 The fail-closed validation `if not [l for l in out if re.match(r\"^- [0-9a-f]{7,} \", l)]` checks for any bullet line starting with a 7+ hex sha, but the 'Highlights' section may contain no feat commits and the 'Fixes' section may contain no fix commits, yet the validation passes because the 'Other changes' section contains a bullet with a sha? No, 'Other changes' does not contain sha bullets; the validation will fail if there are no feat or fix commits, which is the intended behavior, but the check is redundant with the earlier `if not feat and not fix: sys.exit(5)`.\nThe final validation is redundant with the earlier check and does not add new protection; it may also fail if the only feat/fix commits have subjects that do not start with a 7+ hex sha (unlikely but possible with custom git log format)."
+        },
+        {
+          "severity": "info",
+          "file": "CHANGELOG.md",
+          "line": 5,
+          "detection": "The changelog entry 'Census since v0.2.0: 117 non-merge commits (feat=1, fix=15, other=101)' is manually maintained and may drift from the actual commit counts; the release-notes script computes these dynamically, but the changelog is a static file.",
+          "detail": "The changelog's census numbers are hardcoded and will become stale as new commits are added, unlike the release-notes script which computes them at render time.",
+          "category": "unknown",
+          "fingerprint": "bdea21f5094f022e114003d4833068bfd192507586c1a2679bfae73325e4dbe2",
+          "state": "ACTIVE",
+          "echo": "[info][unknown] CHANGELOG.md:5 \u2014 The changelog entry 'Census since v0.2.0: 117 non-merge commits (feat=1, fix=15, other=101)' is manually maintained and may drift from the actual commit counts; the release-notes script computes these dynamically, but the changelog is a static file.\nThe changelog's census numbers are hardcoded and will become stale as new commits are added, unlike the release-notes script which computes them at render time."
+        },
+        {
+          "severity": "info",
+          "file": "releng/release-notes-RELEASE-034-evidence.log",
+          "line": 1,
+          "detection": "The evidence log is committed to the repository but contains a timestamp and a specific HEAD sha, making it non-reproducible and potentially misleading for future readers.",
+          "detail": "The log file includes a capture timestamp and a specific commit hash, which will not match the repository state when the file is viewed later, reducing its value as evidence.",
+          "category": "unknown",
+          "fingerprint": "3a7bd0f1acfbcc514be530786981516401e83c0d6c1870bd390705bda7bc8c3c",
+          "state": "ACTIVE",
+          "echo": "[info][unknown] releng/release-notes-RELEASE-034-evidence.log:1 \u2014 The evidence log is committed to the repository but contains a timestamp and a specific HEAD sha, making it non-reproducible and potentially misleading for future readers.\nThe log file includes a capture timestamp and a specific commit hash, which will not match the repository state when the file is viewed later, reducing its value as evidence."
+        }
+      ],
+      "carried": [],
+      "summary": {
+        "new": 9,
+        "carried": 0,
+        "resolved": 0
+      }
+    }
+  },
+  "tier1": {
+    "passed": true,
+    "any_failed": false,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.013s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task",
+  "summary": "Stage tier1: PASS\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2713 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.013s\n\nStage tier2: PASS\n  COMPLETE\n  \u2713 PROOF: the release job in .github/workflows/build.yml supplies non-empty release notes from a deterministic source (body_path pointing at a rendered notes file or generate_release_notes) and fails closed when the rendered notes are empty or placeholder-only; a renderer script in the repo, when run, produces a categorized notes file covering the feat and fix commits since v0.2.0; CHANGELOG.md Unreleased contains categorized entries or links the notes artifact; gh release view v0.2.0 --json body --jq '.body|length' is greater than 0. FAILIF: a tag would publish an empty body because the release job has no notes source, or the v0.2.0 body remains length 0.: (1) Deterministic source + body_path: .github/workflows/build.yml release job renders notes via `./scripts/release-notes.sh \"$RANGE\" > dist/release-notes.md` (lines 190-199) and passes `body_path: dist/release-notes.md` to softprops/action-gh-release (line 224). (2) Fail-closed: a guard step (lines 201-213) exits 1 when the file is missing/empty (`[ ! -s \"$f\" ]`) or placeholder-only (`! grep -qE '^- [0-9a-f]{7,} '`), and the renderer itself exits nonzero (5) with zero stdout when the range is empty or has no feat/fix commits \u2014 verified by running `bash scripts/release-notes.sh v0.2.0..v0.2.0` \u2192 exit=5, 0 bytes. (3) Renderer produces categorized notes: ran `bash scripts/release-notes.sh v0.2.0..HEAD` \u2192 exit=0, 2513 bytes, sections Highlights/Fixes/Breaking/Other/Install/Known issues, feat=2 fix=16; deterministic (two runs byte-identical via cmp). (4) CHANGELOG.md Unreleased has categorized `### Added` and `### Fixed` entries plus a renderer link (`scripts/release-notes.sh v0.2.0..HEAD`). (5) Backfill: `gh release view v0.2.0 --json body --jq '.body|length'` returned 16421 (>0), and the published body matches releng/release-notes-v0.2.0.md (16457 bytes, 26 feat + 151 fix bullets; only a trailing-newline diff).\nThe tag release job now sources deterministic, fail-closed release notes via body_path, the renderer produces categorized feat/fix notes since v0.2.0, CHANGELOG Unreleased is categorized, and the v0.2.0 GitHub release body is backfilled to length 16421.\n\nReview scope: repo-read (whole worktree; criteria source: task)\n\nOverall: PASS \u2713",
+  "evaluated_at": "2026-12-05T14:53:53.187917",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-05T14:53:53.208834+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Landed commit patch",
+        "file": "commit.patch",
+        "bytes": 33937,
+        "truncated": false,
+        "source": "git show 46986cc1f7be"
+      }
+    ],
+    "task_id": "RELEASE-034"
+  }
+}

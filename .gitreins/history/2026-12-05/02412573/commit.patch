@@ -1,0 +1,619 @@
+commit 46986cc1f7be45f4ee8d09fd37420ed72d6d693b
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Sat Dec 5 09:43:09 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Sat Dec 5 09:47:57 2026 -0500
+
+    feat(release): deterministic release-notes source wired into the tag job (RELEASE-034)
+    
+    scripts/release-notes.sh renders a deterministic, fail-closed release body
+    (Highlights/Fixes/Breaking changes/Other/Install/Known issues) from any commit
+    range and refuses to emit empty or placeholder-only notes; the release job now
+    renders the tagged range into dist/release-notes.md, runs a belt-and-braces
+    empty/placeholder guard, and passes body_path to action-gh-release — v0.2.0
+    shipped with body length 0 and this closes that hole. Backfills
+    releng/release-notes-v0.2.0.md (v0.1.1..v0.2.0) and replaces the stale
+    [Unreleased] bullets with the categorized v0.2.0..HEAD census (feat=1,
+    fix=15, other=101). Determinism gate: two runs byte-identical
+    (fa414a4dace41a45b29a260e000fd1797eb1aadc924cf485a0a044c61d85fa82).
+    
+    ch:trace: wave=muster-foreman-2026-12-05-14-29-13 row=RELEASE-034 test=notes-render-determinism evidence=releng/release-notes-RELEASE-034-evidence.log commit=ffe7a7f0d11913b9a7ada4f9a66f5652f0ac1f21
+    
+    Co-authored-by: Alexis Okuwa <wojonstech@gmail.com>
+---
+ .github/workflows/build.yml                   |  31 +++-
+ CHANGELOG.md                                  |  54 ++++---
+ releng/release-notes-RELEASE-034-evidence.log |  35 +++++
+ releng/release-notes-unreleased.md            |  48 ++++++
+ releng/release-notes-v0.2.0.md                | 212 ++++++++++++++++++++++++++
+ scripts/release-notes.sh                      | 160 +++++++++++++++++++
+ 6 files changed, 521 insertions(+), 19 deletions(-)
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index da154e99..7d59d3cd 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -188,8 +188,37 @@ jobs:
+         run: |
+           VERSION=${GITHUB_REF#refs/tags/}
+           ./scripts/release.sh "$VERSION"
+-      
++
++      - name: Render release notes
++        # scripts/release-notes.sh is fail-closed: it exits nonzero and writes
++        # nothing when the range is invalid, empty, or has no feat/fix commits.
++        # The previous tag is the nearest tag reachable from the tag commit's
++        # parent; with no previous tag the range is the tag commit itself.
++        run: |
++          VERSION=${GITHUB_REF#refs/tags/}
++          PREV=$(git describe --abbrev=0 --tags "${VERSION}^" 2>/dev/null || true)
++          if [ -n "$PREV" ]; then RANGE="$PREV..$VERSION"; else RANGE="$VERSION"; fi
++          echo "Rendering release notes for $RANGE"
++          ./scripts/release-notes.sh "$RANGE" > dist/release-notes.md
++
++      - name: Fail closed on empty or placeholder release notes
++        # Belt-and-braces guard alongside the renderer's own exit codes: the
++        # release must never publish with an empty body again (v0.2.0 shipped
++        # with body length 0). Requires at least one sha-prefixed commit
++        # bullet, so boilerplate-only output cannot pass.
++        run: |
++          f=dist/release-notes.md
++          if [ ! -s "$f" ]; then
++            echo "::error::release notes file missing or empty — refusing to publish"
++            exit 1
++          fi
++          if ! grep -qE '^- [0-9a-f]{7,} ' "$f"; then
++            echo "::error::release notes contain no commit bullets (placeholder-only) — refusing to publish"
++            exit 1
++          fi
++
+       - name: Upload artifacts
+         uses: softprops/action-gh-release@v1
+         with:
+           files: dist/*
++          body_path: dist/release-notes.md
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 1e215038..72e60761 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,25 +2,43 @@
+ 
+ ## [Unreleased]
+ 
++Census since v0.2.0: 117 non-merge commits (feat=1, fix=15, other=101). Rendered
++notes for the next release candidate: `scripts/release-notes.sh v0.2.0..HEAD`.
++
++Note: the two items previously listed in this section (MCP zero-tool surface
++refusal, Docker version stamping) landed before the v0.2.0 tag and ship in the
++v0.2.0 release.
++
++### Added
++
++- **Auth**: client-credentials OAuth2 grant wired to the CLI execution path
++  (a7e480bb); the `request` command transport wraps itself in OAuth2Transport
++  and self-heals 401 responses with a refreshed token (dc65c6a2).
++
+ ### Fixed
+-- **MCP server**: `openapi-mcp` started bare (no `-spec`) used to answer the
+-  `initialize` handshake and then return JSON-RPC `Method not found` on
+-  `tools/list` — a broken tools surface with no hint why nothing was served.
+-  The server now counts the tools registered at startup (OpenAPI operations and
+-  OpenRPC methods) and refuses to serve a zero-tool surface: exit 1 with
+-  `no MCP tools registered: ... Pass -spec ...` on stderr, before any JSON-RPC
+-  response. Startup with a spec (the initialized wire protocol) is unchanged.
+-- **Build**: Docker release images are now stamped with the real version,
+-  commit and build date. The Dockerfile's single-quoted `-ldflags` never let
+-  the shell expand `${VERSION}`, so images reported the literal token
+-  `${VERSION} (unknown)` (or ` ()` when the build args were unset);
+-  `docker-build.yml` also never passed build args at all. Empty stamps are
+-  additionally normalized in `internal/version.Get`, so `version` output can
+-  never be blank. Bare `go build` binaries still report `dev (unknown)` by
+-  design; `make` builds stamp via the Makefile as before. Also re-included
+-  `pkg/auth/credential.go` and `pkg/auth/credential_meta.go` in the Docker
+-  build context — `.dockerignore`'s `**/*credential*` rule had silently
+-  stripped them, breaking Docker builds at HEAD.
++
++- **Board**: `tasks.jsonl` truncated by the fb2d156a harvest restored
++  (5e44fdd3).
++- **Config**: the config watcher stop wait is bounded so `Stop` cannot
++  deadlock (7ae44696); config watcher shutdown is deterministic (7e1e73ed).
++- **Generate**: the registered command total is reported in `generate` output
++  (2b360b04); the command store is namespaced per profile and reports its real
++  location (804a24c4); a mismatch between a spec's declared `servers[]` and
++  the fetch origin is disclosed instead of silently proxied (1205f3c0).
++- **CLI**: the usage block is silenced on protocol/inventory failures
++  (4f951d8a); the shell-completion record is opt-in instead of written on
++  every invocation (b0703186).
++- **Docker**: `pkg/auth` oauth2 source files re-included — `.dockerignore`'s
++  secret patterns stripped them and broke Docker builds (d9192db2).
++- **DSL**: the shipped `workflow.star` demo workflow repaired and all demo
++  scripts guarded against regression (91c9ce65).
++- **Daemon**: the `"@"` unix-socket pseudo-host is never emitted in
++  `X-Forwarded-For` (e9d45337).
++- **Monitoring**: completion-record textfiles published mode 0644 so
++  node_exporter can read them (50025e64).
++- **Tests**: wave test additions made Windows-safe (6ec5502c); POSIX-mode
++  assertions skipped on Windows and demo-leg failures surfaced in the CI
++  summary (39a6c804).
+ 
+ ## [v0.2.0] - 2026-11-30
+ 
+diff --git a/releng/release-notes-RELEASE-034-evidence.log b/releng/release-notes-RELEASE-034-evidence.log
+new file mode 100644
+index 00000000..6d5df036
+--- /dev/null
++++ b/releng/release-notes-RELEASE-034-evidence.log
+@@ -0,0 +1,35 @@
++RELEASE-034 evidence — deterministic release-notes source wired into the tag job
++Captured: 2026-12-05T14:41:47Z at HEAD 6d865d6db7f584a1333976e717c484504c0d19db
++
++=== GATE 1: workflow YAML parses + release-job wiring asserted ===
++YAML_OK: parses; release job has render + guard steps; body_path wired; files untouched
++
++=== GATE 2: determinism — release-notes.sh v0.2.0..HEAD run twice, byte-identical ===
++fa414a4dace41a45b29a260e000fd1797eb1aadc924cf485a0a044c61d85fa82  /tmp/rel034-run1.md
++fa414a4dace41a45b29a260e000fd1797eb1aadc924cf485a0a044c61d85fa82  /tmp/rel034-run2.md
++cmp: identical
++
++=== GATE 3: v0.2.0 backfill artifact non-empty (v0.1.1..v0.2.0) ===
++16457 releng/release-notes-v0.2.0.md
++section headers: 6
++199:## Install
++212:None known at publication time.
++
++=== GATE 4: body_path present in the release job ===
++224:          body_path: dist/release-notes.md
++
++=== Fail-closed probes (must exit nonzero, write no output) ===
++release-notes: fail-closed validation refused (exit 5) — no output written
++empty range exit=5
++release-notes: fail-closed validation refused (exit 5) — no output written
++feat/fix-less range exit=5
++
++=== Renderer range derivation used by the workflow (git describe on tag parent) ===
++previous tag for v0.2.0: v0.1.1
++
++=== Range census (ground truth) ===
++v0.2.0..HEAD total commits (incl merges): 122
++v0.2.0..HEAD non-merge commits: 117
++feat: 1
++fix:  15
++
+diff --git a/releng/release-notes-unreleased.md b/releng/release-notes-unreleased.md
+new file mode 100644
+index 00000000..a4d53ec2
+--- /dev/null
++++ b/releng/release-notes-unreleased.md
+@@ -0,0 +1,48 @@
++# Release notes — v0.2.0..HEAD
++
++Census: 117 non-merge commits (feat=1, fix=15, other=101).
++
++## Highlights
++
++- a7e480bb feat(auth): wire client-credentials OAuth2 grant to the CLI execution path
++
++## Fixes
++
++- 5e44fdd3 fix(board): restore tasks.jsonl truncated by the fb2d156a harvest
++- 7ae44696 fix(config): bound the watcher stop wait so Stop cannot deadlock
++- 7e1e73ed Fix config watcher shutdown determinism
++- 2b360b04 fix(generate): report the registered command total in generate output
++- 6ec5502c fix(tests): make wave test additions Windows-safe
++- 804a24c4 fix(generate): namespace the command store per profile and report its real location (DF-060)
++- 4f951d8a fix(cli): silence usage block on protocol/inventory failures (REVIEW-MUSTER-25)
++- d9192db2 fix(docker): re-include oauth2 source files stripped by .dockerignore secret patterns (INT-CI-16)
++- 1205f3c0 fix(generate): disclose spec server vs fetch origin mismatch (REVIEW-MUSTER-15)
++- 91c9ce65 fix(dsl): repair shipped workflow.star and guard all demo scripts (QA-MUSTER-042)
++- e9d45337 fix(daemon): never emit the "@" unix pseudo-host in X-Forwarded-For
++- b0703186 fix(openapi-cli): make the CLI completion record opt-in (DF-066)
++- 39a6c804 fix(tests): skip POSIX-mode assertions on Windows; surface demo-leg failures in CI summary
++- dc65c6a2 fix(auth): wrap the request command transport in OAuth2Transport for 401 self-heal
++- 50025e64 fix(monitoring): publish textfile records 0644 so node_exporter can read them
++
++## Breaking changes
++
++None found in this range.
++
++## Other changes
++
++101 other non-merge commits (chore, docs, test, ci, board, qa, ops, evidence, demo and ticket-tagged subjects). Full list: `git log --oneline v0.2.0..HEAD`.
++
++## Install
++
++- Scripted: `scripts/install.sh` from this repository downloads the
++  release archive for the detected platform from the GitHub release
++  (set `VERSION=6d865d6d` to pin; default `latest`).
++- Direct, version-pinned:
++  `https://github.com/wojons/muster/releases/download/6d865d6d/muster-6d865d6d-<os>-<arch>.tar.gz`
++  (`.zip` on Windows) plus `checksums.txt`; verify with
++  `sha256sum -c checksums.txt`.
++- Build from source per README.md (Go 1.26.11+, `make build`).
++
++## Known issues
++
++None known at publication time.
+diff --git a/releng/release-notes-v0.2.0.md b/releng/release-notes-v0.2.0.md
+new file mode 100644
+index 00000000..6398241d
+--- /dev/null
++++ b/releng/release-notes-v0.2.0.md
+@@ -0,0 +1,212 @@
++# Release notes — v0.1.1..v0.2.0
++
++Census: 1049 non-merge commits (feat=26, fix=151, other=872).
++
++## Highlights
++
++- 5b4f1ffa feat(graphql): bounded-collect subscriptions over in-process WS server (PROTO-022)
++- 23de9403 feat(cli): make generated commands discoverable — generate hint, listing, completion (DF-061)
++- b1505b57 feat(cli): muster_cli_invocations_total + muster_cli_duration_seconds with atomic textfile completion record (OBS-MUSTER-5)
++- d1af741a feat(protocol): PROTO-021 asyncapi kafka transport end-to-end
++- fd37ce1c feat: standardize Muster metric namespaces. Addresses OBS-MUSTER-4.
++- 2160d71a feat(mcp): record MCP tool calls as metrics + audit events
++- d4059627 feat(audit): add audit verify verb for hash-chain integrity (DF-059)
++- 4e28d297 feat(mcp,daemon): credential-type aware headers and daemon-side credential injection
++- 2eac74f1 feat(audit): implement hash chain + redaction per spec (DOC-13)
++- 2fe63411 feat: SOAP/WSDL 1.1+2.0 adapter — ingestion, envelope builder, fault mapping. Addresses PROTO-008.
++- 87b1e0f4 feat(middleware): caller-context deadline propagation (PROTO-020)
++- 9143dcce feat(openapi): support Swagger 2 ingestion. Addresses PROTO-006.
++- d16ec319 feat: prove MCP auth end to end and document the credential path. Addresses DF-036.
++- 4b231df6 feat: authenticate MCP outbound requests. Addresses DF-036.
++- a7aa5079 feat: add optional headers dict to Starlark HTTP builtins. Addresses DF-037.
++- c6630bcc feat(PROTO-015): HTTP/3 (QUIC) client transport, opt-in, with HTTP/2 as the reported fallback
++- b572ed57 feat(PROTO-014): HTTP/2 client transport with the negotiated version observable
++- 81ee6cc2 feat(PROTO-016): .proto support per PROTO-013
++- dff344b1 feat(PROTO-016): .proto support per PROTO-013
++- 0ad400d9 feat(PROTO-016): .proto support per PROTO-013
++- 73c71025 feat(proto-005): graphql ingestion + single-endpoint request builder
++- 92f30a4e feat(proto-003): grpc streaming with bounded output contract
++- bcf13f44 feat(df-027): add config profile create subcommand
++- 5375a106 feat(protocol): gRPC adapter seam — .proto + descriptor-set ingestion, server-reflection discovery, unary invocation (PROTO-002)
++- 290b94c8 feat(auth): attach stored credentials to requests via --auth (DF-023)
++- fecee3c4 feat(protocol): JSON-RPC 2.0 transport + OpenRPC discovery (PROTO-004)
++
++## Fixes
++
++- 5109be58 fix(release): trivy scans the metadata action primary tag, not ref_name
++- 4c513eca fix(release): grant contents: write to the release job — GITHUB_TOKEN 403 creates no release
++- f71bb712 fix(cli): serialize cobra Find so concurrent completion records cannot data-race
++- 9803b8e0 fix(release): fetch all tags in the release job so the upgrade gate can run
++- 434bea1e fix(qa063): derive both dual-stack fixture legs from one binding to survive port collisions
++- 05509978 fix(qa061): make TestProxyHandler_CallerCancellationPropagates deterministic under load
++- e06b4011 fix(df064): check errcheck on the completion-lock stderr warning
++- 012fee9e fix(df064): scope the cross-process exactness tests to platforms with flock
++- be5e9460 fix(df064): flock the CLI completion record so concurrent invocations are counted exactly
++- 2aad1dcd fix(proto022): clean wall-clock stop for GraphQL subscriptions; wstest earlyStop double-close
++- 72eb628b fix(deps): bump gorilla/websocket to the GO-2026-6278 fixed revision
++- db127611 fix: accept Go duration form for MUSTER_HTTP_TIMEOUT and warn on invalid values (QA-MUSTER-045)
++- e5508a73 fix: enforce requestBody.required correctly in generated write commands (QA-MUSTER-036, fix round 2)
++- dd177d55 fix: enforce requestBody.required in generated write commands (QA-MUSTER-036)
++- 946d1480 fix(cli): suppress usage block on runtime errors for grpc and protocol graphql; assert all five surfaces (REVIEW-MUSTER-32)
++- 24150804 fix(test): synchronize test-harness output capture and pkg/client retry tests under -race. Addresses RELEASE-026.
++- f0b97c6c fix(mcp): flush final stdio reply before EOF shutdown. Addresses REVIEW-MUSTER-13.
++- b417a203 fix(mcp): flush final stdio reply before EOF shutdown. Addresses REVIEW-MUSTER-13.
++- db07ea98 fix(mcp): close error_class gaps — upstream, auth, unobserved tool calls (OBS-MUSTER-008)
++- 96af0330 fix(daemon): make metrics bind failure operator-visible (QA-MUSTER-053)
++- 582b68d7 fix(qa-harness): QA-MUSTER-13-R2 upgrade cell provisions libseccomp-dev+pkg-config on clean agents — evidence
++- 65c34669 fix(generator): QA-MUSTER-041 form-encoded/multipart bodies now generate body flags + MCP schema — no silent drops
++- c1932a84 fix(mcp-server): QA-MUSTER-055 TestBinaryExecution_ContextTimeout asserts deterministic teardown property instead of 2s wall clock
++- b91741ae fix(client): gate non-idempotent replay behind explicit opt-in
++- 413d555f fix(client): never replay non-idempotent requests on retry
++- 315143ab fix(openapi): handle writer errors in WriteValidationWarning (CI errcheck)
++- bd211246 fix(mcp): warn-and-continue on schema validation errors so real-world specs start
++- 56e0332a fix(daemon): keep the Windows start guard attributable while held
++- 80ea85b5 fix(config): stop deriving Windows config paths from unset env vars
++- 3cf3e2bd fix(builtin): check the close error in the torn-store probe
++- e349157f fix: retry transient HTTP failures on request and generated commands
++- f057e43b fix(builtin): warn on a torn command store from the meta-command path. Addresses QA-MUSTER-043.
++- 8644b0cc fix: refuse a second daemon start on a live socket with a shared pre-bind lock. Addresses QA-MUSTER-035.
++- 887c2057 fix(generate): explicit --base-url outranks the spec servers[0]. Addresses REVIEW-MUSTER-28.
++- 5c65160f fix(tenant): resolve the active tenant from one store in every reader
++- 891c8de1 fix(builtin): mount grpc under protocol so protocol --help lists every adapter
++- 7d27689c fix(builtin): mount grpc under protocol and correct the two-level adapter docs
++- f194761a fix(cmdstore): report a torn persisted store instead of silently dropping generated commands
++- 34432f47 fix(repo): scope the .gitignore SKILL.md rule to the repo root
++- 1a760b8f fix(cli): load persisted commands when a word follows the -- separator
++- 18d5a54a fix(daemon): single v prefix in usage header. Addresses QA-MUSTER-032.
++- b5cddc54 fix: correct OBS-MUSTER-4 documentation residue
++- 97645c5c fix(generator): avoid reserved flag collisions
++- 39f8ef10 fix: repair atomic release package mapping
++- 3c172183 fix: finish cross-platform release gates
++- fa03f9fa fix: isolate config tests from shared temp dirs; Addresses QA-MUSTER-031.
++- fc6bb55f fix: make cross-platform release gates portable
++- 5991dda2 fix: handle daemon readiness response body close errors. Addresses RELEASE-019.
++- a3e62c86 fix: finish deterministic table ordering. Addresses DF-MUSTER-6-R3.
++- 6528096f fix: stabilize cmdstore table rendering. Addresses DF-MUSTER-6-R2.
++- d6206532 fix: stabilize table column ordering. Addresses DF-MUSTER-6.
++- 8d8def9b fix: add missing godebug module requirement. Addresses QA-MUSTER-030.
++- 22be6496 fix: wire daemon audit events for OBS-MUSTER-2-R3
++- fd954d9c fix: wire OBS-MUSTER-2 audit metrics and race-safe test
++- 9524f6f2 fix(deployments): hardened stack runs a long-lived daemon and a real healthcheck (QA-MUSTER-029 acceptance)
++- 7d09295c fix(deps): remediate called vulnerabilities
++- aca03c0a fix: Carter r2 P0/P1/P2 — executable release path, honest readiness, seccomp clone3, lint (RELEASE-015, QA-MUSTER-029, OBS-MUSTER-6)
++- 831d19a3 fix(deps): remediate called vulnerabilities
++- 14449b1f fix(deploy): CMD-prefix the security-stack healthcheck, gate compose parsing
++- 6ed35918 fix(ops): repair hardened compose healthcheck
++- 71c44243 fix(makefile): dedupe bench target (REVIEW-MUSTER-BENCH-20261027)
++- 625c354f fix: add openapi-daemon to Dockerfile (all three binaries now shipped)
++- 50559e62 fix(test): accept proxy errors in DNS failure test under network-cut conditions
++- 4e363254 fix(audit): enforce retention and bound newest reads. Addresses DOC-15.
++- 5d74a104 fix(audit): resolve the full nested command path on the failure path
++- 334c1953 fix(audit): keep retention O(1) so bounded --limit reads stay bounded
++- 6e5c0600 fix(audit): enforce retention and bound newest reads. Addresses DOC-15.
++- b14e746f fix(build): repair cross-platform script entry points. Addresses QA-MUSTER-20.
++- 3a86f855 fix(build): repair cross-platform script entry points. Addresses QA-MUSTER-20.
++- 082ee687 fix(daemon): isProcessRunning excludes zombie processes (QA-MUSTER-21)
++- e804a785 fix(audit): `audit show --limit N` returns the newest N, not the oldest (DF-050-R2)
++- 43752d08 fix(test): split stdout/stderr in TestCLI_VersionCommand (QA-MUSTER-8-R2)
++- 5e427c24 fix: redact URL-embedded credentials from audit sink
++- 7cb5f306 fix: prevent MCP Run shutdown wedge. Addresses QA-MUSTER-19-R2.
++- a086dc00 fix(request): percent-encode query parameter values
++- e49c0635 fix(cli): persist spec parameter positions and support authenticated spec URLs
++- 9a516992 fix(generator): survive flag-name collisions in generated commands
++- f848499a fix(demo): render colors in Summary Passed/Failed lines
++- de9f2f9b fix(audit): populate User field from actor.id (DF-055)
++- 50f16e08 fix: audit log records actual subcommand path on ExecuteContext failure
++- a795cc28 fix: gofmt trailing whitespace on cmd/openapi-cli/main.go (tick 846)
++- f803684e fix(audit): remove duplicate LogCommand call and fix success flag
++- fe07a783 fix(audit): snake_case audit wire shape + non-blank event_type
++- 71bfe915 fix(platform): handle raw keyring 'not found' errors in LinuxKeychain.Retrieve
++- 530c58db fix(auth): translate secret-service keyring not-found to ErrNotFound
++- a9c7f6e9 fix: SecretServiceKeyring.searchItem uses Service.SearchItems (not Collection)
++- c6eca0fd fix(test): skip keychain tests when Secret Service is non-functional (QA-MUSTER-18)
++- 68f7d936 fix(audit): audit show/log render newest-first with action+level columns (DF-050)
++- ee8fe3ab fix(audit): remove top-level Success field, use nested Result.Success
++- b8ba0232 fix(soap): render integer-valued floats as plain decimals, not scientific notation
++- 50aea846 fix(soap): qualify payload root with schema namespace + fix integer rendering
++- e84fccd1 fix: qualify the SOAP payload root with its schema namespace. Addresses DF-048.
++- e31bc228 fix(readme): update demo counts to measured values (README-046)
++- 583aba9a fix: eliminate caller-deadline race in stream cancellation (PROTO-009)
++- 91a46f4b fix(demo): flask dependency check + requirements.txt (REVIEW-MUSTER-5)
++- 9c90c0ef fix(e2e): pass -spec to MCP tests after no-tools boot refusal; pin the contract
++- dcaf45ef fix: derive version from embedded build info for unstamped builds (REVIEW-MUSTER-2)
++- edaddb9a fix(ci): quarantine live-gRPC windows tests, real-pipe mcp stdin — INT-CI-005 windows residuals
++- dc51bf58 fix(mcp): refuse to start openapi-mcp with no tools instead of an empty tools/list
++- bcba03e7 fix(ci): deterministic windows tests — INT-CI-004B ratelimit poll + mcp bounded wait
++- adb57e4d fix(ci): windows go test crashes — INT-CI-004 windows leg
++- 8843cc5b fix(test): skip real-upgrade test in tagless synced trees — QA-MUSTER-17
++- ec20cdbc fix(ci): best-effort SARIF upload on private repo — INT-CI-004 docker leg
++- 12c21cba fix(ci): transcript caller-stop + golden CRLF for cross-platform tests
++- fa37dc58 fix(ci): cross-platform test isolation for Windows/macOS
++- 870591ec fix(tests): isolate UserConfigFilePath tests from platform-specific home dirs
++- 46414961 fix(tests): per-uid command-cache path + per-run e2e build dirs (QA-MUSTER-10)
++- b62fb1cb fix(wasm): make demo transform.wasm a real WASI stdin/stdout command filter
++- 0699588b fix(exploits/wasm): drop wasmtime-go CGO dependency — fresh-install build fix (QA-MUSTER-12)
++- fd037318 fix(daemon): cross-platform SysProcAttr for Windows build
++- 3611eef3 fix: drop the token-file hint from the daemon's start, proxy and status banners. Addresses DF-047.
++- e4c5bbd3 fix(mcp): bound stdin message size and survive oversized messages. Addresses DF-046.
++- 7890ac1d fix: sanitize MCP tool names to the conventional pattern and preserve path-param mapping. Addresses DF-033.
++- 3fa3cf1a fix: structured MCP tools/call error and response content. Addresses DF-038.
++- b64c738c fix: preserve protocol version and response headers in cached 2xx responses. Addresses DF-041.
++- 7686559f fix(mcp): path-item-level path params reach tool inputSchema (DF-034 round 2)
++- 7ca97ecf fix(mcp): advertise path template params in templated tool inputSchema (DF-034)
++- 6e44888a fix(build): stamp Docker release images and normalize empty version stamps
++- f377600f fix(cmdstore): mask persisted credential output. Addresses DF-043.
++- f7541169 fix(deploy): allow compose host port overrides. Addresses QA-MUSTER-5.
++- b79506c5 fix(lint): clear unchecked write diagnostics. Addresses QA-MUSTER-7.
++- a5e9b2e0 fix(git): ship the repository pre-commit guard. Addresses HOOK-001.
++- ca837b2a fix(mcp): advertise tools capability and version. Addresses DF-032.
++- d17cabf1 fix: align release metadata with module
++- 3e8d1256 fix: suppress MCP notification responses
++- e2f987d0 fix: align release metadata with module
++- 328ac554 fix: preserve client middleware on replacement. Addresses DF-042.
++- a3719bd5 fix: mask session API keys in generated output. Addresses DF-039.
++- d8764293 fix(PROTO-019): attach request bodies for any method, not just POST/PUT/PATCH
++- ccfb0992 fix(DF-035): make Makefile git stamp fallback safe in zero-commit repos
++- 478798c7 fix(df-028): sandbox ambient-HOME store leak in generate_test.go
++- e397e7a9 fix(aud-001): unify audit sink path between command hook and audit events
++- 73b22fb6 fix(df-024): resolve aliases, webhook name-or-id, audit emit, mtls location
++- 8b3f351f fix(df-025): allow endpoint-only jsonrpc invocation without --doc
++- 164f5d2a fix(df-026): resolve relative proto file against first declared dir=
++- dc36ca9a fix(config): persist profile switch, honor MUSTER_PROFILE, add global --profile flag. Addresses DF-022.
++- ec67cf2a fix(tenant): accept persisted tenants when profiles exist (DF-021)
++- 7d29a2b7 fix: systemd unit ExecStarts reference binaries and flags that do not exist
++- b4ffd160 fix: silence usage on runtime errors in generated and reloaded commands.
++- e7728242 fix: persisted-command loader honors --output and consumes --raw locally
++- 7f366c9c fix(generate): resolve relative server URLs against the spec fetch URL; document --base-url
++- 4bc86b2c fix(platform): make seccomp an opt-in build tag so fresh systems build without libseccomp-dev
++- 8e57d048 fix(demo): suites resolve repo-root binaries and fail loudly. Addresses DEMO-1.
++- c7c621d1 fix(compose): provide a default service profile.
++- 4bf57e31 fix(test): isolate CLI integration test from user's real command store. Addresses DF-013.
++- 62cea1ed fix: bump golang.org/x/crypto v0.55.0 -> v0.56.0 (GO-2026-6355/6354 ssh DoS) (DEPS-003)
++- 07df9a92 fix: spec-provider advertises its own URL and reads PORT env (DF-MUSTER-5) [ci skip]
++- dc3fd363 fix: add --body/-b raw JSON flag to typed generated commands (DF-MUSTER-5) [ci skip]
++- 30de4142 fix: README quick-start dead ends + single error print (DF-MUSTER-4) [ci skip]
++- 04fc6db2 fix: make validate green — handle 8 errcheck findings (DF-MUSTER-3) [ci skip]
++- 905f6f9a fix: MCP server resolves base URL from spec servers[] (DF-MUSTER-1) [ci skip]
++
++## Breaking changes
++
++- db2f4ac3 board(muster): RELEASE-014 pass 28 — NO-GO held, candidate re-anchored to 3b338108
++- f0fba661 docs(releng): re-anchor the readiness sweep to tip 188758b4 -> 9d38b44a
++- ac44b4f0 releng: record muster pass-8 terminal-CI delta (NO-GO)
++- 35cce8f7 releng(muster): pass-2 re-certification — NO-GO for v0.2.0 at fed18fa4
++
++## Other changes
++
++872 other non-merge commits (chore, docs, test, ci, board, qa, ops, evidence, demo and ticket-tagged subjects). Full list: `git log --oneline v0.1.1..v0.2.0`.
++
++## Install
++
++- Scripted: `scripts/install.sh` from this repository downloads the
++  release archive for the detected platform from the GitHub release
++  (set `VERSION=v0.2.0` to pin; default `latest`).
++- Direct, version-pinned:
++  `https://github.com/wojons/muster/releases/download/v0.2.0/muster-v0.2.0-<os>-<arch>.tar.gz`
++  (`.zip` on Windows) plus `checksums.txt`; verify with
++  `sha256sum -c checksums.txt`.
++- Build from source per README.md (Go 1.26.11+, `make build`).
++
++## Known issues
++
++None known at publication time.
+diff --git a/scripts/release-notes.sh b/scripts/release-notes.sh
+new file mode 100755
+index 00000000..f4bf314c
+--- /dev/null
++++ b/scripts/release-notes.sh
+@@ -0,0 +1,160 @@
++#!/usr/bin/env bash
++# Deterministic release-notes renderer.
++#
++# Usage: scripts/release-notes.sh [RANGE]
++#   RANGE defaults to v0.2.0..HEAD; accepts any git range (A..B) or a single
++#   ref (renders notes for all history reachable from it).
++#
++# Output: a markdown release body on stdout. Deterministic — no timestamps,
++# no locale-dependent ordering (LC_ALL=C), stable classification.
++#
++# FAIL-CLOSED: exits nonzero and writes NOTHING to stdout when the range is
++# invalid, contains no non-merge commits, or the rendered notes would be
++# empty / placeholder-only (no feat and no fix commits to report).
++set -euo pipefail
++export LC_ALL=C
++
++RANGE=${1:-v0.2.0..HEAD}
++
++# Hard validation: git log must resolve the range.
++git log --no-merges --format='%h' -1 "$RANGE" >/dev/null || {
++    echo "release-notes: invalid or empty commit range '$RANGE'" >&2
++    exit 2
++}
++
++# Right-hand ref for the install URLs: a version tag if the range ends at one,
++# otherwise the resolved short sha of the tip.
++TO_REF=${RANGE##*..}
++TO_SHA=$(git rev-parse --short "$TO_REF")
++TO_COMMIT=$(git rev-parse --verify "$TO_REF^{commit}")
++if [[ "$TO_REF" == v* ]] && git show-ref --tags --dereference | awk '{print $1}' | grep -qx "$TO_COMMIT"; then
++    TO_LABEL=$TO_REF
++else
++    TO_LABEL=$TO_SHA
++fi
++
++# Parse + classify + render in one deterministic python pass.
++RENDERED=$(RANGE="$RANGE" TO_LABEL="$TO_LABEL" python3 - <<'PYEOF'
++import os
++import re
++import subprocess
++import sys
++
++rng = os.environ["RANGE"]
++to_label = os.environ["TO_LABEL"]
++
++raw = subprocess.run(
++    ["git", "log", "--no-merges", "--format=%h%x09%s%x09%b%x1e", rng],
++    capture_output=True, text=True, check=True).stdout
++
++TYPE_RE = re.compile(r"^([A-Za-z]+)(\([^)]*\))?!?:\s*(.*)$")
++BREAKING_BODY_RE = re.compile(r"BREAKING[ -]CHANGE", re.IGNORECASE)
++
++feat, fix, breaking, other = [], [], [], []
++for entry in raw.split("\x1e"):
++    entry = entry.strip("\n")
++    if not entry.strip():
++        continue
++    lines = entry.split("\n", 1)
++    hdr = lines[0]
++    body = lines[1] if len(lines) > 1 else ""
++    # %b starts on the SAME line as %s: hdr is "<sha>\t<subject>\t<body line 1>".
++    parts = hdr.split("\t", 2)
++    sha, subject = parts[0], parts[1]
++    if len(parts) > 2:
++        body = parts[2] + "\n" + body
++    m = TYPE_RE.match(subject)
++    kind = m.group(1).lower() if m else None
++    if kind is None:
++        # Colon-less subjects: accept a bare leading fix/feat word (e.g.
++        # "Fix config watcher shutdown determinism") so real fixes are not
++        # silently filed under Other.
++        if re.match(r"^[Ff]ix\b", subject):
++            kind = "fix"
++        elif re.match(r"^[Ff]eat\b", subject):
++            kind = "feat"
++    is_breaking = (m is not None and "!:" in subject) or bool(BREAKING_BODY_RE.search(body))
++    if kind == "feat":
++        feat.append((sha, subject))
++    elif kind == "fix":
++        fix.append((sha, subject))
++    else:
++        other.append((sha, subject))
++    if is_breaking:
++        breaking.append((sha, subject))
++
++out = []
++out.append("# Release notes — %s" % rng)
++out.append("")
++out.append("Census: %d non-merge commits (feat=%d, fix=%d, other=%d)." %
++           (len(feat) + len(fix) + len(other), len(feat), len(fix), len(other)))
++out.append("")
++
++out.append("## Highlights")
++out.append("")
++if feat:
++    for sha, subject in feat:
++        out.append("- %s %s" % (sha, subject))
++else:
++    out.append("No feature-level commits in this range.")
++out.append("")
++
++out.append("## Fixes")
++out.append("")
++for sha, subject in fix:
++    out.append("- %s %s" % (sha, subject))
++out.append("")
++
++out.append("## Breaking changes")
++out.append("")
++if breaking:
++    for sha, subject in breaking:
++        out.append("- %s %s" % (sha, subject))
++else:
++    out.append("None found in this range.")
++out.append("")
++
++out.append("## Other changes")
++out.append("")
++out.append("%d other non-merge commits (chore, docs, test, ci, board, qa, ops, "
++           "evidence, demo and ticket-tagged subjects). Full list: "
++           "`git log --oneline %s`." % (len(other), rng))
++out.append("")
++
++out.append("## Install")
++out.append("")
++out.append("- Scripted: `scripts/install.sh` from this repository downloads the")
++out.append("  release archive for the detected platform from the GitHub release")
++out.append("  (set `VERSION=%s` to pin; default `latest`)." % to_label)
++out.append("- Direct, version-pinned:")
++out.append("  `https://github.com/wojons/muster/releases/download/%s/muster-%s-<os>-<arch>.tar.gz`" % (to_label, to_label))
++out.append("  (`.zip` on Windows) plus `checksums.txt`; verify with")
++out.append("  `sha256sum -c checksums.txt`.")
++out.append("- Build from source per README.md (Go 1.26.11+, `make build`).")
++out.append("")
++
++out.append("## Known issues")
++out.append("")
++out.append("None known at publication time.")
++out.append("")
++
++text = "\n".join(out)
++
++# Fail-closed validation: reject empty or placeholder-only bodies.
++if not text.strip():
++    sys.exit(4)
++if not feat and not fix:
++    sys.exit(5)
++if not [l for l in out if re.match(r"^- [0-9a-f]{7,} ", l)]:
++    sys.exit(4)
++
++sys.stdout.write(text)
++PYEOF
++) || {
++    rc=$?
++    echo "release-notes: fail-closed validation refused (exit $rc) — no output written" >&2
++    exit "$rc"
++}
++
++# Only print (→ the caller's output file) after validation passed.
++printf '%s\n' "$RENDERED"

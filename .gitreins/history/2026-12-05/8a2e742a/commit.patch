@@ -1,0 +1,416 @@
+commit 7179acec73ca3f91973f9fa07d006970a75b80e8
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Sat Dec 5 09:42:30 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Sat Dec 5 09:42:30 2026 -0500
+
+    fix(release): repair install.sh owner/asset/extract/binary and retire bare-asset docs (RELEASE-033)
+    
+    install.sh targeted anomalyco/muster (404), built a nonexistent
+    muster-latest-<platform> asset for VERSION=latest, extracted without
+    stripping the archive's top-level directory, and installed a binary
+    name ("muster") the archives never contained. It now resolves VERSION=latest
+    to the newest tagged release that actually ships assets via the GitHub
+    releases API (fails with a clear message when a release has no assets),
+    downloads muster-v<version>-<os>-<arch>.tar.gz + checksums.txt, verifies
+    sha256 (sha256sum/shasum fallback), extracts with --strip-components=1, and
+    installs the real binaries (openapi-cli by default; openapi-mcp/openapi-daemon
+    opt-in via COMPONENTS/--components), with INSTALL_DIR/--install-dir so tests
+    need no sudo. docs/guides/troubleshooting.md's bare-asset
+    releases/latest/download/openapi-cli-linux-amd64 curl (404) is replaced with
+    the installer-based fallback.
+    
+    Smoke: VERSION=v0.2.0 in a fresh temp dir downloaded the tarball, verified
+    sha256 4b7d5651..., extracted, and installed openapi-cli which prints
+    "openapi-cli version v0.2.0 (5109be58)"; VERSION=latest resolves to v0.2.0.
+    Full transcript: releng/install-smoke-RELEASE-033.log.
+    
+    ch:trace: wave=muster-foreman-2026-12-05-14-29-13 row=RELEASE-033 test=install-smoke-v0.2.0 evidence=releng/install-smoke-RELEASE-033.log commit=this-commit
+    
+    Co-authored-by: Alexis Okuwa <wojonstech@gmail.com>
+---
+ docs/_build/guides/troubleshooting.html |  19 ++-
+ docs/guides/troubleshooting.md          |  12 +-
+ releng/install-smoke-RELEASE-033.log    |  52 ++++++++
+ scripts/install.sh                      | 230 ++++++++++++++++++++++++++------
+ 4 files changed, 262 insertions(+), 51 deletions(-)
+
+diff --git a/docs/_build/guides/troubleshooting.html b/docs/_build/guides/troubleshooting.html
+index 0b8312ae..4c2ac21f 100644
+--- a/docs/_build/guides/troubleshooting.html
++++ b/docs/_build/guides/troubleshooting.html
+@@ -120,19 +120,24 @@
+    chmod +x /usr/local/bin/openapi-cli</code></p>
+ </li>
+ <li>
+-<p><strong>Install to user directory</strong>:
++<p><strong>Install to user directory</strong> (no sudo needed):
+    <code>bash
+    mkdir -p ~/.local/bin
+-   curl -L https://github.com/wojons/muster/releases/latest/download/openapi-cli-linux-amd64 -o ~/.local/bin/openapi-cli
+-   chmod +x ~/.local/bin/openapi-cli
++   INSTALL_DIR=~/.local/bin bash scripts/install.sh
+    export PATH="$HOME/.local/bin:$PATH"</code></p>
+ </li>
+-<li>
+-<p><strong>Check file permissions</strong>:
++</ol>
++<p>The installer script resolves the release, verifies the download's
++   sha256 checksum, and installs the release binaries. If you need a
++   specific version, pin it with <code>VERSION=v0.2.0</code> (or newer); there is no
++   bare per-binary download asset — releases ship versioned tarballs
++   (<code>muster-v&lt;version&gt;-&lt;os&gt;-&lt;arch&gt;.tar.gz</code>), so fetching a raw binary URL
++   directly does not work.</p>
++<ol>
++<li><strong>Check file permissions</strong>:
+    <code>bash
+    ls -la /usr/local/bin/openapi-cli
+-   # Should show: -rwxr-xr-x</code></p>
+-</li>
++   # Should show: -rwxr-xr-x</code></li>
+ </ol>
+ <h3 id="command-not-found">Command Not Found</h3>
+ <p><strong>Error</strong>:</p>
+diff --git a/docs/guides/troubleshooting.md b/docs/guides/troubleshooting.md
+index d7d9debc..213978c1 100644
+--- a/docs/guides/troubleshooting.md
++++ b/docs/guides/troubleshooting.md
+@@ -22,14 +22,20 @@ bash: /usr/local/bin/openapi-cli: Permission denied
+    chmod +x /usr/local/bin/openapi-cli
+    ```
+ 
+-2. **Install to user directory**:
++2. **Install to user directory** (no sudo needed):
+    ```bash
+    mkdir -p ~/.local/bin
+-   curl -L https://github.com/wojons/muster/releases/latest/download/openapi-cli-linux-amd64 -o ~/.local/bin/openapi-cli
+-   chmod +x ~/.local/bin/openapi-cli
++   INSTALL_DIR=~/.local/bin bash scripts/install.sh
+    export PATH="$HOME/.local/bin:$PATH"
+    ```
+ 
++   The installer script resolves the release, verifies the download's
++   sha256 checksum, and installs the release binaries. If you need a
++   specific version, pin it with `VERSION=v0.2.0` (or newer); there is no
++   bare per-binary download asset — releases ship versioned tarballs
++   (`muster-v<version>-<os>-<arch>.tar.gz`), so fetching a raw binary URL
++   directly does not work.
++
+ 3. **Check file permissions**:
+    ```bash
+    ls -la /usr/local/bin/openapi-cli
+diff --git a/releng/install-smoke-RELEASE-033.log b/releng/install-smoke-RELEASE-033.log
+new file mode 100644
+index 00000000..d001624e
+--- /dev/null
++++ b/releng/install-smoke-RELEASE-033.log
+@@ -0,0 +1,52 @@
++# RELEASE-033 install smoke test — 2026-12-05T14:41:18Z
++# repo: github.com/wojons/muster @ base 6d865d6d (worktree wt/RELEASE-033)
++# command: VERSION=v0.2.0 INSTALL_DIR=/tmp/muster-smoke-RELEASE-033.egY3LI/bin bash scripts/install.sh
++# fresh temp dir: /tmp/muster-smoke-RELEASE-033.egY3LI
++
++++ cd /home/kara/worktrees/muster-RELEASE-033
++++ VERSION=v0.2.0
++++ INSTALL_DIR=/tmp/muster-smoke-RELEASE-033.egY3LI/bin
++++ bash scripts/install.sh
++Installing muster components: openapi-cli
++Detected platform: linux-amd64
++Downloading muster-v0.2.0-linux-amd64.tar.gz and checksums.txt...
++Checksum verified: muster-v0.2.0-linux-amd64.tar.gz matches 4b7d56519dc2c41af0f4c1c238671ebe43b1c4a89088990a4fced4ac1da652d3
++Extracting...
++Installing openapi-cli -> /tmp/muster-smoke-RELEASE-033.egY3LI/bin/
++Installed: openapi-cli
++openapi-cli version v0.2.0 (5109be58)
++Done. Installed: openapi-cli into /tmp/muster-smoke-RELEASE-033.egY3LI/bin
++++ rc=0
++++ set +x
++
++install exit code: 0
++
++== installed files ==
++total 30856
++drwxrwxr-x 2 kara kara     4096 Dec  5 09:41 .
++drwx------ 3 kara kara     4096 Dec  5 09:41 ..
++-rwxr-xr-x 1 kara kara 31584418 Dec  5 09:41 openapi-cli
++
++== openapi-cli --version ==
++openapi-cli version v0.2.0 (5109be58)
++version-exit=0
++
++== BONUS: VERSION=latest resolution check (14:41:31Z) ==
++# command: VERSION=latest INSTALL_DIR=/tmp/muster-latest-RELEASE-033.UPSA9m/bin bash scripts/install.sh
++++ cd /home/kara/worktrees/muster-RELEASE-033
++++ VERSION=latest
++++ INSTALL_DIR=/tmp/muster-latest-RELEASE-033.UPSA9m/bin
++++ bash scripts/install.sh
++Installing muster components: openapi-cli
++Resolving latest release with assets from https://api.github.com/repos/wojons/muster/releases...
++Detected platform: linux-amd64
++Downloading muster-v0.2.0-linux-amd64.tar.gz and checksums.txt...
++Checksum verified: muster-v0.2.0-linux-amd64.tar.gz matches 4b7d56519dc2c41af0f4c1c238671ebe43b1c4a89088990a4fced4ac1da652d3
++Extracting...
++Installing openapi-cli -> /tmp/muster-latest-RELEASE-033.UPSA9m/bin/
++Installed: openapi-cli
++openapi-cli version v0.2.0 (5109be58)
++Done. Installed: openapi-cli into /tmp/muster-latest-RELEASE-033.UPSA9m/bin
++++ set +x
++latest-exit=0
++openapi-cli version v0.2.0 (5109be58)
+diff --git a/scripts/install.sh b/scripts/install.sh
+index 5cc3a0ec..7e75d24c 100755
+--- a/scripts/install.sh
++++ b/scripts/install.sh
+@@ -1,63 +1,211 @@
+ #!/bin/bash
+ set -e
+ 
+-# Installation script for muster
++# Installation script for muster (github.com/wojons/muster)
++#
++# Downloads a release tarball, verifies its sha256 checksum against the
++# release's checksums.txt, and installs the selected binaries.
++#
++# Usage:
++#   curl -fsSL <raw-url>/scripts/install.sh | bash
++#   VERSION=v0.2.0 ./install.sh
++#   VERSION=latest INSTALL_DIR=~/.local/bin ./install.sh
++#   ./install.sh --install-dir ~/.local/bin --components openapi-cli,openapi-mcp
++#
++# Environment:
++#   VERSION       release tag to install ("latest" resolves the newest
++#                 tagged release that actually ships assets)   [default: latest]
++#   INSTALL_DIR   target directory for the binaries           [default: /usr/local/bin]
++#   COMPONENTS    comma-separated binaries to install         [default: openapi-cli]
+ 
+-BINARY_NAME="muster"
+-REPO="anomalyco/muster"
+-INSTALL_DIR="/usr/local/bin"
+-VERSION=${VERSION:-"latest"}
++REPO="wojons/muster"
++INSTALL_DIR="${INSTALL_DIR:-/usr/local/bin}"
++VERSION="${VERSION:-latest}"
++COMPONENTS="${COMPONENTS:-openapi-cli}"
++
++usage() {
++    sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
++}
++
++# Parse optional CLI flags (env vars keep working alongside them).
++while [ $# -gt 0 ]; do
++    case "$1" in
++        --install-dir)
++            [ $# -ge 2 ] || { echo "error: --install-dir requires a value" >&2; exit 1; }
++            INSTALL_DIR="$2"; shift 2 ;;
++        --components)
++            [ $# -ge 2 ] || { echo "error: --components requires a value" >&2; exit 1; }
++            COMPONENTS="$2"; shift 2 ;;
++        --version)
++            [ $# -ge 2 ] || { echo "error: --version requires a value" >&2; exit 1; }
++            VERSION="$2"; shift 2 ;;
++        -h|--help)
++            usage; exit 0 ;;
++        *)
++            echo "error: unknown argument: $1" >&2
++            usage >&2
++            exit 1 ;;
++    esac
++done
++
++# Resolve latest to the newest tagged release that actually ships assets.
++# The most recent release may exist with zero assets (as v0.1.1 did), so we
++# walk the release list until we find one with a downloadable tarball.
++resolve_version() {
++    echo "Resolving latest release with assets from https://api.github.com/repos/$REPO/releases..." >&2
++    local releases
++    releases=$(curl -fsSL "https://api.github.com/repos/$REPO/releases?per_page=30") \
++        || { echo "error: could not list releases for $REPO (GitHub API unreachable?)" >&2; exit 1; }
++
++# Iterate releases in API order (newest first); pick the first one that
++# has at least one muster-*.tar.gz asset. Parsed with awk (no jq/python
++# dependency): splitting on "tag_name" puts each release's own assets in
++# the same record as its tag.
++    local tag
++    tag=$(printf '%s' "$releases" | awk '
++        BEGIN { RS = "" }
++        {
++            n = split($0, parts, /"tag_name"/)
++            for (i = 2; i <= n; i++) {
++                seg = parts[i]
++                if (seg ~ /"draft"[ \t]*:[ \t]*true/ || seg ~ /"prerelease"[ \t]*:[ \t]*true/) continue
++                if (match(seg, /"[^"]*"/)) {
++                    if (seg ~ /"browser_download_url"[^}]*muster-[A-Za-z0-9._-]+\.tar\.gz/) {
++                        print substr(seg, RSTART + 1, RLENGTH - 2)
++                        exit
++                    }
++                }
++            }
++        }
++    ') || { echo "error: could not parse the GitHub releases API response" >&2; exit 1; }
++
++    if [ -z "$tag" ]; then
++        echo "error: no release of $REPO has installable assets; nothing to install." >&2
++        echo "       Check https://github.com/$REPO/releases and install a versioned" >&2
++        echo "       release explicitly, e.g.: VERSION=v0.2.0 $0" >&2
++        exit 1
++    fi
++    echo "$tag"
++}
++
++# Normalize "0.2.0" -> "v0.2.0"; pass tags through untouched.
++normalize_version() {
++    case "$1" in
++        v*) echo "$1" ;;
++        *) echo "v$1" ;;
++    esac
++}
+ 
+-# Detect platform
+ detect_platform() {
+-    local os=$(uname -s | tr '[:upper:]' '[:lower:]')
+-    local arch=$(uname -m)
+-    
++    local os arch
++    os=$(uname -s | tr '[:upper:]' '[:lower:]')
++    arch=$(uname -m)
++
+     case "$arch" in
+-        x86_64) arch="amd64" ;;
++        x86_64|amd64) arch="amd64" ;;
+         aarch64|arm64) arch="arm64" ;;
+-        *) echo "Unsupported architecture: $arch"; exit 1 ;;
++        *) echo "Unsupported architecture: $arch" >&2; exit 1 ;;
++    esac
++
++    case "$os" in
++        darwin|linux) ;;
++        *)
++            echo "error: this installer does not support OS '$os'." >&2
++            echo "       Windows users: download muster-<version>-windows-<arch>.zip from" >&2
++            echo "       https://github.com/$REPO/releases and unpack it manually." >&2
++            exit 1 ;;
+     esac
+-    
++
+     echo "${os}-${arch}"
+ }
+ 
+-# Download release
+-download_release() {
+-    local version=$1
+-    local platform=$2
+-    local url
+-    
+-    if [ "$version" = "latest" ]; then
+-        url="https://github.com/$REPO/releases/latest/download/${BINARY_NAME}-${version}-${platform}.tar.gz"
++sha256_verify() {
++    local file=$1 expected=$2
++    local actual
++    if command -v sha256sum >/dev/null 2>&1; then
++        actual=$(sha256sum "$file" | awk '{print $1}')
++    elif command -v shasum >/dev/null 2>&1; then
++        actual=$(shasum -a 256 "$file" | awk '{print $1}')
+     else
+-        url="https://github.com/$REPO/releases/download/${version}/${BINARY_NAME}-${version}-${platform}.tar.gz"
++        echo "error: need sha256sum or shasum to verify the download" >&2
++        exit 1
++    fi
++    if [ "$actual" != "$expected" ]; then
++        echo "error: checksum mismatch for $file" >&2
++        echo "  expected: $expected" >&2
++        echo "  actual:   $actual" >&2
++        exit 1
+     fi
+-    
+-    echo "Downloading from $url..."
+-    curl -fsSL "$url" -o "/tmp/${BINARY_NAME}.tar.gz"
+-}
+-
+-# Install
+-install_binary() {
+-    echo "Installing to $INSTALL_DIR..."
+-    tar -xzf "/tmp/${BINARY_NAME}.tar.gz" -C /tmp/
+-    sudo install -m 755 "/tmp/${BINARY_NAME}" "$INSTALL_DIR/"
+-    rm -f "/tmp/${BINARY_NAME}.tar.gz" "/tmp/${BINARY_NAME}"
+ }
+ 
+-# Main
+ main() {
+-    echo "Installing $BINARY_NAME..."
+-    
++    echo "Installing muster components: $COMPONENTS"
++
++    if [ "$VERSION" = "latest" ]; then
++        VERSION=$(resolve_version)
++    fi
++    VERSION=$(normalize_version "$VERSION")
++
+     PLATFORM=$(detect_platform)
+     echo "Detected platform: $PLATFORM"
+-    
+-    download_release "$VERSION" "$PLATFORM"
+-    install_binary
+-    
+-    echo "✓ $BINARY_NAME installed successfully!"
+-    echo "  Run '$BINARY_NAME --help' to get started"
++
++    ASSET="muster-${VERSION}-${PLATFORM}.tar.gz"
++    BASE_URL="https://github.com/$REPO/releases/download/${VERSION}"
++    WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/muster-install.XXXXXX")
++    trap 'rm -rf "$WORK_DIR"' EXIT
++
++    echo "Downloading $ASSET and checksums.txt..."
++    curl -fsSL "$BASE_URL/$ASSET" -o "$WORK_DIR/$ASSET"
++    curl -fsSL "$BASE_URL/checksums.txt" -o "$WORK_DIR/checksums.txt"
++
++    EXPECTED=$(awk -v asset="$ASSET" '$2 == asset {print $1}' "$WORK_DIR/checksums.txt")
++    if [ -z "$EXPECTED" ]; then
++        echo "error: $ASSET not listed in checksums.txt for $VERSION" >&2
++        exit 1
++    fi
++    sha256_verify "$WORK_DIR/$ASSET" "$EXPECTED"
++    echo "Checksum verified: $ASSET matches $EXPECTED"
++
++    echo "Extracting..."
++    # Archives carry a top-level directory (muster-vX.Y.Z-<os>-<arch>/);
++    # strip it so the binaries land directly in the extraction dir.
++    tar -xzf "$WORK_DIR/$ASSET" -C "$WORK_DIR" --strip-components=1
++
++    mkdir -p "$INSTALL_DIR"
++    SUDO=""
++    if [ ! -w "$INSTALL_DIR" ]; then
++        if command -v sudo >/dev/null 2>&1; then
++            SUDO="sudo"
++        else
++            echo "error: $INSTALL_DIR is not writable and sudo is unavailable." >&2
++            echo "       Re-run with INSTALL_DIR=<writable-dir> (e.g. \$HOME/.local/bin)." >&2
++            exit 1
++        fi
++    fi
++
++    INSTALLED=""
++    OLDIFS=$IFS
++    IFS=","
++    for component in $COMPONENTS; do
++        IFS=$OLDIFS
++        component=$(echo "$component" | tr -d '[:space:]')
++        [ -z "$component" ] && continue
++        if [ ! -f "$WORK_DIR/$component" ]; then
++            echo "error: component '$component' not found in $ASSET" >&2
++            echo "       Archive contains: $(ls "$WORK_DIR" | tr '\n' ' ')" >&2
++            exit 1
++        fi
++        echo "Installing $component -> $INSTALL_DIR/"
++        $SUDO install -m 0755 "$WORK_DIR/$component" "$INSTALL_DIR/$component"
++        INSTALLED="$INSTALLED $component"
++    done
++    IFS=$OLDIFS
++
++    echo "Installed:$INSTALLED"
++    for component in $INSTALLED; do
++        "$INSTALL_DIR/$component" --version 2>/dev/null || true
++    done
++    echo "Done. Installed:$INSTALLED into $INSTALL_DIR"
+ }
+ 
+ main "$@"
