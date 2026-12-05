@@ -35,10 +35,10 @@
       "worker_commit": "9cc2c97de03d876d25c7a03130e58b4623e56e7d (pre-rebase)",
       "product_commit": "897898df55d04a41b19326b9325e6ccebc459233 (rebased tip, merged ff)",
       "integrated_commit": "897898df55d04a41b19326b9325e6ccebc459233",
-      "verdict": "judge run 9f992ebc (pass_class=judged, zai lane, tree 897898df)",
+      "verdict": "judge run 9f992ebc (PASS at tree 897898df); close judge run f480c547 (PASS at live tip 5bda430f, board commit only differs); task-complete re-grade run d2e4ebea (PASS, one uncovered failure path flagged: a TCP listener bind error is not retried)",
       "gates": "gofmt clean; go vet ./pkg/client/ clean; go test -short -count=1 ./pkg/client/ ok (5.2s); env GOOS=windows go vet ./pkg/client/ clean; TestBindDualStackLoopback_{RetriesPastForbiddenUDPPorts,ExhaustsAttempts,BindsRealPair} PASS",
-      "ci_arm": "Cross-Platform Tests run 47563437411 at 897898df completed success; a same-sha rerun was dispatched via `gh run rerun 47563437411` to produce the second consecutive green observation the acceptance criteria demand. Row stays in_progress until that second run is green.",
-      "state": "judged-pending-ci"
+      "ci_arm": "Cross-Platform Tests run 47563437411 at 897898df: two consecutive green attempts (original + `gh run rerun`), every job success including Test windows-latest, Platform-Specific Tests (Windows-Credential) and the ubuntu/macos matrix legs.",
+      "state": "closed"
     }
   ],
   "independence": "disjoint write seams: INT-CI-020 touches pkg/client Go tests only; INT-DOCS-071 touches docs/**/*.md and their four tracked generated pages. No depends_on edge between the rows. docs/_build/index.html was not regenerated, so the shared generated-index seam never collided.",
@@ -47,5 +47,5 @@
     "dogfood_lane_owed": ["DF-063-R2"],
     "ci_health_at_open": "origin/main 9043dfc1: CI success, Cross-Platform Tests success, Build success, Docker Build in_progress (pending, not a failure)"
   },
-  "finished_at": null
+  "finished_at": "2026-12-05T20:36:27Z"
 }
