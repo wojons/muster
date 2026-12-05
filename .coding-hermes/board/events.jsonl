@@ -1339,3 +1339,4 @@
 {"id":1795164467717878382,"timestamp":"2026-12-05 15:06:07.801067","event_type":"task_created","task_id":"INT-DOCS-070","actor":"foreman","detail":"{\"id\":\"INT-DOCS-070\",\"status\":\"pending\"}"}
 {"id":1795164467717878383,"timestamp":"2026-12-05 18:56:30.93377","event_type":"task_completed","task_id":"INT-DOCS-070","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"d4691ba4\"}"}
 {"id":1795164467717878384,"timestamp":"2026-12-05 19:00:45.145213","event_type":"task_created","task_id":"INT-DOCS-071","actor":"foreman","detail":"{\"id\":\"INT-DOCS-071\",\"status\":\"pending\"}"}
+{"id":1795164467717878385,"timestamp":"2026-12-05 19:19:53.359064","event_type":"task_created","task_id":"INT-CI-020","actor":"foreman","detail":"{\"id\":\"INT-CI-020\",\"status\":\"pending\"}"}
