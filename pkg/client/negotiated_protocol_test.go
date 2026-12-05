@@ -425,6 +425,76 @@ func TestNegotiatedProtocol_HTTP3IsObservedFromTheResponse(t *testing.T) {
 	assert.Contains(t, string(body), `"server_proto":"HTTP/3.0"`, "the peer's own echo travels in the response")
 }
 
+// dualStackBindAttempts bounds how many TCP/UDP port pairs
+// bindDualStackLoopback tries before reporting failure.
+const dualStackBindAttempts = 20
+
+// dualStackBinding is one loopback endpoint bound for both transports on the
+// same port number.
+type dualStackBinding struct {
+	ln net.Listener
+	pc *net.UDPConn
+}
+
+// bindDualStackLoopback draws a TCP port from the OS and binds a UDP socket on
+// the same number, retrying on a fresh port when that UDP bind is refused.
+//
+// The retry exists for hosts that reserve part of the ephemeral range: a
+// windows-latest runner rejects a UDP bind inside its exclusion zone with
+// WSAEACCES ("An attempt was made to access a socket in a way forbidden by its
+// access permissions"), which hard-failed the HTTP/3 leg for one unlucky port
+// (INT-CI-020). Every attempt still keeps the QA-MUSTER-063 property — both legs
+// derive from ONE TCP-chosen number — because a refused UDP bind closes that
+// attempt's TCP listener before the next number is drawn, so the pair handed
+// back always agrees.
+func bindDualStackLoopback(
+	attempts int,
+	listenTCP func() (net.Listener, error),
+	listenUDP func(*net.UDPAddr) (*net.UDPConn, error),
+) (dualStackBinding, error) {
+	if attempts < 1 {
+		attempts = 1
+	}
+
+	var lastErr error
+	for attempt := 1; attempt <= attempts; attempt++ {
+		ln, err := listenTCP()
+		if err != nil {
+			return dualStackBinding{}, fmt.Errorf("tcp listener (attempt %d of %d): %w", attempt, attempts, err)
+		}
+
+		tcpAddr, ok := ln.Addr().(*net.TCPAddr)
+		if !ok {
+			_ = ln.Close()
+			closeErr := fmt.Errorf("tcp listener address %q is not a *net.TCPAddr", ln.Addr().String())
+			lastErr = closeErr
+			continue
+		}
+
+		pc, err := listenUDP(&net.UDPAddr{IP: tcpAddr.IP, Port: tcpAddr.Port})
+		if err == nil {
+			return dualStackBinding{ln: ln, pc: pc}, nil
+		}
+
+		// This number is not usable for UDP on this host. Release the TCP
+		// listener so the next attempt draws a different port instead of
+		// re-testing the same one.
+		lastErr = err
+		_ = ln.Close()
+	}
+
+	return dualStackBinding{}, fmt.Errorf(
+		"no port usable for both TCP and UDP after %d attempts: %w", attempts, lastErr)
+}
+
+// netListenLoopbackTCP draws an ephemeral loopback TCP port.
+func netListenLoopbackTCP() (net.Listener, error) { return net.Listen("tcp", "127.0.0.1:0") }
+
+// netListenLoopbackUDP binds a loopback UDP socket on the given address.
+func netListenLoopbackUDP(addr *net.UDPAddr) (*net.UDPConn, error) {
+	return net.ListenUDP("udp", addr)
+}
+
 // newDualStackFixture starts one loopback endpoint that answers over HTTP/3
 // (UDP) and over HTTP/2 (TCP) on the same port number, sharing one self-signed
 // certificate and one handler. QUIC mandates TLS 1.3, so the certificate is a
@@ -442,20 +512,17 @@ func TestNegotiatedProtocol_HTTP3IsObservedFromTheResponse(t *testing.T) {
 // number to also be free for TCP, a condition nothing reserved. An unrelated
 // process on a loaded runner could hold it, killing the fixture with
 // EADDRINUSE (QA-MUSTER-063). Deriving both legs from the TCP binding removes
-// that dependency entirely. The residual window — another process taking the
-// number for UDP between the two binds — is microseconds wide; if it ever
-// fires, the require below reports it loudly rather than retrying against
-// platform-specific errno spellings.
+// that dependency. A host that RESERVES part of its ephemeral range for UDP
+// (windows-latest rejects such numbers with WSAEACCES) is handled by
+// bindDualStackLoopback, which redraws the port instead of failing the cell
+// (INT-CI-020).
 func newDualStackFixture(t *testing.T, handler http.Handler) *h3Fixture {
 	t.Helper()
 	cert, pool := loopbackCertificate(t)
 
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
-	require.NoError(t, err, "the HTTP/2 leg needs a TCP listener")
-	tcpAddr := ln.Addr().(*net.TCPAddr)
-
-	pc, err := net.ListenUDP("udp", &net.UDPAddr{IP: tcpAddr.IP, Port: tcpAddr.Port})
-	require.NoError(t, err, "the HTTP/3 leg needs a UDP socket on the TCP-chosen port")
+	bind, err := bindDualStackLoopback(dualStackBindAttempts, netListenLoopbackTCP, netListenLoopbackUDP)
+	require.NoError(t, err, "the HTTP/3 leg needs a UDP socket on a TCP-chosen port")
+	ln, pc := bind.ln, bind.pc
 
 	h3Server := &http3.Server{
 		Handler: handler,
