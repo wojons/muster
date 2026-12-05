@@ -120,19 +120,24 @@
    chmod +x /usr/local/bin/openapi-cli</code></p>
 </li>
 <li>
-<p><strong>Install to user directory</strong>:
+<p><strong>Install to user directory</strong> (no sudo needed):
    <code>bash
    mkdir -p ~/.local/bin
-   curl -L https://github.com/wojons/muster/releases/latest/download/openapi-cli-linux-amd64 -o ~/.local/bin/openapi-cli
-   chmod +x ~/.local/bin/openapi-cli
+   INSTALL_DIR=~/.local/bin bash scripts/install.sh
    export PATH="$HOME/.local/bin:$PATH"</code></p>
 </li>
-<li>
-<p><strong>Check file permissions</strong>:
+</ol>
+<p>The installer script resolves the release, verifies the download's
+   sha256 checksum, and installs the release binaries. If you need a
+   specific version, pin it with <code>VERSION=v0.2.0</code> (or newer); there is no
+   bare per-binary download asset — releases ship versioned tarballs
+   (<code>muster-v&lt;version&gt;-&lt;os&gt;-&lt;arch&gt;.tar.gz</code>), so fetching a raw binary URL
+   directly does not work.</p>
+<ol>
+<li><strong>Check file permissions</strong>:
    <code>bash
    ls -la /usr/local/bin/openapi-cli
-   # Should show: -rwxr-xr-x</code></p>
-</li>
+   # Should show: -rwxr-xr-x</code></li>
 </ol>
 <h3 id="command-not-found">Command Not Found</h3>
 <p><strong>Error</strong>:</p>

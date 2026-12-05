@@ -1,0 +1,52 @@
+# RELEASE-033 install smoke test — 2026-12-05T14:41:18Z
+# repo: github.com/wojons/muster @ base 6d865d6d (worktree wt/RELEASE-033)
+# command: VERSION=v0.2.0 INSTALL_DIR=/tmp/muster-smoke-RELEASE-033.egY3LI/bin bash scripts/install.sh
+# fresh temp dir: /tmp/muster-smoke-RELEASE-033.egY3LI
+
+++ cd /home/kara/worktrees/muster-RELEASE-033
+++ VERSION=v0.2.0
+++ INSTALL_DIR=/tmp/muster-smoke-RELEASE-033.egY3LI/bin
+++ bash scripts/install.sh
+Installing muster components: openapi-cli
+Detected platform: linux-amd64
+Downloading muster-v0.2.0-linux-amd64.tar.gz and checksums.txt...
+Checksum verified: muster-v0.2.0-linux-amd64.tar.gz matches 4b7d56519dc2c41af0f4c1c238671ebe43b1c4a89088990a4fced4ac1da652d3
+Extracting...
+Installing openapi-cli -> /tmp/muster-smoke-RELEASE-033.egY3LI/bin/
+Installed: openapi-cli
+openapi-cli version v0.2.0 (5109be58)
+Done. Installed: openapi-cli into /tmp/muster-smoke-RELEASE-033.egY3LI/bin
+++ rc=0
+++ set +x
+
+install exit code: 0
+
+== installed files ==
+total 30856
+drwxrwxr-x 2 kara kara     4096 Dec  5 09:41 .
+drwx------ 3 kara kara     4096 Dec  5 09:41 ..
+-rwxr-xr-x 1 kara kara 31584418 Dec  5 09:41 openapi-cli
+
+== openapi-cli --version ==
+openapi-cli version v0.2.0 (5109be58)
+version-exit=0
+
+== BONUS: VERSION=latest resolution check (14:41:31Z) ==
+# command: VERSION=latest INSTALL_DIR=/tmp/muster-latest-RELEASE-033.UPSA9m/bin bash scripts/install.sh
+++ cd /home/kara/worktrees/muster-RELEASE-033
+++ VERSION=latest
+++ INSTALL_DIR=/tmp/muster-latest-RELEASE-033.UPSA9m/bin
+++ bash scripts/install.sh
+Installing muster components: openapi-cli
+Resolving latest release with assets from https://api.github.com/repos/wojons/muster/releases...
+Detected platform: linux-amd64
+Downloading muster-v0.2.0-linux-amd64.tar.gz and checksums.txt...
+Checksum verified: muster-v0.2.0-linux-amd64.tar.gz matches 4b7d56519dc2c41af0f4c1c238671ebe43b1c4a89088990a4fced4ac1da652d3
+Extracting...
+Installing openapi-cli -> /tmp/muster-latest-RELEASE-033.UPSA9m/bin/
+Installed: openapi-cli
+openapi-cli version v0.2.0 (5109be58)
+Done. Installed: openapi-cli into /tmp/muster-latest-RELEASE-033.UPSA9m/bin
+++ set +x
+latest-exit=0
+openapi-cli version v0.2.0 (5109be58)

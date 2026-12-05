@@ -22,13 +22,19 @@ bash: /usr/local/bin/openapi-cli: Permission denied
    chmod +x /usr/local/bin/openapi-cli
    ```
 
-2. **Install to user directory**:
+2. **Install to user directory** (no sudo needed):
    ```bash
    mkdir -p ~/.local/bin
-   curl -L https://github.com/wojons/muster/releases/latest/download/openapi-cli-linux-amd64 -o ~/.local/bin/openapi-cli
-   chmod +x ~/.local/bin/openapi-cli
+   INSTALL_DIR=~/.local/bin bash scripts/install.sh
    export PATH="$HOME/.local/bin:$PATH"
    ```
+
+   The installer script resolves the release, verifies the download's
+   sha256 checksum, and installs the release binaries. If you need a
+   specific version, pin it with `VERSION=v0.2.0` (or newer); there is no
+   bare per-binary download asset — releases ship versioned tarballs
+   (`muster-v<version>-<os>-<arch>.tar.gz`), so fetching a raw binary URL
+   directly does not work.
 
 3. **Check file permissions**:
    ```bash
