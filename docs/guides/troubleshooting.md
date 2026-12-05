@@ -708,9 +708,9 @@ openapi-cli request GET https://petstore.swagger.io/v2/pet/1 --verbose
 
 ### Contact Support
 
-1. Check [GitHub Issues](https://github.com/wojons/muster/issues)
-2. Join [GitHub Discussions](https://github.com/wojons/muster/discussions)
-3. Collect diagnostic info:
+1. Check [GitHub Issues](https://github.com/wojons/muster/issues) (search open and
+   closed issues before opening a new one)
+2. Collect diagnostic info:
 
    ```bash
    openapi-cli version > diagnostics.txt
