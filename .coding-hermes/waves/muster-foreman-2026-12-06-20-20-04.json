@@ -1,0 +1,67 @@
+{
+  "tick_id": "muster-foreman-2026-12-06-20-20-04",
+  "project": "muster",
+  "workdir": "/home/kara/wojons/muster",
+  "published_tip": "47268184541ad040b9f1a8280da28fc2670ada03",
+  "selected_row": {
+    "id": "QA-MUSTER-025-R2-R2",
+    "priority": "P2",
+    "why": "PM tick muster-pm-2026-12-06-20-16-58 (uncommitted board note, session f2f2f153) explicitly assigns reconciliation + exact full battery + judge on the deployed harness to the Foreman/QA owner before closing.",
+    "execution_mode": "foreman-direct-verification",
+    "worker_seat": "none — no worker dispatched; row has no product-code change, the fix lives in the deployed harness (~/.hermes/scripts/bunker-qa.sh) and the remaining acceptance work is verification evidence + judged close"
+  },
+  "rows_considered": {
+    "not_independent_or_external": [
+      "QA-MUSTER-025, QA-MUSTER-026, QA-MUSTER-027, QA-MUSTER-033, QA-MUSTER-047, QA-MUSTER-048, QA-MUSTER-049, QA-MUSTER-050, QA-MUSTER-051, QA-MUSTER-056, QA-MUSTER-057, QA-MUSTER-058 — [HARNESS] rows owned by the coding-hermes-tools lane (deployed bunker-qa.sh edits never from a muster tick)",
+      "DF-063-R2 — shares this tick's single battery seam (same harness, same BUNKER_QA_PROJECT_IDENTITY=muster on the shared bunker pool); its fresh-install evidence will be harvested from THIS battery run, close left to the next tick",
+      "RELEASE-036 — depends_on DF-063-R2 clean-install evidence before a release decision"
+    ],
+    "wave_decision": "serial — wave_size=1 concrete hazard: one battery seam (same harness script + same project identity + shared bunker pool); composing two concurrent batteries would contend on bunker provisioning and harness state"
+  },
+  "gitreins_lifecycle": {
+    "task": "QA-MUSTER-025-R2-R2",
+    "state": "in_progress — pre-existing task reused (criterion already reconciles the AC1 conflict: baseline = tests-cell wall time only when TEST_RC=0 and suite non-vacuous, else ci-pass native fallback; 240s floor only when no baseline; rc=124 with no baseline grades UNVERIFIED/BLOCKED)",
+    "worktree": "/home/kara/worktrees/muster-QA-MUSTER-025-R2-R2",
+    "branch": "wt/QA-MUSTER-025-R2-R2",
+    "base_sha": "47268184541ad040b9f1a8280da28fc2670ada03",
+    "judge_plan": "gitreins judge in the lifecycle worktree at origin/main (graded tip = published tip 47268184), close via canonical board working copy, task complete re-grade from the lifecycle worktree"
+  },
+  "battery": {
+    "launched_at": "2026-12-06T20:25:24Z",
+    "agent": "b4eda71c",
+    "server": "bunker-mvp",
+    "evidence_live": "/tmp/bunker-qa-evidence-20261206T202524Z-577685.jsonl",
+    "evidence_sha256_at_launch": "b7ebd7d5bcdf2fbc9a1165e75dfbaecab3a55efe97a7a2c384bdc6e43aef7be6",
+    "preflight": "status=bunker-mvp bunkerd=active docker=yes act=no uidmap=yes; resolve=/home/kara/wojons/muster; target-bind verdict=bound repo-identity=muster(source=origin-remote)",
+    "harness_tested": "currently deployed /home/kara/.hermes/scripts/bunker-qa.sh (PM guard test_bunker_qa_disconnect_baseline.sh 35 passed 0 failed)",
+    "collect": "FINISHED 2026-12-06T21:26Z — persisted evidence 30 rows sha256=e95258701ae6ab8e49dbb939f6db8daf51bba2bded2a9c16e39ac6a1070a311b (EVIDENCE-VERIFY=MATCH); AGENT-GONE agent=b4eda71c rows=26: agent reaped before the per-cell log pull, logs_present=false (disclosed gap; rows were already synced per QA-CRIER-066)",
+    "persisted_evidence": "/home/kara/.hermes/qa/evidence/muster/qa-20261206T212644Z",
+    "key_cells": {
+      "tests": "OK — go test ./... rc=0, 125s, 55/55 packages ok; detail explicitly names the chaos-disconnect baseline role",
+      "chaos-disconnect": "INFO — passes with network cut (complete cut run, graded 21:15:13Z; no FAIL HANGS; window derived from the tests-cell baseline per the guard-verified ladder)",
+      "fresh-install": "OK (DF-063-R2 evidence arm; tested head af9fa5d7, newer than the row's 32eb08b8 floor)",
+      "ci-pass": "FAIL act rc=124 at the 2400s cap inside the Trivy step of Build/security; ci-act UNVERIFIED — single observation, filed as QA-MUSTER-069 so it does not rot",
+      "upgrade": "OK — v0.1.1 → HEAD reinstall clean",
+      "docker-deploy/chaos-shutdown": "SKIPPED — docker lifecycle safety gate (controller is the live Hermes host)",
+      "chaos-resource": "PASS under 3G cap; chaos-errorpath INFO (clean exit on missing config); chaos-corruption N/A (no db/state files)"
+    }
+  },
+  "canonical_checkout_ownership": {
+    "classification": "service-owned — muster-daemon.service pid 2504132 (user scope, cgroup 0::/user.slice/user-1000.slice/user@1000.service/app.slice/muster-daemon.service), cwd=/home/kara/wojons/muster, fd probe complete=true write_count=7 write_under_root=0 tracked_writes=0 errors=0",
+    "board_delta_attribution": "1-line uncommitted tasks.jsonl edit = PM tick muster-pm-2026-12-06-20-16-58 note on QA-MUSTER-025-R2-R2 (session f2f2f153..., api_call_count=14 flat across two reads); preserved, never reverted; will ride the closeout board commit with attribution",
+    "local_head": "af9fa5d7 (1 behind published tip; product code identical, published delta is docs/board only)"
+  },
+  "ci_health": "GREEN — 47268184 and af9fa5d7 each show CI/Build/Cross-Platform Tests/Docker Build conclusion=success (gh run list --repo wojons/muster, 2026-12-06T20:23Z)",
+  "handbook": "docs/handbook/ absent at origin/main (ls-tree empty) — recorded; row ACs are the design authority this tick",
+  "still_stranded": [],
+  "verdict": {
+    "judge_run": "8fede6ba",
+    "verdict_json": ".gitreins/history/2026-12-06/8fede6ba/verdict.json",
+    "task_id": "QA-MUSTER-025-R2-R2",
+    "graded_commit": "47268184541ad040b9f1a8280da28fc2670ada03",
+    "passed": true,
+    "pass_class": "judged",
+    "tier2_summary": "Rendered-script ladder proven at lines 1605/2151/2901-2911/2919/2937; guard 35/0; bash -n clean; act rail 37/0; classifier 98/0; defect-shape simulation grades UNVERIFIED BLOCKED never FAIL HANGS; pre-change render diff (bak-20261206T175300Z) confirms both defect lines removed; one uncovered failure path disclosed (hypothetical set -u would abort on the unguarded native_dur assignment before any grade)"
+  },
+  "finished_at": "2026-12-06T21:36:00Z"
+}
