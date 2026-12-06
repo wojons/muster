@@ -1,0 +1,41 @@
+RELEASE-036 evidence — v0.3.0 candidate census refresh + renderer breaking-detection fix
+Captured: 2026-12-06 by tick muster-foreman-2026-12-06-21-50-05
+Worktree: /home/kara/worktrees/muster-RELEASE-036 (branch wt/RELEASE-036, base 32f0988f = origin/main)
+
+=== GATE 1: census ground truth ===
+git rev-list --no-merges --count v0.2.0..HEAD = 138
+Renderer census line: "Census: 138 non-merge commits (feat=2, fix=16, other=120)."
+Changelog [Unreleased] BEFORE: "117 non-merge commits (feat=1, fix=15, other=101)" (measured at 6d865d6d, per
+releng/release-notes-RELEASE-034-evidence.log; already stale when 46986cc1 feat(release) itself landed).
+Delta: +46986cc1 feat(release), +7179acec fix(release), +120->138 other (board/qa/docs/ops chores).
+
+=== GATE 2: renderer determinism (post-fix, two runs byte-identical) ===
+rel036-run3.md vs rel036-run4.md: cmp identical (rc=0)
+
+=== GATE 3: breaking-detection false positive — BEFORE ===
+Old regex: re.compile(r"BREAKING[ -]CHANGE", re.IGNORECASE) — case-insensitive substring.
+46986cc1's body contains the prose "(Highlights/Fixes/Breaking changes/Other)" -> the naive re-render
+classified 46986cc1 as BREAKING and would have shipped a false breaking entry into the v0.3.0 release body
+(the tag job renders body_path from this script at release time).
+Ground truth: `git log --no-merges --format=%B v0.2.0..HEAD | grep -inE "breaking.change"` returns exactly
+ONE hit — that 46986cc1 prose line. No real breaking footer exists in the range.
+
+=== GATE 4: breaking-detection fix — AFTER, both directions ===
+Fix: BREAKING_BODY_RE = re.compile(r"(?m)^BREAKING[ -]CHANGE:")  (line-anchored, spec-case, colon required)
+False-positive arm: real range now renders "## Breaking changes\n\nNone found in this range." (46986cc1 absent).
+True-positive arm (synthetic fixture repo, 4 commits):
+  - "feat: real footer" with body footer "BREAKING CHANGE: the config file format moved to JSONL." -> Breaking.
+  - "feat: prose mention only" with prose "(Highlights/Fixes/Breaking changes/Other)" -> NOT breaking.
+  - "fix: lowercase footer only" with "breaking change: not spec form" -> NOT breaking (spec form required).
+
+=== GATE 5: artifacts refreshed ===
+releng/release-notes-unreleased.md = byte-exact renderer output at 32f0988f (census 138, feat=2, fix=16,
+other=120, Breaking: none, Install pins 6d865d6d -> 32f0988f).
+CHANGELOG.md [Unreleased]: census line updated; Added gains feat(release) bullet (46986cc1); Fixed gains
+fix(release)/install.sh bullet (7179acec).
+scripts/release-notes.sh: the one-line detector fix + rationale comment.
+
+=== Boundary disclosure ===
+RELEASE-036's second acceptance arm — "DF-063-R2 has verified clean-install evidence before a release
+decision" — is external dogfood-lane work and remains open; the row stays pending. This commit proves the
+repository-owned census/notes reconciliation arm only.

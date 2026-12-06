@@ -48,7 +48,13 @@ raw = subprocess.run(
     capture_output=True, text=True, check=True).stdout
 
 TYPE_RE = re.compile(r"^([A-Za-z]+)(\([^)]*\))?!?:\s*(.*)$")
-BREAKING_BODY_RE = re.compile(r"BREAKING[ -]CHANGE", re.IGNORECASE)
+# Conventional Commits footer: a LINE starting with the literal uppercase
+# token "BREAKING CHANGE:" or "BREAKING-CHANGE:". Prose that merely MENTIONS
+# breaking changes (e.g. 46986cc1's section list "(Highlights/Fixes/Breaking
+# changes/Other)") must not classify a commit as breaking — the substring
+# + IGNORECASE matcher filed that false positive into v0.3.0 candidate notes
+# (RELEASE-036).
+BREAKING_BODY_RE = re.compile(r"(?m)^BREAKING[ -]CHANGE:")
 
 feat, fix, breaking, other = [], [], [], []
 for entry in raw.split("\x1e"):

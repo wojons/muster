@@ -2,8 +2,9 @@
 
 ## [Unreleased]
 
-Census since v0.2.0: 117 non-merge commits (feat=1, fix=15, other=101). Rendered
-notes for the next release candidate: `scripts/release-notes.sh v0.2.0..HEAD`.
+Census since v0.2.0: 138 non-merge commits (feat=2, fix=16, other=120). Rendered
+notes for the next release candidate: `scripts/release-notes.sh v0.2.0..HEAD`
+(refreshed at 32f0988f by RELEASE-036).
 
 Note: the two items previously listed in this section (MCP zero-tool surface
 refusal, Docker version stamping) landed before the v0.2.0 tag and ship in the
@@ -14,6 +15,9 @@ v0.2.0 release.
 - **Auth**: client-credentials OAuth2 grant wired to the CLI execution path
   (a7e480bb); the `request` command transport wraps itself in OAuth2Transport
   and self-heals 401 responses with a refreshed token (dc65c6a2).
+- **Release**: deterministic, fail-closed release-notes renderer
+  (`scripts/release-notes.sh`) wired into the tag job — GitHub release bodies
+  render from the tagged range instead of shipping empty (46986cc1).
 
 ### Fixed
 
@@ -39,6 +43,9 @@ v0.2.0 release.
 - **Tests**: wave test additions made Windows-safe (6ec5502c); POSIX-mode
   assertions skipped on Windows and demo-leg failures surfaced in the CI
   summary (39a6c804).
+- **Install**: `scripts/install.sh` resolves `VERSION=latest` through the
+  GitHub releases API, verifies checksums, strips the archive's top-level
+  directory, and installs the real binary names (7179acec).
 
 ## [v0.2.0] - 2026-11-30
 

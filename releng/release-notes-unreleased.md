@@ -1,13 +1,15 @@
 # Release notes — v0.2.0..HEAD
 
-Census: 117 non-merge commits (feat=1, fix=15, other=101).
+Census: 138 non-merge commits (feat=2, fix=16, other=120).
 
 ## Highlights
 
+- 46986cc1 feat(release): deterministic release-notes source wired into the tag job (RELEASE-034)
 - a7e480bb feat(auth): wire client-credentials OAuth2 grant to the CLI execution path
 
 ## Fixes
 
+- 7179acec fix(release): repair install.sh owner/asset/extract/binary and retire bare-asset docs (RELEASE-033)
 - 5e44fdd3 fix(board): restore tasks.jsonl truncated by the fb2d156a harvest
 - 7ae44696 fix(config): bound the watcher stop wait so Stop cannot deadlock
 - 7e1e73ed Fix config watcher shutdown determinism
@@ -30,15 +32,15 @@ None found in this range.
 
 ## Other changes
 
-101 other non-merge commits (chore, docs, test, ci, board, qa, ops, evidence, demo and ticket-tagged subjects). Full list: `git log --oneline v0.2.0..HEAD`.
+120 other non-merge commits (chore, docs, test, ci, board, qa, ops, evidence, demo and ticket-tagged subjects). Full list: `git log --oneline v0.2.0..HEAD`.
 
 ## Install
 
 - Scripted: `scripts/install.sh` from this repository downloads the
   release archive for the detected platform from the GitHub release
-  (set `VERSION=6d865d6d` to pin; default `latest`).
+  (set `VERSION=32f0988f` to pin; default `latest`).
 - Direct, version-pinned:
-  `https://github.com/wojons/muster/releases/download/6d865d6d/muster-6d865d6d-<os>-<arch>.tar.gz`
+  `https://github.com/wojons/muster/releases/download/32f0988f/muster-32f0988f-<os>-<arch>.tar.gz`
   (`.zip` on Windows) plus `checksums.txt`; verify with
   `sha256sum -c checksums.txt`.
 - Build from source per README.md (Go 1.26.11+, `make build`).
