@@ -1,0 +1,32 @@
+{
+  "scheduler_tick_id": "muster-foreman-2026-12-06-21-50-05",
+  "project": "muster",
+  "row": "RELEASE-036",
+  "execution_mode": "foreman-direct",
+  "execution_mode_reason": "mechanical docs/census reconciliation (changelog census line + regenerated renderer output + one-line renderer regex fix); serial tick - wave not mandated because only ONE repository-owned ready row exists (all other pending rows are harness/dogfood external-lane work: QA-MUSTER-* target ~/.hermes/scripts/bunker-qa.sh, DF-063-R2 is the dogfood install lane)",
+  "worktree": "/home/kara/worktrees/muster-RELEASE-036",
+  "branch": "wt/RELEASE-036",
+  "base_sha": "32f0988f9027796966220c6628f1c2226d73eb46",
+  "product_commit": "b6e11175f9fb8e7416e91315d4b21f61d92d6524",
+  "pushed": true,
+  "push_proof": "ls-remote origin refs/heads/main = b6e11175f9fb8e7416e91315d4b21f61d92d6524; rev-list --count origin/main..HEAD = 0",
+  "guard": "tier1 PASS (secrets PASS, go build PASS, go vet SKIP - no .go files changed)",
+  "gitreins": "none:verification-only-no-task",
+  "row_status_after": "pending",
+  "open_arm": "DF-063-R2 verified clean-install evidence required before the release decision; repository-owned census/notes arm complete at b6e11175",
+  "gate_evidence": {
+    "census_ground_truth": "git rev-list --no-merges --count v0.2.0..HEAD = 138",
+    "renderer_determinism": "two post-fix runs byte-identical (cmp rc=0)",
+    "breaking_false_positive": "pre-fix render classified 46986cc1 as breaking from body prose; post-fix renders None found; the ONLY breaking.change text in the whole range's commit bodies is that prose (grep -inE, 1 hit)",
+    "fixture_proof": "synthetic 4-commit repo: real 'BREAKING CHANGE:' footer grades breaking; prose mention and lowercase non-spec footer do not"
+  },
+  "findings": [
+    "release-notes.sh BREAKING_BODY_RE false-positive fixed in-row: case-insensitive substring matched 46986cc1 section prose, which would have shipped a false breaking entry into the v0.3.0 release body via the tag job body_path",
+    "CHANGELOG [Unreleased] census was stale since RELEASE-034 landed: claimed 117/feat=1 measured at 6d865d6d, live is 138/feat=2"
+  ],
+  "ownership": {
+    "canonical_checkout": "service-owned by muster-daemon.service pid 2504132 (cgroup user@1000.service/app.slice/muster-daemon.service), fd probe complete=true tracked_writes=0; canonical tree synced ff-only 32f0988f -> b6e11175, porcelain clean; board closeout append-style per muster foreman-ops exception",
+    "census": "exact-cwd owner census: 1 foreign owner (the daemon), 0 session processes"
+  },
+  "finished_at": "2026-12-06T21:58:00-05:00"
+}
