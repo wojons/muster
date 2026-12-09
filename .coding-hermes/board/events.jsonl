@@ -1350,3 +1350,4 @@
 {"id":1795164467717878393,"timestamp":"2026-12-08 21:05:14.658576","event_type":"task_updated","task_id":"RELEASE-037","actor":"foreman","detail":"{\"title\":\"Investigate muster container daemon provenance; prior orphan claim withdrawn\"}"}
 {"id":1795164467717878394,"timestamp":"2026-12-09 05:22:25.373438","event_type":"task_created","task_id":"RELEASE-038","actor":"foreman","detail":"{\"id\":\"RELEASE-038\",\"status\":\"pending\"}"}
 {"id":1795164467717878395,"timestamp":"2026-12-09 05:24:12.680698","event_type":"task_created","task_id":"RELEASE-039","actor":"foreman","detail":"{\"id\":\"RELEASE-039\",\"status\":\"pending\"}"}
+{"id":1795164467717878396,"timestamp":"2026-12-09 06:16:42.414589","event_type":"task_completed","task_id":"RELEASE-037","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"6e32231c\"}"}
