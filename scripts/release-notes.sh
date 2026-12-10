@@ -10,11 +10,23 @@
 #
 # FAIL-CLOSED: exits nonzero and writes NOTHING to stdout when the range is
 # invalid, contains no non-merge commits, or the rendered notes would be
-# empty / placeholder-only (no feat and no fix commits to report).
+# empty / placeholder-only (no feat and no fix commits to report). It also
+# exits nonzero when the Known-issues findings source is missing or carries
+# no measured entries: an unmeasured "no known issues" claim must never be
+# printed (RELEASE-042). The findings source is a small TSV the release
+# driver maintains from the board's open findings:
+#   scripts/release-notes-known-issues.tsv  (id <TAB> impact <TAB> workaround)
+# Override its location for testing with RELEASE_NOTES_FINDINGS=<path>.
 set -euo pipefail
 export LC_ALL=C
 
 RANGE=${1:-v0.2.0..HEAD}
+
+# Known-issues findings source: default lives next to this script so the
+# renderer works from any working directory.
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+FINDINGS=${RELEASE_NOTES_FINDINGS:-$SCRIPT_DIR/release-notes-known-issues.tsv}
+export FINDINGS
 
 # Hard validation: git log must resolve the range.
 git log --no-merges --format='%h' -1 "$RANGE" >/dev/null || {
@@ -42,6 +54,7 @@ import sys
 
 rng = os.environ["RANGE"]
 to_label = os.environ["TO_LABEL"]
+findings_path = os.environ["FINDINGS"]
 
 raw = subprocess.run(
     ["git", "log", "--no-merges", "--format=%h%x09%s%x09%b%x1e", rng],
@@ -89,11 +102,59 @@ for entry in raw.split("\x1e"):
     if is_breaking:
         breaking.append((sha, subject))
 
+# Known-issues findings source (RELEASE-042): TSV lines `id <TAB> impact
+# <TAB> workaround`; blank lines and `#` comments are ignored. An optional
+# `JUSTIFIED-EMPTY: <measurement>` line records the measured justification
+# for an empty issues list — it is rendered as a cited empty section. A
+# source that is missing, unreadable, or yields neither entries nor a
+# justified-empty citation fails closed (exit 6): the renderer must never
+# print an unmeasured "none known" claim.
+issues = []
+justified_empty = ""
+try:
+    with open(findings_path, encoding="utf-8") as fh:
+        for line in fh:
+            line = line.rstrip("\n")
+            if not line.strip() or line.startswith("#"):
+                continue
+            if line.startswith("JUSTIFIED-EMPTY:"):
+                justified_empty = line[len("JUSTIFIED-EMPTY:"):].strip()
+                continue
+            parts = line.split("\t")
+            if len(parts) != 3 or not all(p.strip() for p in parts):
+                sys.stderr.write(
+                    "release-notes: malformed findings line in %s: %r\n"
+                    % (findings_path, line))
+                sys.exit(7)
+            issues.append(tuple(p.strip() for p in parts))
+except OSError as exc:
+    sys.stderr.write(
+        "release-notes: findings source %s unavailable (%s) — refusing to "
+        "print an unmeasured no-issues claim\n" % (findings_path, exc))
+    sys.exit(6)
+if not issues and not justified_empty:
+    sys.stderr.write(
+        "release-notes: findings source %s carries no measured entries — "
+        "refusing to print an unmeasured no-issues claim\n" % findings_path)
+    sys.exit(6)
+
 out = []
 out.append("# Release notes — %s" % rng)
 out.append("")
 out.append("Census: %d non-merge commits (feat=%d, fix=%d, other=%d)." %
            (len(feat) + len(fix) + len(other), len(feat), len(fix), len(other)))
+out.append("")
+
+out.append("## Known issues")
+out.append("")
+if issues:
+    for issue_id, impact, workaround in issues:
+        out.append("- %s: %s" % (issue_id, impact))
+        out.append("  Workaround: %s" % workaround)
+else:
+    # justified_empty is non-empty here; the empty case already exited 6.
+    out.append("None measured in this range. Measurement justifying the "
+               "empty list: %s" % justified_empty)
 out.append("")
 
 out.append("## Highlights")
@@ -137,11 +198,6 @@ out.append("  `https://github.com/wojons/muster/releases/download/%s/muster-%s-<
 out.append("  (`.zip` on Windows) plus `checksums.txt`; verify with")
 out.append("  `sha256sum -c checksums.txt`.")
 out.append("- Build from source per README.md (Go 1.26.11+, `make build`).")
-out.append("")
-
-out.append("## Known issues")
-out.append("")
-out.append("None known at publication time.")
 out.append("")
 
 text = "\n".join(out)

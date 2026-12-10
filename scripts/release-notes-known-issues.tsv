@@ -1,0 +1,9 @@
+# scripts/release-notes-known-issues.tsv — Known-issues source for
+# scripts/release-notes.sh (RELEASE-042). One open finding per line:
+#   id <TAB> user-visible impact <TAB> available workaround
+# Measured from the board's open findings (releng readiness sweeps of
+# 2026-12-07 and 2026-12-10). Entries are removed when their tracking row
+# closes; an empty file makes the renderer exit 6 (fail-closed) unless a
+# `JUSTIFIED-EMPTY:` line cites the measurement behind the empty list.
+QA-MUSTER-069	Local `act` CI rehearsal times out (rc=124) inside the Trivy security step at the configured cap, so a local pre-push verification run can look hung even though hosted CI is green at HEAD.	Rely on the hosted CI run for the release gate (green at the certified tip); if rehearsing locally, raise the act timeout cap or skip the Trivy step until QA-MUSTER-069 closes.
+RELEASE-040	CI is non-deterministic: the runner-provisioning step ("Install system dependencies", libseccomp-dev) can fail on ubuntu-24.04 and turn an otherwise-green run red (recorded reds: 48502319102 job security, 48567634774 build linux/arm64).	Re-run the failed workflow; attempt 2 has passed in every recorded occurrence. The structural ubuntu-24.04/fallback fix is owed on RELEASE-040.
