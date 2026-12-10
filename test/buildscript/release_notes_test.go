@@ -74,8 +74,8 @@ func writeFindings(t *testing.T, content string) string {
 // section with its tracking identifier, user-visible impact and workaround.
 func TestReleaseNotes_RendersSuppliedFinding(t *testing.T) {
 	const (
-		id        = "TEST-TRACK-001"
-		impact    = "The foo command drops bar state on restart."
+		id         = "TEST-TRACK-001"
+		impact     = "The foo command drops bar state on restart."
 		workaround = "Pass --persist-bar until the fix lands."
 	)
 	findings := writeFindings(t, "# measured open finding\n"+id+"\t"+impact+"\t"+workaround+"\n")
