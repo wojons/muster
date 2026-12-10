@@ -254,3 +254,22 @@ __pycache__/
 debug/
 debugging/
 profiling/
+
+# Builder tests validate the documentation corpus and execute this WASM fixture.
+!docs/
+docs/**
+!docs/**/
+!docs/**/*.md
+# Preserve secret-name exclusions even within the documentation corpus.
+docs/**/*apikey*
+docs/**/*api-key*
+docs/**/*token*
+docs/**/*secret*
+docs/**/*password*
+docs/**/*passwd*
+docs/**/*credential*
+!testdata/
+testdata/*
+!testdata/wasm-modules/
+testdata/wasm-modules/*
+!testdata/wasm-modules/hello.wasm

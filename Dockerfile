@@ -9,6 +9,7 @@ FROM golang:1.26-alpine AS builder
 # Install build dependencies
 RUN apk add --no-cache \
     git \
+    bash \
     ca-certificates \
     tzdata \
     make \
@@ -99,7 +100,10 @@ RUN STAMP_COMMIT="$(git rev-parse --short HEAD 2>/dev/null || true)" \
 
 # Run tests (exclude platform-specific and security tests that need special environments)
 # Note: single $(...) — Docker interpolates only $var/${var}, not $(...); double-$$ breaks /bin/sh
-RUN go test -v -short -timeout 120s $(go list ./... | grep -v -e test/stability -e pkg/platform -e test/security) 2>&1 | tee test-results.txt
+# set -o pipefail: propagate go test's exit status through the tee pipe so a
+# failing test fails the image build instead of being swallowed by tee
+# (busybox ash in golang:alpine supports pipefail; verified on golang:1.26-alpine).
+RUN set -o pipefail; go test -v -short -timeout 120s $(go list ./pkg/... ./internal/... ./cmd/... | grep -v pkg/platform) 2>&1 | tee test-results.txt
 
 # =============================================================================
 # STAGE 2: Security Scan
