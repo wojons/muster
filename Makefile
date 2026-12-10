@@ -689,7 +689,7 @@ demo: build demo-setup ## Run integration demo (STATUS: 5/10 mocked — remediat
 	@echo "Demo complete. See ./demo/run-all.sh for the production gate."
 
 .PHONY: validate-compose
-validate-compose: ## Parse-validate every tracked docker-compose file (needs docker compose)
+validate-compose: ## Parse-validate every tracked docker-compose file and reject a TCP publish on a socket-only service (needs docker compose)
 	@bash ./scripts/validate-compose.sh
 
 .PHONY: validate

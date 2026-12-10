@@ -58,6 +58,34 @@ for f in "${files[@]}"; do
     fi
 done
 
+# --- Socket-only services must not publish or expose a TCP port -------------
+# Why: OPS-MUSTER-001. A service whose command carries `--socket-path` binds a
+# unix socket only (pkg/daemon/proxy.go), so any `ports:`/`expose:` on it is a
+# dead mapping: traffic through it fails with 'Connection reset by peer' while
+# the socket-based healthcheck still reports healthy, and the host port stays
+# squatted for the life of the stack. `docker compose config` accepts that
+# shape, so the parse arm above cannot catch it - this arm does.
+if ! command -v jq >/dev/null 2>&1; then
+    echo "SKIP: jq not found; socket-only publish check not run" >&2
+else
+    for f in "${files[@]}"; do
+        cfg=$(docker compose -f "$f" config --format json 2>/dev/null) || continue
+        hits=$(printf '%s' "$cfg" | jq -r '
+            .services // {}
+            | to_entries[]
+            | select((((.value.command // []) | tostring) | test("--socket-path")))
+            | select((((.value.ports // []) | length) > 0) or (((.value.expose // []) | length) > 0))
+            | "\(.key) ports=\((.value.ports // []) | map(if type == "object" then "\(.published // "?")->\(.target // "?")/\(.protocol // "tcp")" else tostring end) | join(",")) expose=\((.value.expose // []) | map(tostring) | join(","))"
+        ' 2>/dev/null)
+        if [ -n "$hits" ]; then
+            while IFS= read -r h; do
+                echo "FAIL  $f (socket-only service declares a TCP publish: $h)"
+            done <<< "$hits"
+            fail=1
+        fi
+    done
+fi
+
 if [ "$fail" -ne 0 ]; then
     echo "compose validation FAILED" >&2
     exit 1
