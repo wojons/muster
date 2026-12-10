@@ -4,6 +4,18 @@ on:
   push:
     branches: [main, develop]
     tags: ['v*']
+    # Skip image builds for bookkeeping-only commits: the paths filter is
+    # include-only, so anything not listed here (board tree, releng evidence
+    # tree, docs) no longer starts a build. Keep globs narrow so they cannot
+    # match .coding-hermes/, releng/ or docs/.
+    paths:
+      - 'pkg/**'
+      - 'internal/**'
+      - 'cmd/**'
+      - 'go.mod'
+      - 'go.sum'
+      - 'Dockerfile'
+      - '.github/workflows/docker-build.yml'
   pull_request:
     branches: [main, develop]
 

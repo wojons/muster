@@ -1,0 +1,107 @@
+name: Docker Build
+
+on:
+  push:
+    branches: [main, develop]
+    tags: ['v*']
+  pull_request:
+    branches: [main, develop]
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: write
+      security-events: write   # upload-sarif requires it
+      actions: read            # upload-sarif@v3 wait-for-processing queries workflow-runs
+
+    steps:
+    - name: Checkout
+      uses: actions/checkout@v4
+
+    - name: Set up QEMU
+      uses: docker/setup-qemu-action@v3
+
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+
+    - name: Login to Container Registry
+      uses: docker/login-action@v3
+      with:
+        registry: ${{ env.REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+    - name: Extract metadata
+      id: meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+        tags: |
+          type=ref,event=branch
+          type=ref,event=pr
+          type=semver,pattern={{version}}
+          type=semver,pattern={{major}}.{{minor}}
+
+    - name: Derive build stamps
+      id: stamps
+      run: echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+    - name: Build and push
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        platforms: linux/amd64,linux/arm64
+        push: ${{ github.event_name != 'pull_request' }}
+        # Stamp the binaries: without these the Dockerfile builds with empty
+        # ARGs and the version surface reports dev/unknown (or, before the
+        # double-quote fix, the literal token "${VERSION}") instead of the
+        # released version. VERSION = pushed tag (v*), GIT_COMMIT = the
+        # tagged commit, BUILD_DATE = RFC3339 UTC.
+        build-args: |
+          VERSION=${{ github.ref_name }}
+          GIT_COMMIT=${{ github.sha }}
+          BUILD_DATE=${{ steps.stamps.outputs.date }}
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+        sbom: true
+        provenance: true
+
+    - name: Scan image
+      uses: aquasecurity/trivy-action@v0.36.0
+      with:
+        # Scan a tag the metadata-action actually pushed. ${github.ref_name}
+        # cannot work here on tag pushes: the semver pattern {{version}}
+        # strips the v prefix (v0.2.0 -> :0.2.0), so an image built as
+        # ghcr.io/<img>:v0.2.0 never exists and Trivy fails MANIFEST_UNKNOWN
+        # (Docker Build run 46550139486). tags[0] is always the primary tag
+        # the push step just used, on every trigger.
+        image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+
+    # Code scanning is not enabled on this private repo, so the SARIF
+    # upload endpoint rejects the payload (INT-CI-004: job failed every
+    # run at this step). Keep the step best-effort and always upload the
+    # SARIF as a workflow artifact so scan results stay visible.
+    - name: Upload scan results
+      if: always()
+      continue-on-error: true
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: 'trivy-results.sarif'
+
+    - name: Upload scan results artifact
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: trivy-results
+        path: trivy-results.sarif
