@@ -9,6 +9,10 @@ Checks, by parsing the YAML with yaml.safe_load (no token matching):
 
 Exit 0 only when all checks hold; otherwise print the failing clause(s)
 and exit 1. Usage: ci-sarif-guard.py <workflow.yml>
+       ci-sarif-guard.py --selftest
+  --selftest runs the same checks against an embedded masked workflow
+  (expecting failure) and an embedded fixed workflow (expecting success),
+  so the RED direction is reproducible offline without a pre-fix file.
 """
 
 import sys
@@ -17,6 +21,43 @@ import yaml
 
 UPLOAD_ACTION_PREFIX = "github/codeql-action/upload-sarif"
 REQUIRED_PERMISSIONS = {"security-events": "write", "contents": "read"}
+
+MASKED_WORKFLOW = """\
+name: masked
+on: [push]
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy scan
+        continue-on-error: true
+        run: trivy fs .
+      - name: upload sarif
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy.sarif
+"""
+
+FIXED_WORKFLOW = """\
+name: fixed
+on: [push]
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy scan
+        continue-on-error: true
+        run: trivy fs .
+      - name: upload sarif
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy.sarif
+"""
 
 
 def job_is_security(job_id: str, job) -> bool:
@@ -34,24 +75,13 @@ def normalize_action(uses: str) -> str:
     return uses.split("@", 1)[0]
 
 
-def main(argv) -> int:
-    if len(argv) != 2:
-        print(f"usage: {argv[0]} <workflow.yml>", file=sys.stderr)
-        return 2
-
-    try:
-        with open(argv[1], "r", encoding="utf-8") as fh:
-            doc = yaml.safe_load(fh)
-    except (OSError, yaml.YAMLError) as exc:
-        print(f"FAIL: cannot parse workflow YAML: {exc}", file=sys.stderr)
-        return 2
-
+def check_document(doc) -> list:
+    """Run both checks against a parsed workflow document; return failures."""
+    failures = []
     if not isinstance(doc, dict) or not isinstance(doc.get("jobs"), dict):
-        print("FAIL: workflow has no parseable jobs mapping", file=sys.stderr)
-        return 2
+        return ["workflow has no parseable jobs mapping"]
 
     jobs = doc["jobs"]
-    failures = []
 
     security_jobs = [
         (job_id, job)
@@ -101,6 +131,41 @@ def main(argv) -> int:
                     f"continue-on-error: {coe!r}"
                 )
 
+    return failures
+
+
+def selftest() -> int:
+    """Prove BOTH directions in-tree: masked must fail, fixed must pass."""
+    red = check_document(yaml.safe_load(MASKED_WORKFLOW))
+    if not red:
+        print("SELFTEST FAIL: masked workflow was not rejected", file=sys.stderr)
+        return 1
+    green = check_document(yaml.safe_load(FIXED_WORKFLOW))
+    if green:
+        print(
+            f"SELFTEST FAIL: fixed workflow rejected: {green}",
+            file=sys.stderr,
+        )
+        return 1
+    print("OK: selftest — masked workflow rejected, fixed workflow accepted")
+    return 0
+
+
+def main(argv) -> int:
+    if len(argv) == 2 and argv[1] == "--selftest":
+        return selftest()
+    if len(argv) != 2:
+        print(f"usage: {argv[0]} <workflow.yml>", file=sys.stderr)
+        return 2
+
+    try:
+        with open(argv[1], "r", encoding="utf-8") as fh:
+            doc = yaml.safe_load(fh)
+    except (OSError, yaml.YAMLError) as exc:
+        print(f"FAIL: cannot parse workflow YAML: {exc}", file=sys.stderr)
+        return 2
+
+    failures = check_document(doc)
     if failures:
         for failure in failures:
             print(f"FAIL: {failure}")
