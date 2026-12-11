@@ -17,6 +17,12 @@
 //  2. negative: an empty findings source makes the renderer exit nonzero
 //     and print no no-issues placeholder on stdout.
 //
+// The tests are hermetic: each one builds a throwaway git repository with
+// a v0.2.0 tag and runs the renderer inside it, so they never depend on
+// the host checkout carrying release tags (hosted CI checks out shallow
+// clones where v0.2.0 does not exist — the failure that red-lined the
+// Build workflow at 5713dd1d).
+//
 // The renderer's existing fail-closed exit codes (2/4/5) are untouched; the
 // findings-source failure adds exit 6 (missing/empty) and 7 (malformed
 // line).
@@ -32,25 +38,65 @@ import (
 )
 
 const (
-	releaseNotesScript = "../../scripts/release-notes.sh"
-	findingsEnvVar     = "RELEASE_NOTES_FINDINGS"
-	// releaseRange is a range with feat/fix commits in this repository, so
-	// the renderer passes its own fail-closed body checks and any failure
-	// is attributable to the findings source under test.
-	releaseRange = "v0.2.0..HEAD"
 	// noIssuesPlaceholder is the retired unconditional sentence: it must
 	// never reach stdout again (RELEASE-042).
 	noIssuesPlaceholder = "None known at publication time."
+	// fixtureRange is the range inside every fixture repository: the
+	// tagged base commit through the fixture HEAD.
+	fixtureRange = "v0.2.0..HEAD"
 )
 
-// runReleaseNotes invokes scripts/release-notes.sh with RELEASE_NOTES_FINDINGS
-// pointed at findingsPath and returns its separate stdout and stderr streams.
-// The script resolves its inputs relative to the working directory, so the
-// command runs from this package's directory (inside the repository).
-func runReleaseNotes(t *testing.T, findingsPath string) (stdout, stderr string, err error) {
+// initFixtureRepo builds a throwaway git repository with two commits and a
+// v0.2.0 tag on the first, so the renderer always has a valid tagged range
+// regardless of the host checkout's tags or clone depth.
+func initFixtureRepo(t *testing.T) string {
 	t.Helper()
+	repo := filepath.Join(t.TempDir(), "repo")
+	if err := os.MkdirAll(filepath.Join(repo, "scripts"), 0o755); err != nil {
+		t.Fatalf("mkdir fixture scripts dir: %v", err)
+	}
+	run := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = repo
+		cmd.Env = append(os.Environ(),
+			"GIT_AUTHOR_NAME=test", "GIT_AUTHOR_EMAIL=test@example.com",
+			"GIT_COMMITTER_NAME=test", "GIT_COMMITTER_EMAIL=test@example.com")
+		var outBuf, errBuf bytes.Buffer
+		cmd.Stdout = &outBuf
+		cmd.Stderr = &errBuf
+		if err := cmd.Run(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, errBuf.String())
+		}
+	}
+	run("init", "-q", ".")
+	if err := os.WriteFile(filepath.Join(repo, "README.md"), []byte("fixture\n"), 0o644); err != nil {
+		t.Fatalf("write README: %v", err)
+	}
+	run("add", ".")
+	run("commit", "-q", "-m", "feat: initial renderer wiring")
+	run("tag", "v0.2.0")
+	if err := os.WriteFile(filepath.Join(repo, "CHANGELOG.md"), []byte("second\n"), 0o644); err != nil {
+		t.Fatalf("write CHANGELOG: %v", err)
+	}
+	run("add", ".")
+	run("commit", "-q", "-m", "fix: repair the renderer output")
+	return repo
+}
 
-	cmd := exec.Command("bash", releaseNotesScript, releaseRange)
+// runReleaseNotes invokes the repository's scripts/release-notes.sh with
+// RELEASE_NOTES_FINDINGS pointed at findingsPath, running inside the
+// fixture repository. scriptPath must be absolute; the script is copied
+// into the fixture so its SCRIPT_DIR default resolves too.
+func runReleaseNotesIn(t *testing.T, scriptPath, findingsPath string) (stdout, stderr string, err error) {
+	t.Helper()
+	repo := initFixtureRepo(t)
+	binDir := filepath.Join(repo, "scripts")
+	if err := copyFile(scriptPath, filepath.Join(binDir, filepath.Base(scriptPath))); err != nil {
+		t.Fatalf("copy renderer script into fixture: %v", err)
+	}
+	cmd := exec.Command("bash", filepath.Join(binDir, filepath.Base(scriptPath)), fixtureRange)
+	cmd.Dir = repo
 	cmd.Env = append(os.Environ(), findingsEnvVar+"="+findingsPath)
 	var outBuf, errBuf bytes.Buffer
 	cmd.Stdout = &outBuf
@@ -58,6 +104,27 @@ func runReleaseNotes(t *testing.T, findingsPath string) (stdout, stderr string, 
 	err = cmd.Run()
 	return outBuf.String(), errBuf.String(), err
 }
+
+func copyFile(src, dst string) error {
+	data, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(dst, data, 0o755)
+}
+
+// repoScriptPath returns the absolute path of the repository's renderer
+// script, resolved from this test file's location.
+func repoScriptPath(t *testing.T) string {
+	t.Helper()
+	abs, err := filepath.Abs("../../scripts/release-notes.sh")
+	if err != nil {
+		t.Fatalf("resolve renderer script path: %v", err)
+	}
+	return abs
+}
+
+const findingsEnvVar = "RELEASE_NOTES_FINDINGS"
 
 // writeFindings writes content to a fresh temporary findings file.
 func writeFindings(t *testing.T, content string) string {
@@ -80,15 +147,15 @@ func TestReleaseNotes_RendersSuppliedFinding(t *testing.T) {
 	)
 	findings := writeFindings(t, "# measured open finding\n"+id+"\t"+impact+"\t"+workaround+"\n")
 
-	stdout, stderr, err := runReleaseNotes(t, findings)
+	stdout, stderr, err := runReleaseNotesIn(t, repoScriptPath(t), findings)
 	if err != nil {
 		t.Fatalf("release-notes.sh exited nonzero with a supplied finding: %v\nstdout:\n%s\nstderr:\n%s", err, stdout, stderr)
 	}
 
-	section := stdout[strings.Index(stdout, "## Known issues"):]
 	if !strings.Contains(stdout, "## Known issues") {
 		t.Fatalf("stdout has no Known issues heading:\n%s", stdout)
 	}
+	section := stdout[strings.Index(stdout, "## Known issues"):]
 	if !strings.Contains(section, id) {
 		t.Errorf("Known issues section does not carry tracking identifier %q:\n%s", id, section)
 	}
@@ -109,7 +176,7 @@ func TestReleaseNotes_RendersSuppliedFinding(t *testing.T) {
 func TestReleaseNotes_EmptyFindingsSourceFailsClosed(t *testing.T) {
 	findings := writeFindings(t, "# no measured entries\n\n")
 
-	stdout, stderr, err := runReleaseNotes(t, findings)
+	stdout, stderr, err := runReleaseNotesIn(t, repoScriptPath(t), findings)
 	if err == nil {
 		t.Fatalf("release-notes.sh exited 0 with an empty findings source; want nonzero\nstdout:\n%s", stdout)
 	}
@@ -134,7 +201,7 @@ func TestReleaseNotes_EmptyFindingsSourceFailsClosed(t *testing.T) {
 // TestReleaseNotes_MissingFindingsSourceFailsClosed pins the same fail-closed
 // contract for a source path that does not exist.
 func TestReleaseNotes_MissingFindingsSourceFailsClosed(t *testing.T) {
-	stdout, _, err := runReleaseNotes(t, filepath.Join(t.TempDir(), "does-not-exist.tsv"))
+	stdout, _, err := runReleaseNotesIn(t, repoScriptPath(t), filepath.Join(t.TempDir(), "does-not-exist.tsv"))
 	if err == nil {
 		t.Fatalf("release-notes.sh exited 0 with a missing findings source; want nonzero\nstdout:\n%s", stdout)
 	}
@@ -147,11 +214,17 @@ func TestReleaseNotes_MissingFindingsSourceFailsClosed(t *testing.T) {
 }
 
 // TestReleaseNotes_RepoSourceRendersMeasuredEntries pins the shipped state:
-// the repository's own findings source renders measured entries carrying
+// the repository's own findings TSV renders measured entries carrying
 // tracking identifiers while the board holds open findings, and never the
-// retired placeholder.
+// retired placeholder. It runs inside a fixture repository with the shipped
+// TSV supplied through RELEASE_NOTES_FINDINGS, so it does not depend on the
+// host checkout's tags.
 func TestReleaseNotes_RepoSourceRendersMeasuredEntries(t *testing.T) {
-	stdout, stderr, err := runReleaseNotes(t, "../../scripts/release-notes-known-issues.tsv")
+	tsv, err := filepath.Abs("../../scripts/release-notes-known-issues.tsv")
+	if err != nil {
+		t.Fatalf("resolve shipped findings source: %v", err)
+	}
+	stdout, stderr, err := runReleaseNotesIn(t, repoScriptPath(t), tsv)
 	if err != nil {
 		t.Fatalf("release-notes.sh failed with the repository findings source: %v\nstdout:\n%s\nstderr:\n%s", err, stdout, stderr)
 	}
