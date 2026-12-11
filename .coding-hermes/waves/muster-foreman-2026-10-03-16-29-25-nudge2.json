@@ -1,0 +1,69 @@
+{
+  "tick_id": "muster-foreman-2026-10-03-16-29-25-nudge2",
+  "project": "muster",
+  "base_sha": "33f0e357f5ca5c8a6493facf5ce87515120013cf",
+  "status": "finished",
+  "finished_at": "2026-12-11T00:10:00Z",
+  "execution_mode": "delegate_task-substitution",
+  "substitution_reason": "authorized seat gpt-6.2-astra@openai-codex unreachable: hermes -z returned 'Gateway connection failed; no local fallback'; hermes chat --query-file probe timed out after 240s; state.db shows the tick's probe sessions parked at api_call_count=0 and dense gateway-hang-*.req logs today. Both CLI dispatch paths down per muster ops doctrine; delegate_task children are the dispatch path. Children inherit the foreman seat (z-ai/glm-5.3-flashx), not the authorized worker seat.",
+  "probes": [
+    "hermes -z gpt-6.2-astra --provider openai-codex: exit 1 'Gateway connection failed; no local fallback'",
+    "hermes chat --query-file probe -Q gpt-6.2-astra: timeout 240s",
+    "state.db: local-a73c35d889 gpt-6.2-astra api_call_count=0 (this tick's probe); local-8376d721f8 gpt-6.2-astra 0 calls; dense gateway-hang reqs 1796927000-1796940671"
+  ],
+  "workers": [
+    {"task_id": "RELEASE-038", "worktree": "/home/kara/worktrees/muster-RELEASE-038", "branch": "wt/RELEASE-038", "base_sha": "33f0e357", "brief": "/home/kara/.hermes/cache/scratch/muster-tick-census/brief-RELEASE-038.md", "lifecycle": "gitreins task RELEASE-038 created+started in canonical checkout; worktree tasks.yaml seeded", "note": "worktree inherited clean zero-ahead from interrupted 12-09 wave (muster-foreman-2026-12-09-19-48-30), fast-forwarded 785485db->33f0e357; no prior worker product existed"},
+    {"task_id": "RELEASE-039", "worktree": "/home/kara/worktrees/muster-RELEASE-039", "branch": "wt/RELEASE-039", "base_sha": "33f0e357", "brief": "/home/kara/.hermes/cache/scratch/muster-tick-census/brief-RELEASE-039.md", "lifecycle": "gitreins task RELEASE-039 created+started in canonical checkout; worktree tasks.yaml seeded", "note": "same inherited worktree history as RELEASE-038"},
+    {"task_id": "RELEASE-041", "worktree": "/home/kara/worktrees/muster-RELEASE-041", "branch": "wt/RELEASE-041", "base_sha": "33f0e357", "brief": "/home/kara/.hermes/cache/scratch/muster-tick-census/brief-RELEASE-041.md", "lifecycle": "gitreins task RELEASE-041 created+started in canonical checkout; worktree tasks.yaml seeded"},
+    {"task_id": "RELEASE-042", "worktree": "/home/kara/worktrees/muster-RELEASE-042", "branch": "wt/RELEASE-042", "base_sha": "33f0e357", "brief": "/home/kara/.hermes/cache/scratch/muster-tick-census/brief-RELEASE-042.md", "lifecycle": "gitreins task RELEASE-042 created+started in canonical checkout; worktree tasks.yaml seeded"}
+  ],
+  "held_back": [
+    {"task_id": "RELEASE-040", "reason": "shares .github/workflows/build.yml seam with RELEASE-039; serial after 039 merges"}
+  ],
+  "wave_budget": 12,
+  "used": 4,
+  "outcomes": {
+    "published_tip": "5713dd1d07c4f52a2f67aff07e212e8f3550f0d7",
+    "push_verified": "rev-list left-right 0 0 after push",
+    "rows": {
+      "RELEASE-038": {
+        "worker_commit": "273afbca151f91ddfa61ddb53630b57909e6d5e3",
+        "board_status": "complete",
+        "verdict_run": "2026-12-11/d21aede4 (judged PASS at tip 5713dd1d)",
+        "task_complete": "a48c8e48",
+        "earlier_runs": ["e2204134 judged PASS @58a7aa93", "43955d37 degraded (zai 429)"],
+        "note": "continuation round expanded fence to .dockerignore; latent builder failures unmasked were scope artifacts (missing bash, excluded docs/WASM fixture)"
+      },
+      "RELEASE-039": {
+        "worker_commit": "6543296e69c8ae3d156e69eb5ba81474f4c33fff (rebased 788afc7e)",
+        "extra_commit": "db4505c2 (foreman-direct --selftest red-direction proof)",
+        "board_status": "in_progress",
+        "blocker": "tier-2 judge stamps criterion NOT_VERIFIABLE needs-human-review on all leg-PASS runs across deepseek-v4-pro, grok-4.3 and glm lanes (zai 429); retry cap reached",
+        "judge_runs": ["c7c1d7fb", "405d26db", "e73067f8", "803e0f97", "4060ace7 (degraded PASS, coverage ungraded)"],
+        "also": "deps-audit arm red at base (5 govulncheck vulns) -> DEPS-005"
+      },
+      "RELEASE-041": {
+        "worker_commit": "d7577a0d54683580d824411f5cf59b7ef73a6579 (rebased 95fc6f27)",
+        "extra_commit": "5713dd1d (foreman-direct --selftest wrapper)",
+        "board_status": "in_progress",
+        "blocker": "same NOT_VERIFIABLE artifact on deepseek-v4-pro despite derived fixture legs PASS",
+        "judge_runs": ["3a6e572b", "08ef6a26"]
+      },
+      "RELEASE-042": {
+        "worker_commit": "6e3aea38c0528f9e2112c9aa5ea6d505aa041f7f (rebased ae649bc8)",
+        "board_status": "complete",
+        "verdict_run": "2026-12-11/f4206752 (judged PASS at tip 5713dd1d)",
+        "task_complete": "5f6e5555",
+        "earlier_runs": ["f7defea3 judged PASS @58a7aa93", "e95e2feb NOT_VERIFIABLE artifact (superseded)"],
+        "gofmt_bookkeeping": "58a7aa93"
+      }
+    },
+    "held_back": "RELEASE-040 (build.yml seam shared with RELEASE-039) ready for next tick",
+    "worker_seats_observed": {
+      "sa-0": "cx/gpt-6.1-terra",
+      "sa-1": "hf:zai-org/GLM-5.3-Flash",
+      "sa-2": "hf:zai-org/GLM-5.3-Flash",
+      "sa-3": "hf:zai-org/GLM-5.3-Flash"
+    }
+  }
+}

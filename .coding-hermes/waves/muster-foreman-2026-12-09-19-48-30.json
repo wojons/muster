@@ -1,0 +1,11 @@
+{
+  "tick_id": "muster-foreman-2026-12-09-19-48-30",
+  "project": "muster",
+  "base_sha": "785485dbfb7cd714b9e9cc85af63e8b5ef45851b",
+  "status": "interrupted_no_product_changes",
+  "workers": [
+    {"task_id":"RELEASE-038","worktree":"/home/kara/worktrees/muster-RELEASE-038","branch":"wt/RELEASE-038","model":"morph-kimik31","provider":"morph","status":"stopped","session_id":"local-f7935a0b31a19fb6aa9c4ccec0391a1593d30532e2fa73328dc32a8f692d08e5","reason":"session identity not emitted until termination; exact session usage later verified morph only"},
+    {"task_id":"RELEASE-039","worktree":"/home/kara/worktrees/muster-RELEASE-039","branch":"wt/RELEASE-039","model":"morph-kimik31","provider":"morph","status":"stopped","session_id":"local-8dd481816b6958fc55ce129b4c41a33c6fa4ab9d39845075cc2ebff1882185c0","reason":"session usage included unauthorized openai-codex gpt-6.1-terra fallback"}
+  ],
+  "note":"Existing GitReins tasks in control worktree /home/kara/.hermes/cache/scratch/muster-foreman-control-20261209-184112. Historical recovery branch gate witnesses remain unverified."
+}
