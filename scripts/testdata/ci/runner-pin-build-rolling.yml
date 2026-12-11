@@ -1,0 +1,226 @@
+name: Build
+
+on:
+  push:
+    branches: [main, develop]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.11'
+      
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y libseccomp-dev
+
+      - name: Install dependencies
+        run: make deps
+      
+      - name: Generate code
+        run: make generate
+      
+      - name: Run tests
+        run: make test-short
+      
+      - name: Run linter
+        uses: golangci/golangci-lint-action@v7
+        with:
+          # Pin explicitly — `version: latest` resolves to v1.64.8 (built
+          # with go1.24), which cannot target go1.26 ("Go language version
+          # used to build golangci-lint is lower than the targeted Go version").
+          # Action v7 required: v3 passes --out-format=github-actions, which
+          # golangci-lint v2 removed (renamed --output.formats).
+          version: v2.12.2
+
+  integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.11'
+      
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y libseccomp-dev
+
+      - name: Install dependencies
+        run: make deps
+      
+      - name: Generate code
+        run: make generate
+      
+      - name: Build binary
+        run: make build
+      
+      - name: Run integration tests
+        run: make test-integration
+      
+      - name: Run E2E tests
+        run: make test-e2e
+
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.11'
+
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y libseccomp-dev
+
+      - name: Run security tests
+        run: make test-security
+
+      - name: Run dependency vulnerability scan
+        run: make deps-audit
+
+      - name: Install govulncheck
+        run: go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+
+      - name: Run govulncheck
+        run: govulncheck ./...
+
+      - name: Build Docker image for scanning
+        run: docker build -t muster:scan . || echo "Docker build skipped — no daemon available"
+        continue-on-error: true
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@v0.36.0
+        continue-on-error: true
+        with:
+          image-ref: 'muster:scan'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          severity: 'CRITICAL,HIGH'
+          exit-code: '0'
+
+      - name: Upload Trivy scan results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@v3
+        if: always() && hashFiles('trivy-results.sarif') != ''
+        with:
+          sarif_file: 'trivy-results.sarif'
+
+  build:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        platform:
+          - os: linux
+            arch: amd64
+          - os: linux
+            arch: arm64
+          - os: darwin
+            arch: amd64
+          - os: darwin
+            arch: arm64
+          - os: windows
+            arch: amd64
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.11'
+      
+      - name: Install system dependencies
+        if: matrix.platform.os == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y libseccomp-dev
+
+      - name: Build
+        env:
+          GOOS: ${{ matrix.platform.os }}
+          GOARCH: ${{ matrix.platform.arch }}
+          # Cross-compilation must not use cgo: the project has no cgo
+          # sources, and with CGO_ENABLED=1 the host gcc (amd64) tries to
+          # assemble runtime/cgo for the target arch and fails
+          # (gcc_arm64.S assembler errors on linux/arm64).
+          CGO_ENABLED: 0
+        run: make build
+
+  release:
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      # GITHUB_TOKEN defaults to read-only: without contents: write the token
+      # gets a 403 when softprops/action-gh-release creates the release and
+      # uploads dist/* assets (observed at tag run 46538216874).
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The release gate (scripts/release.sh -> make test -> test/upgrade)
+          # verifies an upgrade from the previous release tag to the tag under
+          # test, so the job must see every tag and the full history. With the
+          # default fetch-depth 1 only the triggering tag is present and the
+          # upgrade test fails with "1 release tag(s) in repo".
+          fetch-depth: 0
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.11'
+      
+      - name: Create release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/}
+          ./scripts/release.sh "$VERSION"
+
+      - name: Render release notes
+        # scripts/release-notes.sh is fail-closed: it exits nonzero and writes
+        # nothing when the range is invalid, empty, or has no feat/fix commits.
+        # The previous tag is the nearest tag reachable from the tag commit's
+        # parent; with no previous tag the range is the tag commit itself.
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/}
+          PREV=$(git describe --abbrev=0 --tags "${VERSION}^" 2>/dev/null || true)
+          if [ -n "$PREV" ]; then RANGE="$PREV..$VERSION"; else RANGE="$VERSION"; fi
+          echo "Rendering release notes for $RANGE"
+          ./scripts/release-notes.sh "$RANGE" > dist/release-notes.md
+
+      - name: Fail closed on empty or placeholder release notes
+        # Belt-and-braces guard alongside the renderer's own exit codes: the
+        # release must never publish with an empty body again (v0.2.0 shipped
+        # with body length 0). Requires at least one sha-prefixed commit
+        # bullet, so boilerplate-only output cannot pass.
+        run: |
+          f=dist/release-notes.md
+          if [ ! -s "$f" ]; then
+            echo "::error::release notes file missing or empty — refusing to publish"
+            exit 1
+          fi
+          if ! grep -qE '^- [0-9a-f]{7,} ' "$f"; then
+            echo "::error::release notes contain no commit bullets (placeholder-only) — refusing to publish"
+            exit 1
+          fi
+
+      - name: Upload artifacts
+        uses: softprops/action-gh-release@v1
+        with:
+          files: dist/*
+          body_path: dist/release-notes.md
