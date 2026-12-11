@@ -1405,3 +1405,5 @@
 {"id":1795164467717878448,"timestamp":"2026-12-11 00:16:01.705768","event_type":"task_created","task_id":"DEPS-005","actor":"foreman","detail":"{\"id\":\"DEPS-005\",\"status\":\"pending\"}"}
 {"id":1795164467717878449,"timestamp":"2026-12-11 00:16:12.744853","event_type":"task_updated","task_id":"RELEASE-039","actor":"foreman","detail":"{\"status\":\"in_progress\"}"}
 {"id":1795164467717878450,"timestamp":"2026-12-11 00:16:19.33197","event_type":"task_updated","task_id":"RELEASE-041","actor":"foreman","detail":"{\"status\":\"in_progress\"}"}
+{"id":1795164467717878451,"timestamp":"2026-12-11 01:21:50.102391","event_type":"task_completed","task_id":"DEPS-005","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"c5550c5e\"}"}
+{"id":1795164467717878452,"timestamp":"2026-12-11 01:22:15.64322","event_type":"task_completed","task_id":"RELEASE-041","actor":"foreman","detail":"{\"status\":\"complete\",\"evidence_run_id\":\"df4c8856\"}"}

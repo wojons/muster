@@ -1,0 +1,94 @@
+commit 475295be96bdeffbd0d9d5def6c9631b312803a3
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Thu Dec 10 19:57:09 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Thu Dec 10 20:09:18 2026 -0500
+
+    fix(ci): pin seccomp-provisioning jobs to ubuntu-24.04 (RELEASE-040)
+    
+    The rolling runner intermittently failed to resolve libseccomp-dev during
+    apt provisioning, while identical jobs and an identical-SHA rerun passed.
+    Pin the affected Linux runners to the fixed Ubuntu 24.04 image.
+    
+    Changed jobs: build.yml test, integration, security and build;
+    cross-platform.yml test-matrix, platform-specific-tests and
+    socket-permission-tests.
+    
+    ch:trace: row=RELEASE-040
+    Co-authored-by: Alexis Okuwa <wojonstech@gmail.com>
+---
+ .github/workflows/build.yml          | 8 ++++----
+ .github/workflows/cross-platform.yml | 6 +++---
+ 2 files changed, 7 insertions(+), 7 deletions(-)
+
+diff --git a/.github/workflows/build.yml b/.github/workflows/build.yml
+index 3c285956..89f57ee8 100644
+--- a/.github/workflows/build.yml
++++ b/.github/workflows/build.yml
+@@ -9,7 +9,7 @@ on:
+ 
+ jobs:
+   test:
+-    runs-on: ubuntu-latest
++    runs-on: ubuntu-24.04
+     timeout-minutes: 15
+     steps:
+       - uses: actions/checkout@v4
+@@ -42,7 +42,7 @@ jobs:
+           version: v2.12.2
+ 
+   integration:
+-    runs-on: ubuntu-latest
++    runs-on: ubuntu-24.04
+     timeout-minutes: 15
+     steps:
+       - uses: actions/checkout@v4
+@@ -71,7 +71,7 @@ jobs:
+         run: make test-e2e
+ 
+   security:
+-    runs-on: ubuntu-latest
++    runs-on: ubuntu-24.04
+     timeout-minutes: 30
+     permissions:
+       contents: read
+@@ -121,7 +121,7 @@ jobs:
+ 
+   build:
+     needs: test
+-    runs-on: ubuntu-latest
++    runs-on: ubuntu-24.04
+     timeout-minutes: 10
+     strategy:
+       matrix:
+diff --git a/.github/workflows/cross-platform.yml b/.github/workflows/cross-platform.yml
+index 458828e8..62a36cc9 100644
+--- a/.github/workflows/cross-platform.yml
++++ b/.github/workflows/cross-platform.yml
+@@ -14,7 +14,7 @@ jobs:
+     strategy:
+       fail-fast: false
+       matrix:
+-        os: [ubuntu-latest, macos-latest, windows-latest]
++        os: [ubuntu-24.04, macos-latest, windows-latest]
+         go-version: ['1.26.11']
+         # windows-latest runs Go 1.27 instead: Go 1.26.x on windows/amd64
+         # corrupts the goroutine stack during overlapped socket I/O (the kernel
+@@ -77,7 +77,7 @@ jobs:
+       matrix:
+         platform:
+           - name: Linux-SELinux
+-            os: ubuntu-latest
++            os: ubuntu-24.04
+             test-pattern: ".*SELinux.*"
+           - name: macOS-Keychain
+             os: macos-latest
+@@ -144,7 +144,7 @@ jobs:
+   
+   socket-permission-tests:
+     name: Linux Socket Permission Tests
+-    runs-on: ubuntu-latest
++    runs-on: ubuntu-24.04
+     timeout-minutes: 10
+     steps:
+       - uses: actions/checkout@v4

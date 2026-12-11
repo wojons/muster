@@ -1,0 +1,51 @@
+{
+  "wave_id": "muster-foreman-2026-12-11-00-33-32",
+  "scheduler_tick": "muster-foreman-2026-12-11-00-33-32",
+  "created_at_utc": "2026-12-11T00:40:00Z",
+  "base_sha": "48993524125794dcf373097885fd473a1fb3372d",
+  "integrated_tip": "475295be96bdeffbd0d9d5def6c9631b312803a3",
+  "pushed": true,
+  "budget": 12,
+  "execution_mode": "worker-dispatch-with-foreman-commit-completion",
+  "seat_notes": "Worker model gpt-6.2-astra @ openai-codex was UNAVAILABLE: both dispatches silently fell back to gpt-6.1-terra @ https://chatgpt.com/backend-api/codex/ (session_model_usage proof, no astra row); oneshot probes for astra and terra hung >180-240s while glm-5.3-flash answered instantly. Workers continued on the silent-fallback terra seat; first call took ~15 min. DEPS-005 worker produced the exact diff but left it staged after a gitreins guard degraded pass (exit 2, Go checks skipped on dependency-only staging); foreman completed that mechanical commit (6ca90379) after re-running all gates.",
+  "rows": [
+    {
+      "id": "DEPS-005",
+      "title": "govulncheck: 5 reachable stdlib vulns (go1.26.11 -> 1.26.12) + x/net v0.60.0 -> v0.64.0 block make deps-audit",
+      "status": "complete",
+      "worktree": "/home/kara/worktrees/muster-DEPS-005",
+      "branch": "wt/DEPS-005",
+      "base": "origin/main@48993524",
+      "brief": "/home/kara/.hermes/cache/scratch/muster-tick-20261211-003332/brief-DEPS-005.md",
+      "writable_fence": ["go.mod", "go.sum"],
+      "worker_model": "gpt-6.2-astra (requested) / gpt-6.1-terra (served, silent fallback)",
+      "worker_provider": "openai-codex",
+      "worker_session": "local-985b261100db425384e744842740deab74fe7ee7f2dfebf7a96969571a99c3a0",
+      "gitreins_task": "DEPS-005",
+      "worker_commit": "6ca90379 (foreman-completed from worker's staged diff)",
+      "integrated_commit": "475295be96bdeffbd0d9d5def6c9631b312803a3",
+      "verdict_run": "c5550c5e (judge PASS pass_class=judged) / 69761da3 (completion re-stamp)",
+      "outcome": "CLOSED: make deps-audit exit 0 (0 reachable), build/vet/short-suite green at merged tip; board row complete, bound to 475295be."
+    },
+    {
+      "id": "RELEASE-040",
+      "title": "P3 - Cross-Platform Linux-SELinux arm fails non-deterministically on ubuntu-latest (apt cannot resolve libseccomp-dev)",
+      "status": "in_progress (fix landed, judge NOT_VERIFIABLE cap reached)",
+      "worktree": "/home/kara/worktrees/muster-RELEASE-040",
+      "branch": "wt/RELEASE-040",
+      "base": "origin/main@48993524",
+      "brief": "/home/kara/.hermes/cache/scratch/muster-tick-20261211-003332/brief-RELEASE-040.md",
+      "writable_fence": [".github/workflows/build.yml", ".github/workflows/cross-platform.yml"],
+      "worker_model": "gpt-6.2-astra (requested) / gpt-6.1-terra (served, silent fallback)",
+      "worker_provider": "openai-codex",
+      "worker_session": "local-0a67be1755fe4db560bc1c254f139ef5de934d66e333b7b099e2e59a5ed2db35",
+      "gitreins_task": "RELEASE-040",
+      "worker_commit": "4158967d (rebased to 475295be on integration)",
+      "integrated_commit": "475295be96bdeffbd0d9d5def6c9631b312803a3",
+      "verdict_run": "NOT_VERIFIABLE x3: f50dd7bb, 94400206, 70a27046 (all legs band-pass)",
+      "outcome": "FIX LANDED on main; all acceptance arms verified foreman-side; row kept open on the coverage stamp per doctrine. Next: runs-on pin guard --selftest then re-judge."
+    }
+  ],
+  "stewardship_outcome": "RELEASE-041 re-judged at live tip 475295be: PASS pass_class=judged (run df4c8856; completion re-stamp a14b3efc) - row CLOSED. RELEASE-039 re-judged at live tip: every leg band-pass (deps-audit now green via DEPS-005, selftest 0, live guard 0) but coverage stamped NOT_VERIFIABLE again (run 47d246ba, 5 total runs) - row stays open.",
+  "notes": "Independence: DEPS-005 touches go.mod/go.sum only; RELEASE-040 touches .github/workflows/{build,cross-platform}.yml only. No depends_on edges between them. Ownership preflight: canonical checkout service-owned by muster-daemon.service (pid 2504132, fd probe tracked_writes=0); board plane fetch+ff-only; integration via wt/int-20261211 worktree; canonical ff'd to 475295be for closeout."
+}

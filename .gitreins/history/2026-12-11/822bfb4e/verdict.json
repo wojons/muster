@@ -1,0 +1,289 @@
+{
+  "task_id": "RELEASE-040",
+  "task_title": "Cross-Platform Linux-SELinux arm fails non-deterministically on ubuntu-latest (apt cannot resolve libseccomp-dev)",
+  "task_criteria": [
+    "PROOF: in .github/workflows/build.yml and .github/workflows/cross-platform.yml, every job whose body provisions libseccomp names a fixed runner image on its runs-on line or carries an explicit package-resolution fallback step, the seven libseccomp provisioning sites remain (grep -c libseccomp prints 4 for build.yml and 3 for cross-platform.yml), both files parse with python3 yaml.safe_load, and go build ./... plus go vet ./... exit 0. FAILIF: any job that provisions libseccomp still has runs-on ubuntu-latest with no fallback, or any of the seven libseccomp provisioning sites was deleted (count below 7 total), or either workflow file fails YAML parse."
+  ],
+  "passed": false,
+  "worktree": "/home/kara/worktrees/muster-int-20261211",
+  "branch": "wt/int-20261211",
+  "commit": "475295be96bdeffbd0d9d5def6c9631b312803a3",
+  "pass_class": "judged",
+  "tier2_skipped": false,
+  "working_tree_content_fingerprint": "15a5d12f0b37fe3651f8aeebf4aa6c861519642493464ce4ca31384fb4e097de",
+  "working_tree_dirty_path_count": 0,
+  "items": [
+    {
+      "criterion": "PROOF: in .github/workflows/build.yml and .github/workflows/cross-platform.yml, every job whose body provisions libseccomp names a fixed runner image on its runs-on line or carries an explicit package-resolution fallback step, the seven libseccomp provisioning sites remain (grep -c libseccomp prints 4 for build.yml and 3 for cross-platform.yml), both files parse with python3 yaml.safe_load, and go build ./... plus go vet ./... exit 0. FAILIF: any job that provisions libseccomp still has runs-on ubuntu-latest with no fallback, or any of the seven libseccomp provisioning sites was deleted (count below 7 total), or either workflow file fails YAML parse.",
+      "detail": "grep -c libseccomp = 4 (build.yml) and 3 (cross-platform.yml), total 7 sites preserved. All 7 libseccomp-provisioning jobs now pin ubuntu-24.04: build.yml test/integration/security/build (runs-on: ubuntu-24.04 at lines 12, 45, 74, 124); cross-platform.yml test-matrix (matrix.os ubuntu-24.04 at line 17), platform-specific-tests Linux-SELinux (matrix.platform.os ubuntu-24.04 at line 80), socket-permission-tests (runs-on: ubuntu-24.04 at line 147). Only remaining ubuntu-latest is build.yml:164 (release job), which does NOT provision libseccomp (verified: no libseccomp/apt-get in its body). python3 yaml.safe_load prints 'YAML OK' for both files. go build ./... exit 0, go vet ./... exit 0.",
+      "rubric_band": "pass",
+      "status": "NOT_VERIFIABLE"
+    }
+  ],
+  "not_reviewed": {
+    "reason": "full coverage \u2014 both changed workflow files read in full, the commit diff inspected, grep counts and YAML parse and go build/vet all run with captured output",
+    "areas": []
+  },
+  "standards_findings": [],
+  "standards_lens": {
+    "ran": true,
+    "files": [
+      "CONTRIBUTING.md"
+    ]
+  },
+  "merge_recommendation": "needs_review",
+  "stages": {
+    "tier1": {
+      "id": "tier1",
+      "passed": false,
+      "any_failed": true,
+      "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2717 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.013s",
+      "steps": [
+        {
+          "id": "secrets",
+          "type": "script",
+          "passed": true,
+          "output": "\n    \u25cb\n    \u2502\u2572\n    \u2502 \u25cb\n    \u25cb \u2591\n    \u2591    gitleaks\n\n8:11PM INF scanned ~12351545 bytes (12.35 MB) in 1.09s\n8:11PM INF no leaks found\n",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "lint",
+          "type": "script",
+          "passed": true,
+          "output": "",
+          "error": "",
+          "data": {
+            "exit_code": 0
+          }
+        },
+        {
+          "id": "tests",
+          "type": "script",
+          "passed": false,
+          "output": "ok  \tgithub.com/wojons/muster/alertmanager\t0.013s\nok  \tgithub.com/wojons/muster/cmd/daemon\t21.532s\nok  \tgithub.com/wojons/muster/cmd/mcp-server\t15.966s\nok  \tgithub.com/wojons/muster/cmd/openapi-cli\t1.990s\nok  \tgithub.com/wojons/muster/demo/services/kafka-broker-harness\t0.011s\n?   \tgithub.com/wojons/muster/demo/services/transport-fixture\t[no test files]\nGAP-045: session build (wave 4): go build -p 4 -o /mnt/ssd/tmp/muster-test-binaries-395357294/openapi-cli /home/kara/worktrees/muster-int-20261211/cmd/openapi-cli\nGAP-045: session build (wave 4): go build -p 4 -o /mnt/ssd/tmp/muster-test-binaries-395357294/mcp-server /home/kara/worktrees/muster-int-20261211/cmd/mcp-server\nGAP-045: session build (wave 4): go build -p 4 -o /mnt/ssd/tmp/muster-test-binaries-395357294/daemon /home/kara/worktrees/muster-int-20261211/cmd/daemon\n--- FAIL: TestDaemonSocket_ProxyFlow (5.25s)\n    500-daemon-socket-integration_test.go:64: Using session-built daemon binary: /mnt/ssd/caches/hermes-go-tmp/TestDaemonSocket_ProxyFlow4062224156/002/daemon\n    --- FAIL: TestDaemonSocket_ProxyFlow/Step1_SocketCreation (5.24s)\n        500-daemon-socket-integration_test.go:67: Step 1: Start REAL daemon binary with socket\n        500-daemon-socket-integration_test.go:91: Daemon process started with PID: 3603786\n        500-daemon-socket-integration_test.go:127: Socket file was not created by daemon binary after 5 seconds\n        500-daemon-socket-integration_test.go:96: Killing daemon process\n        500-daemon-socket-integration_test.go:105: Daemon stdout:\n            Proxying requests to: http://127.0.0.1:35325\n    500-daemon-socket-integration_test.go:207: === DAEMON INTEGRATION PROVEN WITH REAL BINARY ===\n    500-daemon-socket-integration_test.go:208:   \u2713 REAL daemon binary built and executed\n    500-daemon-socket-integration_test.go:209:   \u2713 Unix socket creation and listening\n    500-daemon-socket-integration_test.go:210:   \u2713 HTTP requests through socket\n    500-daemon-socket-integration_test.go:211:   \u2713 Request routing to backend\n    500-daemon-socket-integration_test.go:212:   \u2713 Backend proxy working\nFAIL\nFAIL\tgithub.com/wojons/muster/demo/test-suites\t14.664s\nok  \tgithub.com/wojons/muster/deployments/backup\t0.025s\nok  \tgithub.com/wojons/muster/deployments/scripts\t0.205s\n\n\u2026 [1431 chars omitted \u2014 27 line(s)] \u2026\nok  \tgithub.com/wojons/muster/pkg/openapi\t0.226s\nok  \tgithub.com/wojons/muster/pkg/protocol\t0.010s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi\t10.521s\nok  \tgithub.com/wojons/muster/pkg/protocol/asyncapi/kafkatest\t10.240s\nok  \tgithub.com/wojons/muster/pkg/protocol/graphql\t4.350s\n?   \tgithub.com/wojons/muster/pkg/protocol/graphql/wstest\t[no test files]\nok  \tgithub.com/wojons/muster/pkg/protocol/grpc\t0.709s\nok  \tgithub.com/wojons/muster/pkg/protocol/jsonrpc\t1.059s\nok  \tgithub.com/wojons/muster/pkg/protocol/soap\t0.030s\nok  \tgithub.com/wojons/muster/pkg/rate\t0.459s\nok  \tgithub.com/wojons/muster/pkg/repository\t0.428s\nok  \tgithub.com/wojons/muster/pkg/repository/sql\t0.119s\nok  \tgithub.com/wojons/muster/pkg/request\t17.751s\nok  \tgithub.com/wojons/muster/pkg/response\t0.009s\nok  \tgithub.com/wojons/muster/pkg/retry\t0.067s\nok  \tgithub.com/wojons/muster/pkg/wasm\t0.282s\nok  \tgithub.com/wojons/muster/test/benchmarks\t0.005s\nok  \tgithub.com/wojons/muster/test/buildscript\t0.596s\nok  \tgithub.com/wojons/muster/test/docker\t1.680s\nok  \tgithub.com/wojons/muster/test/e2e\t14.242s\nok  \tgithub.com/wojons/muster/test/functional/behaviors\t0.017s\n?   \tgithub.com/wojons/muster/test/functional/harness\t[no test files]\nok  \tgithub.com/wojons/muster/test/functional/states\t0.009s\nok  \tgithub.com/wojons/muster/test/functional/workflows\t0.037s\nok  \tgithub.com/wojons/muster/test/production\t5.521s\nok  \tgithub.com/wojons/muster/test/upgrade\t0.016s\n?   \tgithub.com/wojons/muster/test/util\t[no test files]\nFAIL\n",
+          "error": "",
+          "data": {
+            "exit_code": 1
+          }
+        }
+      ]
+    },
+    "tier2": {
+      "id": "tier2",
+      "passed": false,
+      "any_failed": true,
+      "summary": "COMPLETE\n  \u2014 PROOF: in .github/workflows/build.yml and .github/workflows/cross-platform.yml, every job whose body provisions libseccomp names a fixed runner image on its runs-on line or carries an explicit package-resolution fallback step, the seven libseccomp provisioning sites remain (grep -c libseccomp prints 4 for build.yml and 3 for cross-platform.yml), both files parse with python3 yaml.safe_load, and go build ./... plus go vet ./... exit 0. FAILIF: any job that provisions libseccomp still has runs-on ubuntu-latest with no fallback, or any of the seven libseccomp provisioning sites was deleted (count below 7 total), or either workflow file fails YAML parse. [band: pass]: grep -c libseccomp = 4 (build.yml) and 3 (cross-platform.yml), total 7 sites preserved. All 7 libseccomp-provisioning jobs now pin ubuntu-24.04: build.yml test/integration/security/build (runs-on: ubuntu-24.04 at lines 12, 45, 74, 124); cross-platform.yml test-matrix (matrix.os ubuntu-24.04 at line 17), platform-specific-tests Linux-SELinux (matrix.platform.os ubuntu-24.04 at line 80), socket-permission-tests (runs-on: ubuntu-24.04 at line 147). Only remaining ubuntu-latest is build.yml:164 (release job), which does NOT provision libseccomp (verified: no libseccomp/apt-get in its body). python3 yaml.safe_load prints 'YAML OK' for both files. go build ./... exit 0, go vet ./... exit 0.\n  \u2717 Coverage FAILED \u2014 not verifiable \u2014 needs human review: PROOF: in .github/workflows/build.yml and .github/workflows/cross-platform.yml, every job whose body provisions libseccomp names a fixed runner image on its runs-on line or carries an explicit package-resolution fallback step, the seven libseccomp provisioning sites remain (grep -c libseccomp prints 4 for build.yml and 3 for cross-platform.yml), both files parse with python3 yaml.safe_load, and go build ./... plus go vet ./... exit 0. FAILIF: any job that provisions libseccomp still has runs-on ubuntu-latest with no fallback, or any of the seven libseccomp provisioning sites was deleted (count below 7 total), or either workflow file fails YAML parse.\nThe change correctly pins all seven libseccomp-provisioning jobs to the fixed ubuntu-24.04 runner image, preserving all provisioning sites and leaving only the non-seccomp release job on ubuntu-latest.",
+      "steps": [
+        {
+          "id": "tier2",
+          "type": "ai_eval",
+          "passed": false,
+          "output": "COMPLETE\n  \u2014 PROOF: in .github/workflows/build.yml and .github/workflows/cross-platform.yml, every job whose body provisions libseccomp names a fixed runner image on its runs-on line or carries an explicit package-resolution fallback step, the seven libseccomp provisioning sites remain (grep -c libseccomp prints 4 for build.yml and 3 for cross-platform.yml), both files parse with python3 yaml.safe_load, and go build ./... plus go vet ./... exit 0. FAILIF: any job that provisions libseccomp still has runs-on ubuntu-latest with no fallback, or any of the seven libseccomp provisioning sites was deleted (count below 7 total), or either workflow file fails YAML parse. [band: pass]: grep -c libseccomp = 4 (build.yml) and 3 (cross-platform.yml), total 7 sites preserved. All 7 libseccomp-provisioning jobs now pin ubuntu-24.04: build.yml test/integration/security/build (runs-on: ubuntu-24.04 at lines 12, 45, 74, 124); cross-platform.yml test-matrix (matrix.os ubuntu-24.04 at line 17), platform-specific-tests Linux-SELinux (matrix.platform.os ubuntu-24.04 at line 80), socket-permission-tests (runs-on: ubuntu-24.04 at line 147). Only remaining ubuntu-latest is build.yml:164 (release job), which does NOT provision libseccomp (verified: no libseccomp/apt-get in its body). python3 yaml.safe_load prints 'YAML OK' for both files. go build ./... exit 0, go vet ./... exit 0.\n  \u2717 Coverage FAILED \u2014 not verifiable \u2014 needs human review: PROOF: in .github/workflows/build.yml and .github/workflows/cross-platform.yml, every job whose body provisions libseccomp names a fixed runner image on its runs-on line or carries an explicit package-resolution fallback step, the seven libseccomp provisioning sites remain (grep -c libseccomp prints 4 for build.yml and 3 for cross-platform.yml), both files parse with python3 yaml.safe_load, and go build ./... plus go vet ./... exit 0. FAILIF: any job that provisions libseccomp still has runs-on ubuntu-latest with no fallback, or any of the seven libseccomp provisioning sites was deleted (count below 7 total), or either workflow file fails YAML parse.\nThe change correctly pins all seven libseccomp-provisioning jobs to the fixed ubuntu-24.04 runner image, preserving all provisioning sites and leaving only the non-seccomp release job on ubuntu-latest.",
+          "error": "",
+          "data": {
+            "verdict": "COMPLETE",
+            "items": [
+              {
+                "criterion": "PROOF: in .github/workflows/build.yml and .github/workflows/cross-platform.yml, every job whose body provisions libseccomp names a fixed runner image on its runs-on line or carries an explicit package-resolution fallback step, the seven libseccomp provisioning sites remain (grep -c libseccomp prints 4 for build.yml and 3 for cross-platform.yml), both files parse with python3 yaml.safe_load, and go build ./... plus go vet ./... exit 0. FAILIF: any job that provisions libseccomp still has runs-on ubuntu-latest with no fallback, or any of the seven libseccomp provisioning sites was deleted (count below 7 total), or either workflow file fails YAML parse.",
+                "detail": "grep -c libseccomp = 4 (build.yml) and 3 (cross-platform.yml), total 7 sites preserved. All 7 libseccomp-provisioning jobs now pin ubuntu-24.04: build.yml test/integration/security/build (runs-on: ubuntu-24.04 at lines 12, 45, 74, 124); cross-platform.yml test-matrix (matrix.os ubuntu-24.04 at line 17), platform-specific-tests Linux-SELinux (matrix.platform.os ubuntu-24.04 at line 80), socket-permission-tests (runs-on: ubuntu-24.04 at line 147). Only remaining ubuntu-latest is build.yml:164 (release job), which does NOT provision libseccomp (verified: no libseccomp/apt-get in its body). python3 yaml.safe_load prints 'YAML OK' for both files. go build ./... exit 0, go vet ./... exit 0.",
+                "rubric_band": "pass",
+                "status": "NOT_VERIFIABLE"
+              }
+            ],
+            "summary": "The change correctly pins all seven libseccomp-provisioning jobs to the fixed ubuntu-24.04 runner image, preserving all provisioning sites and leaving only the non-seccomp release job on ubuntu-latest.",
+            "provenance": {
+              "model": "deepseek-v4-pro",
+              "base_url_source": "GITREINS_LLM_BASE_URL",
+              "api_key_source": "GITREINS_LLM_API_KEY"
+            },
+            "context_stats": {
+              "diff_source": "working-tree",
+              "diff_bytes": 0,
+              "total_context_bytes": 18719,
+              "prompt_bytes": 9526
+            },
+            "not_reviewed": {
+              "reason": "full coverage \u2014 both changed workflow files read in full, the commit diff inspected, grep counts and YAML parse and go build/vet all run with captured output",
+              "areas": []
+            },
+            "standards_findings": [],
+            "standards_lens": {
+              "ran": true,
+              "files": [
+                "CONTRIBUTING.md"
+              ]
+            }
+          }
+        }
+      ],
+      "model": "deepseek-v4-pro",
+      "base_url_source": "GITREINS_LLM_BASE_URL",
+      "api_key_source": "GITREINS_LLM_API_KEY",
+      "context_stats": {
+        "diff_source": "working-tree",
+        "diff_bytes": 0,
+        "total_context_bytes": 18719,
+        "prompt_bytes": 9526
+      },
+      "tool_calls": [
+        {
+          "tool": "get_task_item",
+          "command": "get_task_item {\"id\": \"RELEASE-040\"}",
+          "exit_code": 0,
+          "output_sha": "ac095ccd631284d2e6cacb464893449916ca876a4e5319945d2e97843a4f3e73"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \".github/workflows/build.yml\"}",
+          "exit_code": 0,
+          "output_sha": "6b26e5609335858d56af335af9b0b503722af45b1a0bea4b14c4eb39ecddd9f9"
+        },
+        {
+          "tool": "read_file",
+          "command": "read_file {\"path\": \".github/workflows/cross-platform.yml\"}",
+          "exit_code": 0,
+          "output_sha": "0a08e55e75c2f2351695f35723f2651e3466c0d16b06c2ed5494e8e1e9db8b1b"
+        },
+        {
+          "tool": "read_diff",
+          "command": "read_diff {}",
+          "exit_code": 0,
+          "output_sha": "ebbfddd04c8c71afcf97ab48d443e1a2c7b337a6e7712f86e9b11788297f10c5"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && echo \"=== build.yml libseccomp count ===\" && grep -c libseccomp .github/workflows/build.yml; echo \"=== cross-platform.yml libseccomp count ===\" && grep -c libseccomp .github/workflows/cross-platform.yml",
+          "exit_code": 0,
+          "output_sha": "329fca732da3b504e4c245bb62cce42e0b2035cbbf70696785ef0f4955b09257"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && python3 -c \"import yaml; yaml.safe_load(open('.github/workflows/build.yml')); yaml.safe_load(open('.github/workflows/cross-platform.yml')); print('YAML OK')\"",
+          "exit_code": 0,
+          "output_sha": "ad634687531c79b28119386442a6d7f8d7285c8146c62f1c329bf10cfc627818"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && echo \"=== ubuntu-latest occurrences ===\" && grep -n \"ubuntu-latest\" .github/workflows/build.yml .github/workflows/cross-platform.yml",
+          "exit_code": 0,
+          "output_sha": "6a0efd8c404c727297c42ec8c2809d78f710ee43d4f3c4e266c80bc212d2378b"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && go build ./... 2>&1 | tail -20; echo \"BUILD_EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "a27bf7d47a6e6681775d40d782f27147016c406d2d81fb0a4070c0f71df721ba"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && go vet ./... 2>&1 | tail -20; echo \"VET_EXIT=$?\"",
+          "exit_code": 0,
+          "output_sha": "14de54ef228d0b8bd923fe0831380d32c5ebf3413cd9c06071e95ca7db1ea09c"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && sed -n '160,226p' .github/workflows/build.yml | grep -n \"libseccomp\\|apt-get\" || echo \"NO libseccomp/apt-get in release job\"",
+          "exit_code": 0,
+          "output_sha": "ab30f7da010175932a60e04bed4299a02ca49a59f34592fed2cac2c56bde4062"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS: grep -c libseccomp = 4 (build.yml) and 3 (cross-platform.yml), total 7 sites preserved. YAML parses (python3 yaml.safe_load OK). go build ./... exit 0, go vet ./... exit 0. All 7 libseccomp-provisioning jobs use fixed ubuntu-24.04 (test, integration, security, build in build.yml; test-matrix via matrix.os ubuntu-24.04, platform-specific-tests Linux-SELinux via matrix.platform.os ubuntu-24.04, socket-permission-tests in cross-platform.yml). Only remaining ubuntu-latest is build.yml:164 release job which does NOT provision libseccomp.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "80d57b2aaf966b2dfa445f6661ef8fab47871433ce403cd717858afcea38bceb"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && git log --oneline -3 && echo \"---\" && git show --stat HEAD | head -20",
+          "exit_code": 0,
+          "output_sha": "19ced3b0d1c20d82d8de7da940c7804ddd395ed9f98c3fff6e59c492c6cfdf4d"
+        },
+        {
+          "tool": "run_command",
+          "command": "cd \"$(git rev-parse --show-toplevel 2>/dev/null || echo .)\" && git show HEAD -- .github/workflows/build.yml .github/workflows/cross-platform.yml",
+          "exit_code": 0,
+          "output_sha": "bece760fd50e171c9c24ed9c61c6feaf5c10e84a26d3f13230bd36df0d19d686"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"PASS (final): All 7 libseccomp provisioning sites pinned to ubuntu-24.04. build.yml: test/integration/security/build jobs (4 sites, grep -c=4). cross-platform.yml: test-matrix (matrix.os ubuntu-24.04), platform-specific-tests Linux-SELinux (matrix.platform.os ubuntu-24.04), socket-permission-tests (3 sites, grep -c=3). Only remaining ubuntu-latest is build.yml:164 release job which does NOT provision libseccomp (verified: no libseccomp/apt-get in release job body). YAML parses OK. go build ./... exit 0, go vet ./... exit 0.\", \"key\": \"verified_0\"}",
+          "exit_code": 0,
+          "output_sha": "f259ddc183fe43128aed6d8f9ad239df11df62cd5fe48abf96167a0d8725051b"
+        },
+        {
+          "tool": "sandbox_write",
+          "command": "sandbox_write {\"content\": \"(none needed \\u2014 trivial CI pinning change, no additional criteria required)\", \"key\": \"derived_0\"}",
+          "exit_code": 0,
+          "output_sha": "341b43aaadf74384cd90f0e95b094ddfbcb166acd94b8acebf2acf06cf167cd7"
+        }
+      ]
+    }
+  },
+  "context_stats": {
+    "diff_source": "working-tree",
+    "diff_bytes": 0,
+    "total_context_bytes": 18719,
+    "prompt_bytes": 9526
+  },
+  "review": {
+    "reviewer_email": "totalwindupflightsystems@gmail.com",
+    "reviewer_name": "totalwindupflightsystems",
+    "commit_author_email": "totalwindupflightsystems@gmail.com",
+    "commit_author_name": "totalwindupflightsystems",
+    "self_review": true,
+    "findings": [],
+    "summary": "The change pins GitHub Actions Ubuntu runners from ubuntu-latest to ubuntu-24.04 across all workflows, which is a straightforward version pin with no evident defects.",
+    "review_state": {
+      "emitted": [],
+      "carried": [],
+      "summary": {
+        "new": 0,
+        "carried": 0,
+        "resolved": 0
+      }
+    }
+  },
+  "second_opinion": {
+    "ran": true,
+    "verdict": "fail",
+    "summary": "Let's evaluate the evidence against the criteria: 1. **Fixed runner image or fallback**: The task requires every job provisioning libseccomp to either use a fixed runner image (not `ubuntu-latest`) or have an explicit package-resolution fallback step. Without seeing the actual workflow files, I cannot verify this. 2. **Seven libseccomp provisioning sites**: The criteria state `grep -c libseccomp` ",
+    "model": "deepseek-v4-pro"
+  },
+  "tier1": {
+    "passed": false,
+    "any_failed": true,
+    "summary": "  \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2717 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.013s",
+    "source": "pipeline",
+    "lanes": {},
+    "total_wall_seconds": 0.0
+  },
+  "review_scope": "repo-read",
+  "criterion_source": "task",
+  "summary": "Stage tier1: FAIL\n    \u2713 secrets: \u25cb\n  \u2713 lint: ok (no output)\n  \u2717 tests: ok  \tgithub.com/wojons/muster/alertmanager\t0.013s\n\nStage tier2: FAIL\n  COMPLETE\n  \u2014 PROOF: in .github/workflows/build.yml and .github/workflows/cross-platform.yml, every job whose body provisions libseccomp names a fixed runner image on its runs-on line or carries an explicit package-resolution fallback step, the seven libseccomp provisioning sites remain (grep -c libseccomp prints 4 for build.yml and 3 for cross-platform.yml), both files parse with python3 yaml.safe_load, and go build ./... plus go vet ./... exit 0. FAILIF: any job that provisions libseccomp still has runs-on ubuntu-latest with no fallback, or any of the seven libseccomp provisioning sites was deleted (count below 7 total), or either workflow file fails YAML parse. [band: pass]: grep -c libseccomp = 4 (build.yml) and 3 (cross-platform.yml), total 7 sites preserved. All 7 libseccomp-provisioning jobs now pin ubuntu-24.04: build.yml test/integration/security/build (runs-on: ubuntu-24.04 at lines 12, 45, 74, 124); cross-platform.yml test-matrix (matrix.os ubuntu-24.04 at line 17), platform-specific-tests Linux-SELinux (matrix.platform.os ubuntu-24.04 at line 80), socket-permission-tests (runs-on: ubuntu-24.04 at line 147). Only remaining ubuntu-latest is build.yml:164 (release job), which does NOT provision libseccomp (verified: no libseccomp/apt-get in its body). python3 yaml.safe_load prints 'YAML OK' for both files. go build ./... exit 0, go vet ./... exit 0.\n  \u2717 Coverage FAILED \u2014 not verifiable \u2014 needs human review: PROOF: in .github/workflows/build.yml and .github/workflows/cross-platform.yml, every job whose body provisions libseccomp names a fixed runner image on its runs-on line or carries an explicit package-resolution fallback step, the seven libseccomp provisioning sites remain (grep -c libseccomp prints 4 for build.yml and 3 for cross-platform.yml), both files parse with python3 yaml.safe_load, and go build ./... plus go vet ./... exit 0. FAILIF: any job that provisions libseccomp still has runs-on ubuntu-latest with no fallback, or any of the seven libseccomp provisioning sites was deleted (count below 7 total), or either workflow file fails YAML parse.\nThe change correctly pins all seven libseccomp-provisioning jobs to the fixed ubuntu-24.04 runner image, preserving all provisioning sites and leaving only the non-seccomp release job on ubuntu-latest.\n\nReview scope: repo-read (whole worktree; criteria source: task)\n\nOverall: FAIL \u2717",
+  "evaluated_at": "2026-12-11T01:13:05.242259",
+  "version": "0.23.0",
+  "supersedes": null,
+  "superseded_by": null,
+  "evidence": {
+    "collected_at": "2026-12-11T01:13:05.265109+00:00",
+    "items": [
+      {
+        "name": "patch",
+        "label": "Stamped commit patch (stamped commit only \u2014 not necessarily the full task fix)",
+        "file": "commit.patch",
+        "bytes": 2955,
+        "truncated": false,
+        "source": "git show 475295be96bd"
+      }
+    ],
+    "task_id": "RELEASE-040"
+  },
+  "proofs": {
+    "path": "proofs.json",
+    "entries": 15,
+    "bytes": 24663
+  }
+}
