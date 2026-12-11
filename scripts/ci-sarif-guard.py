@@ -39,6 +39,29 @@ jobs:
           sarif_file: trivy.sarif
 """
 
+# Second red direction: permissions are correct but the upload step is still
+# masked by a truthy continue-on-error, so a failed upload would not fail the job.
+MASKED_CONTINUE_WORKFLOW = """\
+name: masked-continue
+on: [push]
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trivy scan
+        continue-on-error: true
+        run: trivy fs .
+      - name: upload sarif
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy.sarif
+"""
+
 FIXED_WORKFLOW = """\
 name: fixed
 on: [push]
@@ -140,6 +163,13 @@ def selftest() -> int:
     if not red:
         print("SELFTEST FAIL: masked workflow was not rejected", file=sys.stderr)
         return 1
+    red_continue = check_document(yaml.safe_load(MASKED_CONTINUE_WORKFLOW))
+    if not red_continue:
+        print(
+            "SELFTEST FAIL: continue-on-error-masked workflow was not rejected",
+            file=sys.stderr,
+        )
+        return 1
     green = check_document(yaml.safe_load(FIXED_WORKFLOW))
     if green:
         print(
@@ -147,7 +177,10 @@ def selftest() -> int:
             file=sys.stderr,
         )
         return 1
-    print("OK: selftest — masked workflow rejected, fixed workflow accepted")
+    print(
+        "OK: selftest — masked workflow rejected, "
+        "continue-on-error-masked workflow rejected, fixed workflow accepted"
+    )
     return 0
 
 
