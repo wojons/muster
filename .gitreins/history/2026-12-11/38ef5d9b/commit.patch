@@ -1,0 +1,84 @@
+commit cbc1aa7b2ff299c27aaa4e926564749c83fb3b9a
+Author:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+AuthorDate: Thu Dec 10 21:49:43 2026 -0500
+Commit:     totalwindupflightsystems <totalwindupflightsystems@gmail.com>
+CommitDate: Thu Dec 10 21:49:43 2026 -0500
+
+    fix(ci): prove the continue-on-error red direction in ci-sarif-guard selftest (RELEASE-039)
+    
+    The tier-2 judge graded the prior selftest as unproven for the
+    failure-visible half: MASKED_WORKFLOW trips only the permissions check,
+    so a regression re-adding continue-on-error to the upload-sarif step
+    was caught only by the live-file run, never by the in-tree red case.
+    
+    Add a second embedded red fixture (correct permissions, truthy
+    continue-on-error on the upload step) and assert the guard rejects it,
+    so the selftest now proves BOTH failure modes offline.
+    
+    ch:trace RELEASE-039
+    
+    Co-authored-by: Alexis Okuwa <wojonstech@gmail.com>
+---
+ scripts/ci-sarif-guard.py | 35 ++++++++++++++++++++++++++++++++++-
+ 1 file changed, 34 insertions(+), 1 deletion(-)
+
+diff --git a/scripts/ci-sarif-guard.py b/scripts/ci-sarif-guard.py
+index beb1fc2d..38e5d640 100644
+--- a/scripts/ci-sarif-guard.py
++++ b/scripts/ci-sarif-guard.py
+@@ -39,6 +39,29 @@ jobs:
+           sarif_file: trivy.sarif
+ """
+ 
++# Second red direction: permissions are correct but the upload step is still
++# masked by a truthy continue-on-error, so a failed upload would not fail the job.
++MASKED_CONTINUE_WORKFLOW = """\
++name: masked-continue
++on: [push]
++jobs:
++  security:
++    runs-on: ubuntu-latest
++    permissions:
++      contents: read
++      security-events: write
++    steps:
++      - uses: actions/checkout@v4
++      - name: Trivy scan
++        continue-on-error: true
++        run: trivy fs .
++      - name: upload sarif
++        continue-on-error: true
++        uses: github/codeql-action/upload-sarif@v3
++        with:
++          sarif_file: trivy.sarif
++"""
++
+ FIXED_WORKFLOW = """\
+ name: fixed
+ on: [push]
+@@ -140,6 +163,13 @@ def selftest() -> int:
+     if not red:
+         print("SELFTEST FAIL: masked workflow was not rejected", file=sys.stderr)
+         return 1
++    red_continue = check_document(yaml.safe_load(MASKED_CONTINUE_WORKFLOW))
++    if not red_continue:
++        print(
++            "SELFTEST FAIL: continue-on-error-masked workflow was not rejected",
++            file=sys.stderr,
++        )
++        return 1
+     green = check_document(yaml.safe_load(FIXED_WORKFLOW))
+     if green:
+         print(
+@@ -147,7 +177,10 @@ def selftest() -> int:
+             file=sys.stderr,
+         )
+         return 1
+-    print("OK: selftest — masked workflow rejected, fixed workflow accepted")
++    print(
++        "OK: selftest — masked workflow rejected, "
++        "continue-on-error-masked workflow rejected, fixed workflow accepted"
++    )
+     return 0
+ 
+ 
